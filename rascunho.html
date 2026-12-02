@@ -40,6 +40,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 #tb{position:absolute;left:8px;right:128px;top:calc(58px + env(safe-area-inset-top));z-index:5;display:flex;gap:12px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
 #tb .g{display:flex;gap:4px;flex:0 0 auto;position:relative;padding-top:13px}#tb .g small{position:absolute;top:0;left:2px;font:600 9px 'IBM Plex Sans';letter-spacing:.1em;color:#5b6168}
 .bt.ic{flex-direction:column;gap:0;min-width:62px;padding:4px 6px;font-size:18px;line-height:1.1}.bt.ic i{font-style:normal;font-size:10px;margin-top:2px;white-space:nowrap}
+#mao{position:absolute;left:8px;top:50%;transform:translateY(-38%);z-index:5;display:flex;flex-direction:column;gap:10px}
+.bt.gr{flex-direction:column;width:70px;min-height:62px;font-size:24px;line-height:1;gap:2px}.bt.gr i{font-style:normal;font-size:10px}
 #palco.limpo #tb,#palco.limpo #vistas,#palco.limpo #cubo,#palco.limpo #painel,#palco.limpo #dica{display:none!important}
 #painel .cab b{flex:0 0 auto}#painel .cab .inf{flex:1}#painel.min .corpoP{display:none}
 #vistas{position:absolute;right:8px;top:calc(176px + env(safe-area-inset-top));z-index:5;display:flex;flex-direction:column;gap:6px}
@@ -77,14 +79,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 </div>
 
 <div id="palco" hidden>
-  <div class="barraTopo pal"><div class="bt" id="bSair">⟵ Abas</div><div class="nome" id="pNome"></div><div class="bt" id="bDesf" title="Desfazer">↶</div><div class="bt" id="bRef" title="Refazer">↷</div><div class="bt" id="bFim" hidden>Fim</div><div class="bt" id="bLimpo" title="Esconder as barras e deixar só a tela">⤢ Só a tela</div></div>
+  <div class="barraTopo pal"><div class="bt" id="bSair">⟵ Abas</div><div class="nome" id="pNome"></div><div class="bt" id="bFim" hidden>Fim</div><div class="bt" id="bLimpo" title="Esconder as barras e deixar só a tela">⤢ Só a tela</div></div>
   <div id="tb" class="pal">
     <div class="g"><small>&nbsp;</small><div class="bt ic on" id="tSel">↖<i>Selecionar</i></div></div>
-    <div class="g"><small>ESBOÇO</small><div class="bt ic" id="tLin">╱<i>Linha</i></div><div class="bt ic" id="tRet">▭<i>Retângulo</i></div><div class="bt ic" id="tCirc">◯<i>Círculo</i></div></div>
-    <div class="g"><small>MODIFICAR</small><div class="bt ic" id="tMov">✥<i>Mover</i></div><div class="bt ic" id="bApaga">⌫<i>Apagar</i></div></div>
+    <div class="g"><small>ESBOÇO</small><div class="bt ic" id="tLin">╱<i>Linha</i></div><div class="bt ic" id="tRet">▭<i>Retângulo</i></div><div class="bt ic" id="tCirc">◯<i>Círculo</i></div><div class="bt ic" id="tLivre">〰<i>Livre</i></div></div>
+    <div class="g"><small>MODIFICAR</small><div class="bt ic" id="tMov">✥<i>Mover</i></div><div class="bt ic" id="bApaga">⌫<i>Apagar</i></div><div class="bt ic" id="bVirar">⇅<i>Virar</i></div><div class="bt ic" id="bEsp">⇋<i>Espelhar</i></div><div class="bt ic" id="bReforco">⫼<i>Reforços</i></div></div>
     <div class="g"><small>CORPO</small><div class="bt ic" id="tPerf">▦<i>Perfil</i></div><div class="bt ic" id="tChapa">▰<i>Chapa</i></div><div class="bt ic" id="bCorpo">▣<i>Ver corpo</i></div></div>
     <div class="g"><small>AJUDA</small><div class="bt ic" id="bEixo">⊥<i>eixo auto</i></div><div class="bt ic" id="bPlano">▱<i>plano auto</i></div><div class="bt ic" id="bGrade">#<i>grade 10</i></div></div>
   </div>
+  <div id="mao" class="pal"><div class="bt gr" id="bDesf" title="Desfazer">↶<i>Desfazer</i></div><div class="bt gr" id="bRef" title="Refazer">↷<i>Refazer</i></div><div class="bt gr" id="mSel">↖<i>Selecionar</i></div><div class="bt gr" id="mLimpa">✕<i>Desmarcar</i></div><div class="bt gr" id="mApaga">⌫<i>Apagar</i></div></div>
   <canvas id="cubo"></canvas>
   <div id="vistas" class="pal">
     <div class="bt" data-vista="frente">Frente</div><div class="bt" data-vista="topo">Topo</div><div class="bt" data-vista="direita">Direita</div><div class="bt" data-vista="iso">Iso</div><div class="bt" id="bEnq">Enquadrar</div><div class="bt" id="bProj">Persp.</div>
@@ -97,6 +100,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       <div class="pl" id="pnPerf"><select id="pfTipo"></select><input id="pfA" inputmode="decimal" size="4"><span>×</span><input id="pfB" inputmode="decimal" size="4"><select id="pfT"></select><select id="pfMat"></select><span class="bt" id="pfRot">girar 90°</span></div>
       <div class="pl" id="pnAcoes"><span class="inf" id="pnSel"></span><span class="bt" id="pTudo">Tudo</span><span class="bt" id="pCon">Conectadas</span><span class="bt" id="pLimpa">Limpar</span><span class="bt on" id="pfAplica">Aplicar nas marcadas</span><span class="bt" id="pfLinha">Voltar a linha</span></div>
       <div class="pl" id="pnPontas" hidden><span>Ponta A</span><select id="ctA"></select><span>Ponta B</span><select id="ctB"></select><span id="pnInfo" class="inf"></span></div>
+      <div class="pl" id="pnVirar" hidden><span class="bt on" data-vira="x">Virar de cabeça para baixo</span><span class="bt" data-vira="y">Virar de lado</span><span class="bt" data-vira="z">Girar 90° no chão</span><span class="bt" data-vira="z3">Girar −90°</span></div>
+      <div class="pl" id="pnEsp" hidden><span>Espelho</span><select id="espEixo"><option value="x">esquerda ↔ direita (X)</option><option value="y">frente ↔ fundo (Y)</option><option value="z">em cima ↔ embaixo (Z)</option></select><select id="espPos"><option value="max">na ponta de cá (maior)</option><option value="min">na ponta de lá (menor)</option><option value="meio">no meio</option><option value="val">na medida…</option></select><input id="espVal" inputmode="decimal" size="5" placeholder="mm" hidden><select id="espCopia"><option value="1">copiar (fica os dois)</option><option value="0">só inverter</option></select><span class="bt on" id="espFaz">Espelhar</span></div>
+      <div class="pl" id="pnRef" hidden><b id="refTit" style="flex:0 0 auto">Reforços entre as 2 barras</b><select id="refModo"><option value="igual">divididos iguais</option><option value="med">nas medidas que eu quero</option></select><span id="refQ"><input id="refN" inputmode="numeric" size="2" value="4"> reforços</span><span id="refM" hidden>a partir da ponta (mm): <input id="refMed" size="16" placeholder="300 800 1500"></span><span class="bt on" id="refFaz">Colocar</span><span class="bt" id="refPf">Mudar perfil</span><span class="bt" id="refTira">Remover</span><span class="inf" id="refInfo"></span></div>
       <div class="pl" id="pnChapa" hidden><span>Espessura</span><select id="chEsp"></select><span class="bt on" id="chCria">Criar chapa</span><span class="bt" id="chLimpa">Recomeçar</span><span class="inf" id="chInfo"></span></div>
     </div>
   </div>
@@ -328,15 +334,89 @@ function iniciaRet(sx,sy){const i=ptIni(sx,sy);RT={ini:i.pt,pl:TRAV_PLANO||plano
 function cantosRet(o,pl,du,dv){const[bu,bv]=BASE[pl],A=V(o.x,o.y,o.z),pt=v=>({x:v.x,y:v.y,z:v.z});return[pt(A),pt(A.clone().add(bu.clone().multiplyScalar(du))),pt(A.clone().add(bu.clone().multiplyScalar(du)).add(bv.clone().multiplyScalar(dv))),pt(A.clone().add(bv.clone().multiplyScalar(dv)))]}
 function moveRet(sx,sy){if(!RT)return;const[bu,bv,bn]=BASE[RT.pl],P0=VM(RT.ini),p=noPlano(raio(sx,sy),P0,bn);if(!p)return;const d=p.clone().sub(P0);RT.du=Math.round(emM(d.dot(bu))/GRADE)*GRADE;RT.dv=Math.round(emM(d.dot(bv))/GRADE)*GRADE;
   prevLinhas(cantosRet(RT.ini,RT.pl,RT.du,RT.dv),true);mostraRot(sx,sy,fmt(Math.abs(RT.du))+' × '+fmt(Math.abs(RT.dv))+' mm · '+RT.pl.toUpperCase())}
-function terminaRet(){const rt=RT;RT=null;prevLimpa();if(!rt||Math.abs(rt.du)<5||Math.abs(rt.dv)<5)return;guarda();const ns=cantosRet(rt.ini,rt.pl,rt.du,rt.dv).map(c=>no(c.x,c.y,c.z));for(let i=0;i<4;i++)barra(ns[i],ns[(i+1)%4]);desenha();
+function terminaRet(){const rt=RT;RT=null;prevLimpa();if(!rt||Math.abs(rt.du)<5||Math.abs(rt.dv)<5)return;guarda();const ns=cantosRet(rt.ini,rt.pl,rt.du,rt.dv).map(c=>no(c.x,c.y,c.z));const fid='f'+(P.seq++);for(let i=0;i<4;i++)barra(ns[i],ns[(i+1)%4],{forma:fid});desenha();
   abreTeclado({ret:rt,ns,pos:VM(ns[2])})}
 /* círculo: centro e raio no plano → anel calandrado (24 trechos, uma peça só) */
 let CI=null;const NSEG=24;
 function iniciaCirc(sx,sy){const i=ptIni(sx,sy);CI={c:i.pt,pl:TRAV_PLANO||planoDe(null),r:0}}
 function pontosCirc(c,pl,r){const[bu,bv]=BASE[pl],C=V(c.x,c.y,c.z);return Array.from({length:NSEG},(_,k)=>{const a=k*2*Math.PI/NSEG,v=C.clone().add(bu.clone().multiplyScalar(r*Math.cos(a))).add(bv.clone().multiplyScalar(r*Math.sin(a)));return{x:Math.round(v.x*10)/10,y:Math.round(v.y*10)/10,z:Math.round(v.z*10)/10}})}
 function moveCirc(sx,sy){if(!CI)return;const bn=BASE[CI.pl][2],P0=VM(CI.c),p=noPlano(raio(sx,sy),P0,bn);if(!p)return;CI.r=Math.round(emM(p.distanceTo(P0))/GRADE)*GRADE;prevLinhas(pontosCirc(CI.c,CI.pl,CI.r),true);mostraRot(sx,sy,'Ø '+fmt(2*CI.r)+' mm · '+CI.pl.toUpperCase())}
-function terminaCirc(){const ci=CI;CI=null;prevLimpa();if(!ci||ci.r<10)return;guarda();const id='k'+(P.seq++),ns=pontosCirc(ci.c,ci.pl,ci.r).map(c=>no(c.x,c.y,c.z));for(let i=0;i<NSEG;i++)barra(ns[i],ns[(i+1)%NSEG],{curva:id});desenha();
+function terminaCirc(){const ci=CI;CI=null;prevLimpa();if(!ci||ci.r<10)return;guarda();const id='k'+(P.seq++),ns=pontosCirc(ci.c,ci.pl,ci.r).map(c=>no(c.x,c.y,c.z));for(let i=0;i<NSEG;i++)barra(ns[i],ns[(i+1)%NSEG],{curva:id,curvaR:ci.r,forma:id});desenha();
   abreTeclado({circ:ci,ns,pos:VM(ns[0])})}
+
+/* ===== desenho livre: endireita retas, alisa curvas, fecha a forma ===== */
+let LV=null;
+function iniciaLivre(sx,sy){const i=ptIni(sx,sy),pl=TRAV_PLANO||planoDe(null);LV={o:i.pt,pl,pts:[[0,0]]}}
+function lv3(u,v){const[bu,bv]=BASE[LV.pl];return{x:LV.o.x+bu.x*u+bv.x*v,y:LV.o.y+bu.y*u+bv.y*v,z:LV.o.z+bu.z*u+bv.z*v}}
+function lv2(p){const[bu,bv]=BASE[LV.pl],d=V(p.x-LV.o.x,p.y-LV.o.y,p.z-LV.o.z);return[d.dot(bu),d.dot(bv)]}
+function moveLivre(sx,sy){if(!LV)return;const[,,bn]=BASE[LV.pl],h=noPlano(raio(sx,sy),VM(LV.o),bn);if(!h)return;const q=lv2({x:emM(h.x),y:emM(h.y),z:emM(h.z)}),u=LV.pts[LV.pts.length-1];
+  if(Math.hypot(q[0]-u[0],q[1]-u[1])<distCam()*1000*.004)return;LV.pts.push(q);prevLinhas(LV.pts.map(p=>lv3(p[0],p[1])),false)}
+const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function reamostra(ps,h){const o=[ps[0]];let acc=0;for(let i=1;i<ps.length;i++){let a=ps[i-1];const b=ps[i];let d=d2(a,b);while(acc+d>=h){const t=(h-acc)/d;a=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];o.push(a);d=d2(a,b);acc=0}acc+=d}if(d2(o[o.length-1],ps[ps.length-1])>h*.3)o.push(ps[ps.length-1]);return o}
+function alisa(ps,fech,k){let a=ps;for(let r=0;r<k;r++){const n=a.length;a=a.map((p,i)=>{if(!fech&&(i===0||i===n-1))return p;const q=a[(i-1+n)%n],w=a[(i+1)%n];return[(q[0]+2*p[0]+w[0])/4,(q[1]+2*p[1]+w[1])/4]})}return a}
+function ajCirc(ps){const n=ps.length;let mx=0,my=0;for(const p of ps){mx+=p[0];my+=p[1]}mx/=n;my/=n;let suu=0,svv=0,suv=0,suuu=0,svvv=0,suvv=0,svuu=0;
+  for(const p of ps){const u=p[0]-mx,v=p[1]-my;suu+=u*u;svv+=v*v;suv+=u*v;suuu+=u*u*u;svvv+=v*v*v;suvv+=u*v*v;svuu+=v*u*u}
+  const det=suu*svv-suv*suv;if(Math.abs(det)<1e-9)return null;const b1=(suuu+suvv)/2,b2=(svvv+svuu)/2,uc=(b1*svv-b2*suv)/det,vc=(suu*b2-suv*b1)/det,R=Math.sqrt(uc*uc+vc*vc+(suu+svv)/n),c=[uc+mx,vc+my];
+  let e=0;for(const p of ps)e+=(d2(p,c)-R)**2;return{c,R,rms:Math.sqrt(e/n)}}
+function circ3(a,b,c){const ax=a[0],ay=a[1],bx=b[0],by=b[1],cx=c[0],cy=c[1],d=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by));if(Math.abs(d)<1e-6)return null;
+  const ux=((ax*ax+ay*ay)*(by-cy)+(bx*bx+by*by)*(cy-ay)+(cx*cx+cy*cy)*(ay-by))/d,uy=((ax*ax+ay*ay)*(cx-bx)+(bx*bx+by*by)*(ax-cx)+(cx*cx+cy*cy)*(bx-ax))/d;return{c:[ux,uy],R:Math.hypot(ax-ux,ay-uy)}}
+function desvio(ps){const a=ps[0],b=ps[ps.length-1],L=d2(a,b)||1;let m=0;for(const p of ps)m=Math.max(m,Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/L);return m}
+function arco3(a,m,b){const c=circ3(a,m,b);if(!c||c.R>1e5)return null;const an=p=>Math.atan2(p[1]-c.c[1],p[0]-c.c[0]);let t0=an(a),tm=an(m),t1=an(b);
+  const norm=x=>{while(x<0)x+=2*Math.PI;while(x>=2*Math.PI)x-=2*Math.PI;return x};let d1=norm(t1-t0),dm=norm(tm-t0);if(dm>d1)d1=d1-2*Math.PI;
+  const n=Math.max(3,Math.ceil(Math.abs(d1)/(Math.PI/12)));return{R:c.R,pts:Array.from({length:n+1},(_,i)=>{const t=t0+d1*i/n;return[c.c[0]+c.R*Math.cos(t),c.c[1]+c.R*Math.sin(t)]})}}
+function endireita(raw,fechada){let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);const h=Math.max(2,tot/90);let ps=alisa(reamostra(raw,h),fechada,2);if(fechada&&d2(ps[0],ps[ps.length-1])<h*2)ps.pop();
+  const n=ps.length,G=GRADE,rg=v=>Math.round(v/G)*G;if(n<3)return null;
+  /* bola: forma fechada sem cantos e redonda → círculo perfeito */
+  if(fechada){const c=ajCirc(ps);if(c&&c.rms<c.R*.09){let cn=0;const k=3;for(let i=0;i<n;i++){const a=ps[(i-k+n)%n],p=ps[i],b=ps[(i+k)%n];const t=Math.abs(Math.atan2((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]),(p[0]-a[0])*(b[0]-p[0])+(p[1]-a[1])*(b[1]-p[1])));if(t>.9)cn++}
+      if(cn<3)return{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}}}}
+  /* cantos: onde a direção muda de repente */
+  const k=Math.max(2,Math.round(n/30)),ang=i=>{const a=ps[fechada?(i-k+n)%n:Math.max(0,i-k)],p=ps[i],b=ps[fechada?(i+k)%n:Math.min(n-1,i+k)];const ux=p[0]-a[0],uy=p[1]-a[1],vx=b[0]-p[0],vy=b[1]-p[1];if(!(ux||uy)||!(vx||vy))return 0;return Math.abs(Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy))};
+  const A=ps.map((_,i)=>ang(i));let cant=[];for(let i=fechada?0:k;i<(fechada?n:n-k);i++){if(A[i]<0.7)continue;let mx=true;for(let j=-k;j<=k;j++){const w=fechada?(i+j+n)%n:i+j;if(w>=0&&w<n&&A[w]>A[i])mx=false}if(mx&&(!cant.length||i-cant[cant.length-1]>k))cant.push(i)}
+  let idx;if(fechada){if(!cant.length){const c=ajCirc(ps);return c?{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}}:null}ps=ps.slice(cant[0]).concat(ps.slice(0,cant[0]+1));idx=cant.map(c=>c-cant[0]).concat([n])}
+  else idx=[0].concat(cant,[n-1]);
+  /* cada trecho entre cantos: reta, arco ou curva livre */
+  const tr=[];for(let i=0;i<idx.length-1;i++){const seg=ps.slice(idx[i],idx[i+1]+1);if(seg.length<2)continue;const L=d2(seg[0],seg[seg.length-1]);let cmp=0;for(let j=1;j<seg.length;j++)cmp+=d2(seg[j-1],seg[j]);
+    if(desvio(seg)<Math.max(1.5*h,.05*cmp)){tr.push({t:'reta',a:seg[0],b:seg[seg.length-1]});continue}
+    const c=ajCirc(seg);if(c&&c.rms<Math.max(h*.8,c.R*.06)){tr.push({t:'arco',a:seg[0],m:seg[seg.length>>1],b:seg[seg.length-1]});continue}
+    /* sem canto entre reta e curva (tangente): escolhe a divisão em retas e arcos com menos pedaços que encaixa no traço */
+    const m=seg.length,lam=10*h*h,best=new Array(m).fill(Infinity),de=new Array(m).fill(-1),tp=new Array(m).fill('');best[0]=0;
+    const errL=(i,j)=>{const a=seg[i],b=seg[j],L=d2(a,b)||1;let e=0;for(let t=i+1;t<j;t++){const p=seg[t],d=((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/L;e+=d*d}return e};
+    const errA=(i,j)=>{if(j-i<4)return Infinity;const c=ajCirc(seg.slice(i,j+1));if(!c||c.R>1e5)return Infinity;let e=0;for(let t=i;t<=j;t++)e+=(d2(seg[t],c.c)-c.R)**2;return e+((d2(seg[i],c.c)-c.R)**2+(d2(seg[j],c.c)-c.R)**2)*3};
+    for(let j=1;j<m;j++)for(let i=0;i<j;i++){if(best[i]===Infinity)continue;const eL=errL(i,j),eA=errA(i,j),e=Math.min(eL,eA*1.25),c=best[i]+lam+e;if(c<best[j]){best[j]=c;de[j]=i;tp[j]=eL<=eA*1.25?'reta':'arco'}}
+    const cortes=[];for(let j=m-1;j>0;j=de[j])cortes.unshift([de[j],j,tp[j]]);
+    if(cortes.length>Math.max(4,m/8))tr.push({t:'livre',pts:seg,a:seg[0],b:seg[seg.length-1]});
+    else for(const[a,b,t]of cortes){const sg=seg.slice(a,b+1);tr.push(t==='reta'?{t:'reta',a:sg[0],b:sg[sg.length-1]}:{t:'arco',a:sg[0],m:sg[sg.length>>1],b:sg[sg.length-1]})}}
+  if(!tr.length)return null;
+  /* junta retas seguidas na mesma direção */
+  for(let i=tr.length-1;i>0;i--){const p=tr[i-1],q=tr[i];if(p.t==='reta'&&q.t==='reta'){const u=Math.atan2(p.b[1]-p.a[1],p.b[0]-p.a[0]),v=Math.atan2(q.b[1]-q.a[1],q.b[0]-q.a[0]);let dd=Math.abs(u-v);dd=Math.min(dd,2*Math.PI-dd);if(dd<.14){p.b=q.b;tr.splice(i,1)}}}
+  for(let i=tr.length-1;i>=0;i--){const q=tr[i];if(q.t==='reta'&&d2(q.a,q.b)<3*h&&tr.length>1){const v=tr[i-1]||tr[i+1];if(tr[i-1])tr[i-1].b=q.b;else tr[i+1].a=q.a;tr.splice(i,1)}}
+  /* monta em sequência: retas no ângulo certo (encaixa 0/45/90° se perto) e na grade; curvas acompanham */
+  const ini=[rg(tr[0].a[0]),rg(tr[0].a[1])];let cur=ini.slice();const out=[];
+  for(let i=0;i<tr.length;i++){const q=tr[i],ult=i===tr.length-1,sh=[cur[0]-q.a[0],cur[1]-q.a[1]];let fim=ult&&fechada?ini:null;
+    if(q.t==='reta'){if(!fim){let an=Math.atan2(q.b[1]-q.a[1],q.b[0]-q.a[0]);const s45=Math.round(an/(Math.PI/4))*(Math.PI/4);an=Math.abs(an-s45)<.12?s45:Math.round(an/(Math.PI/180))*(Math.PI/180);const L=rg(d2(q.a,q.b));fim=[cur[0]+L*Math.cos(an),cur[1]+L*Math.sin(an)];fim=[Math.round(fim[0]*10)/10,Math.round(fim[1]*10)/10]}
+      out.push({t:'reta',pts:[cur,fim]})}
+    else{if(!fim)fim=[q.b[0]+sh[0],q.b[1]+sh[1]];const dm=[(sh[0]+fim[0]-q.b[0])/2,(sh[1]+fim[1]-q.b[1])/2];
+      if(q.t==='arco'){const m=[q.m[0]+dm[0],q.m[1]+dm[1]],ar=arco3(cur,m,fim);if(ar)out.push({t:'arco',R:Math.round(ar.R),pts:ar.pts});else out.push({t:'reta',pts:[cur,fim]})}
+      else{const sp=reamostra(q.pts,Math.max(h*3,d2(q.a,q.b)/14)),n2=sp.length-1;out.push({t:'livre',pts:sp.map((p,j)=>j===0?cur:j===n2?fim:[p[0]+sh[0]+(fim[0]-q.b[0]-sh[0])*j/n2,p[1]+sh[1]+(fim[1]-q.b[1]-sh[1])*j/n2])})}}
+    cur=fim}
+  /* forma fechada: as duas últimas retas se ajustam para fechar no ângulo (o último lado não sai torto) */
+  if(fechada&&out.length>=3){const a=out[out.length-2],b=out[out.length-1];if(a.t==='reta'&&b.t==='reta'){const P0=a.pts[0],u=[a.pts[1][0]-P0[0],a.pts[1][1]-P0[1]],qa=tr[tr.length-1];let an=Math.atan2(qa.b[1]-qa.a[1],qa.b[0]-qa.a[0]);const s45=Math.round(an/(Math.PI/4))*(Math.PI/4);if(Math.abs(an-s45)<.12)an=s45;
+    const w=[Math.cos(an),Math.sin(an)],det=u[0]*(-w[1])-u[1]*(-w[0]);if(Math.abs(det)>1e-6){const rx=ini[0]-P0[0],ry=ini[1]-P0[1],t=(rx*(-w[1])-ry*(-w[0]))/det;if(t>.2&&t<5){const X=[Math.round((P0[0]+u[0]*t)*10)/10,Math.round((P0[1]+u[1]*t)*10)/10];a.pts[1]=X;b.pts[0]=X}}}}
+  return{trechos:out}}
+function terminaLivre(e){const lv=LV;LV=null;prevLimpa();if(!lv||lv.pts.length<4)return;LV=lv;
+  const raw=lv.pts;let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);if(tot<20){LV=null;return}
+  const fechada=d2(raw[0],raw[raw.length-1])<Math.max(tot*.12,15)&&tot>60,res=endireita(raw,fechada);if(!res){LV=null;return}
+  guarda();const fid='f'+(P.seq++);let nb=0;
+  if(res.circ){const c=lv3(res.circ.c[0],res.circ.c[1]),ns=pontosCirc(c,lv.pl,res.circ.R).map(p=>no(p.x,p.y,p.z));for(let i=0;i<NSEG;i++)if(barra(ns[i],ns[(i+1)%NSEG],{curva:fid,curvaR:res.circ.R,forma:fid}))nb++;LV=null;desenha();DC.aviso('Círculo Ø'+fmt(2*res.circ.R)+' mm');return}
+  /* ponta final em cima de um nó: liga nele */
+  let fimNo=null;if(!fechada&&e){const r=renderer.domElement.getBoundingClientRect(),sp=snapPonto(e.clientX-r.left,e.clientY-r.top);if(sp&&sp.no)fimNo=sp.no}
+  const T=res.trechos;if(fimNo){const u=T[T.length-1],q=lv2(fimNo);u.pts[u.pts.length-1]=q}
+  let ret=0,arc=0,liv=0;for(const t of T){const ns=t.pts.map(p=>{const w=lv3(p[0],p[1]);return no(w.x,w.y,w.z)});const cid=t.t==='reta'?null:'k'+(P.seq++);
+    for(let i=0;i<ns.length-1;i++)if(barra(ns[i],ns[i+1],Object.assign({forma:fid},cid?{curva:cid,curvaR:t.t==='arco'?t.R:0}:{})))nb++;if(t.t==='reta')ret++;else if(t.t==='arco')arc++;else liv++}
+  LV=null;desenha();DC.aviso((fechada?'Forma fechada: ':'')+[ret?ret+' reta(s)':'',arc?arc+' arco(s)':'',liv?liv+' curva(s) livre(s)':''].filter(Boolean).join(' · ')+(fechada?' · vira chapa na ferramenta Chapa':''))}
+/* nós de uma forma fechada, na ordem da volta */
+function lacoForma(fid){const L=P.barras.filter(q=>q.forma===fid);if(L.length<3)return null;const adj={};for(const q of L){(adj[q.a]=adj[q.a]||[]).push(q.b);(adj[q.b]=adj[q.b]||[]).push(q.a)}
+  if(Object.values(adj).some(v=>v.length!==2))return null;const ini=L[0].a,o=[ini];let ant=null,at=ini;for(;;){const nx=adj[at].find(x=>x!==ant);if(nx===ini)break;if(o.includes(nx))return null;o.push(nx);ant=at;at=nx}return o.length>=3?o:null}
 
 /* ===== mover nó: estica as barras ligadas ===== */
 let MV=null;
@@ -372,7 +452,7 @@ $('kComp').onpointerdown=()=>{KCampo='kComp';marcaCampo()};$('kAng').onpointerdo
 const num=s=>parseFloat(String(s).replace(',','.'));
 function aplicaTeclado(){if(!K)return;const op=K;
   if(op.ret){const l1=num($('kComp').value),l2=num($('kAng').value);if(isFinite(l1)&&isFinite(l2)&&l1>0&&l2>0){const c=cantosRet(op.ret.ini,op.ret.pl,Math.sign(op.ret.du)*l1,Math.sign(op.ret.dv)*l2);op.ns.forEach((n,i)=>{n.x=Math.round(c[i].x*10)/10;n.y=Math.round(c[i].y*10)/10;n.z=Math.round(c[i].z*10)/10})}fechaTeclado();desenha();return}
-  if(op.circ){const d=num($('kComp').value);if(isFinite(d)&&d>0){const c=pontosCirc(op.circ.c,op.circ.pl,d/2);op.ns.forEach((n,i)=>Object.assign(n,c[i]))}fechaTeclado();desenha();return}
+  if(op.circ){const d=num($('kComp').value);if(isFinite(d)&&d>0){const c=pontosCirc(op.circ.c,op.circ.pl,d/2);op.ns.forEach((n,i)=>Object.assign(n,c[i]));const ids=new Set(op.ns.map(n=>n.id));for(const q of P.barras)if(q.curva&&ids.has(q.a))q.curvaR=d/2}fechaTeclado();desenha();return}
   if(op.mover){const t=num($('kComp').value);if(isFinite(t)){const u=EIXOS[op.eixo];for(const o of op.mv.orig){o.q.x=o.x+u.x*t;o.q.y=o.y+u.y*t;o.q.z=o.z+u.z*t}}}
   else{const L=num($('kComp').value),ang=num($('kAng').value);if(isFinite(L)&&L>0){const a=noId(op.barra.a);let b=noId(op.barra.b);
       if(!op.podeMudar&&(Math.abs(L-op.len)>.05||(!op.eixo&&Math.abs(ang-op.ang)>.05))){b=no(a.x+1e6,a.y,a.z);op.barra.b=b.id}/* separa do nó existente */
@@ -394,9 +474,9 @@ let PEN=null,MARC=null;const ehDesenho=e=>e.pointerType==='pen'||(e.pointerType=
 palco.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)return;if(!ehDesenho(e))return;e.stopPropagation();e.preventDefault();
   if(K){if(K.mover)aplicaTeclado();else aplicaTeclado()}
   PEN=e.pointerId;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
-  if(MODO==='lin')iniciaTraco(sx,sy);else if(MODO==='ret')iniciaRet(sx,sy);else if(MODO==='circ')iniciaCirc(sx,sy);else if(MODO==='mov')iniciaMove(sx,sy);else MARC={sx,sy}},true);
-palco.addEventListener('pointermove',e=>{if(e.pointerId!==PEN)return;e.stopPropagation();const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;if(MODO==='lin'){if(T)moveTraco(sx,sy)}else if(MODO==='ret')moveRet(sx,sy);else if(MODO==='circ')moveCirc(sx,sy);else if(MODO==='mov')moveNo(sx,sy)},true);
-const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(MODO==='lin')terminaTraco();else if(MODO==='ret')terminaRet();else if(MODO==='circ')terminaCirc();else if(MODO==='mov')terminaMove();else if(MARC){const r=renderer.domElement.getBoundingClientRect();toque(e.clientX-r.left,e.clientY-r.top);MARC=null}};
+  if(MODO==='lin')iniciaTraco(sx,sy);else if(MODO==='ret')iniciaRet(sx,sy);else if(MODO==='circ')iniciaCirc(sx,sy);else if(MODO==='livre')iniciaLivre(sx,sy);else if(MODO==='mov')iniciaMove(sx,sy);else MARC={sx,sy}},true);
+palco.addEventListener('pointermove',e=>{if(e.pointerId!==PEN)return;e.stopPropagation();const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;if(MODO==='lin'){if(T)moveTraco(sx,sy)}else if(MODO==='ret')moveRet(sx,sy);else if(MODO==='circ')moveCirc(sx,sy);else if(MODO==='livre')moveLivre(sx,sy);else if(MODO==='mov')moveNo(sx,sy)},true);
+const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(MODO==='lin')terminaTraco();else if(MODO==='ret')terminaRet();else if(MODO==='circ')terminaCirc();else if(MODO==='livre')terminaLivre(e);else if(MODO==='mov')terminaMove();else if(MARC){const r=renderer.domElement.getBoundingClientRect();toque(e.clientX-r.left,e.clientY-r.top);MARC=null}};
 /* toque curto do dedo (sem arrastar, um dedo só) também seleciona, aplica perfil e marca cantos; arrastar continua girando a vista */
 const DEDOS=new Map();
 palco.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.target!==renderer.domElement)return;DEDOS.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),n:DEDOS.size+1})},true);
@@ -406,9 +486,9 @@ palco.addEventListener('pointercancel',e=>DEDOS.delete(e.pointerId),true);
 function toque(sx,sy){if(MODO==='perf')pinta(sx,sy);else if(MODO==='chapa')cantoChapa(sx,sy);else marca(sx,sy)}
 /* perfil como pincel: cada peça tocada recebe o perfil escolhido */
 function perfilAtual(){const t=$('pfTipo').value,a=num($('pfA').value),b=['quad','red','macico'].includes(t)?a:num($('pfB').value);return{tipo:t,a,b,t:num($('pfT').value),mat:$('pfMat').value,rot:PFROT}}
-function pinta(sx,sy){const q=pegaBarra(sx,sy);if(!q)return;guarda();if(q.curva){for(const x of P.barras)if(x.curva===q.curva)x.perfil=perfilAtual()}else q.perfil=perfilAtual();P.perfil=Object.assign({},q.perfil);SEL={nos:new Set(),barras:new Set([q.id]),chapas:new Set()};desenha();setTimeout(()=>{SEL.barras.delete(q.id);desenha()},350)}
+function pinta(sx,sy){const q=pegaBarra(sx,sy);if(!q)return;guarda();if(q.curva){for(const x of P.barras)if(x.curva===q.curva)x.perfil=perfilAtual()}else q.perfil=perfilAtual();P.perfil=Object.assign({},q.perfil);SEL={nos:new Set(),barras:new Set([q.id]),chapas:new Set()};desenha();setTimeout(()=>{if(MODO==='perf'){SEL.barras.delete(q.id);desenha()}},350)}
 /* chapa: cantos tocados em ordem; tocar o primeiro de novo fecha */
-function cantoChapa(sx,sy){const sp=snapPonto(sx,sy);if(!sp||!sp.no)return;const id=sp.no.id;if(CH.length>=3&&id===CH[0]){criaChapa();return}if(!CH.includes(id))CH.push(id);SEL.nos=new Set(CH);desenha()}
+function cantoChapa(sx,sy){const sp=snapPonto(sx,sy);if(!CH.length){const q=pegaBarra(sx,sy),L=q&&q.forma&&lacoForma(q.forma);const curva=q&&q.curva;if(L&&(!sp||!sp.no||(curva&&L.includes(sp.no.id)))){const k=[...L].sort().join();if((P.chapas||[]).some(c=>[...c.nos].sort().join()===k)){DC.aviso('Essa forma já tem chapa.');return}CH=L;criaChapa();return}}if(!sp||!sp.no)return;const id=sp.no.id;if(CH.length>=3&&id===CH[0]){criaChapa();return}if(!CH.includes(id))CH.push(id);SEL.nos=new Set(CH);desenha()}
 function criaChapa(){if(CH.length<3){DC.aviso('Toque em 3 ou mais cantos, na ordem da volta.','err');return}guarda();P.chapas=P.chapas||[];P.chapas.push({id:'c'+(P.seq++),nos:CH.slice(),esp:num($('chEsp').value),mat:$('pfMat').value});CH=[];SEL.nos=new Set();desenha();DC.aviso('Chapa criada.')}
 palco.addEventListener('pointerup',solta,true);palco.addEventListener('pointercancel',solta,true);
 /* a Pencil no Safari também gera eventos de toque: não deixa virar giro da vista */
@@ -435,6 +515,49 @@ $('pfTipo').onchange=()=>{const t=$('pfTipo').value;$('pfB').disabled=['quad','r
 $('pfRot').onclick=()=>{PFROT=PFROT?0:1;$('pfRot').classList.toggle('on',!!PFROT);atualizaPainel()};
 ['pfTipo','pfA','pfB','pfT','pfMat'].forEach(id=>$(id).addEventListener('change',atualizaPainel));
 $('pfT').onchange=()=>{if($('pfT').value==='outro'){const v=num(prompt('Parede (mm):','2,00')||'');if(isFinite(v)&&v>0){const o=document.createElement('option');o.value=v;o.textContent='parede '+vg(v)+' mm';$('pfT').insertBefore(o,$('pfT').lastChild);$('pfT').value=v}else $('pfT').value='1.9'}};
+/* ===== virar, espelhar e reforços ===== */
+let EXTRA=null,P_REFS;
+function abreExtra(x){EXTRA=EXTRA===x?null:x;if(MODO!=='sel')modo('sel');$('painel').classList.remove('min');$('pFecha').textContent='▾';atualizaPainel()}
+function nosAlvo(){const L=barrasAlvo(),ids=new Set(SEL.nos);for(const q of L){ids.add(q.a);ids.add(q.b)}for(const c of P.chapas||[])if(SEL.chapas.has(c.id))c.nos.forEach(n=>ids.add(n));
+  if(!ids.size)P.nos.forEach(n=>ids.add(n.id));return[...ids].map(noId).filter(Boolean)}
+function caixaNos(L){const b={x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9};for(const n of L){for(const k of'xyz'){b[k+'0']=Math.min(b[k+'0'],n[k]);b[k+'1']=Math.max(b[k+'1'],n[k])}}return b}
+const r1=v=>Math.round(v*10)/10;
+function virar(eixo){const L=nosAlvo();if(!L.length)return;guarda();const b=caixaNos(L),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,cz=(b.z0+b.z1)/2;
+  for(const n of L){const x=n.x,y=n.y,z=n.z;if(eixo==='x'){n.y=2*cy-y;n.z=2*cz-z}else if(eixo==='y'){n.x=2*cx-x;n.z=2*cz-z}else if(eixo==='z'){n.x=cx-(y-cy);n.y=cy+(x-cx)}else{n.x=cx+(y-cy);n.y=cy-(x-cx)}}
+  const b2=caixaNos(L),dz=b.z0-b2.z0;for(const n of L){n.x=r1(n.x);n.y=r1(n.y);n.z=r1(n.z+dz)}/* fica apoiado no mesmo chão */
+  desenha();DC.aviso(eixo==='x'?'Virado de cabeça para baixo.':eixo==='y'?'Virado de lado.':'Girado 90°.')}
+function espelhar(){const L=nosAlvo();if(!L.length)return;const ax=$('espEixo').value,b=caixaNos(L),pos=$('espPos').value;
+  const pl=pos==='max'?b[ax+'1']:pos==='min'?b[ax+'0']:pos==='meio'?(b[ax+'0']+b[ax+'1'])/2:num($('espVal').value);if(!isFinite(pl)){DC.aviso('Digite a medida do espelho (mm).','err');return}
+  guarda();const copia=$('espCopia').value==='1',ids=new Set(L.map(n=>n.id)),bars=P.barras.filter(q=>ids.has(q.a)&&ids.has(q.b));
+  if(!copia){for(const n of L)n[ax]=r1(2*pl-n[ax]);desenha();DC.aviso('Invertido.');return}
+  const mapa=new Map(),cv={};for(const n of L){const c={x:n.x,y:n.y,z:n.z};c[ax]=2*pl-c[ax];mapa.set(n.id,no(c.x,c.y,c.z))}
+  let k=0;for(const q of bars){const e={perfil:q.perfil?JSON.parse(JSON.stringify(q.perfil)):null,nome:q.nome||'',corteA:q.corteA,corteB:q.corteB};if(q.curva)e.curva=cv[q.curva]=cv[q.curva]||'k'+(P.seq++);if(barra(mapa.get(q.a),mapa.get(q.b),e))k++}
+  for(const c of (P.chapas||[]).slice())if(c.nos.every(n=>ids.has(n)))P.chapas.push({id:'c'+(P.seq++),nos:c.nos.map(n=>mapa.get(n).id).reverse(),esp:c.esp,mat:c.mat});
+  desenha();DC.aviso(k+' barra(s) espelhada(s).')}
+/* reforços entre duas barras: divididos iguais ou nas medidas digitadas (a partir da ponta de menor coordenada) */
+P_REFS=()=>(P.refs=P.refs||{});
+function pontaIni(q){const a=noId(q.a),b=noId(q.b);return(a.x+a.y+a.z<=b.x+b.y+b.z)?[a,b]:[b,a]}
+function poeReforcos(lados,cfg,gid){const[q1,q2]=lados.map(id=>P.barras.find(x=>x.id===id));if(!q1||!q2)return 0;
+  let[a1,b1]=pontaIni(q1),[a2,b2]=pontaIni(q2);const d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z);if(d(a1,a2)+d(b1,b2)>d(a1,b2)+d(b1,a2))[a2,b2]=[b2,a2];
+  const L1=d(a1,b1);let ts;
+  if(cfg.modo==='igual'){const n=Math.max(1,Math.min(50,Math.round(cfg.n)||1));ts=Array.from({length:n},(_,i)=>[(i+1)/(n+1),(i+1)/(n+1)])}
+  else{const ms=String(cfg.med||'').split(/[^0-9.,]+/).map(num).filter(v=>isFinite(v)&&v>0&&v<L1);
+    const u=V(b1.x-a1.x,b1.y-a1.y,b1.z-a1.z).normalize(),A2=V(a2.x,a2.y,a2.z),u2=V(b2.x-a2.x,b2.y-a2.y,b2.z-a2.z),L2=u2.length();u2.normalize();
+    ts=ms.map(m=>{const P1=V(a1.x,a1.y,a1.z).add(u.clone().multiplyScalar(m));return[m/L1,Math.min(1,Math.max(0,P1.sub(A2).dot(u2)/L2))]})}
+  if(!ts.length)return 0;const pf=q1.perfil?JSON.parse(JSON.stringify(q1.perfil)):null,novos=[];
+  const pt=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
+  const p1=ts.map(t=>pt(a1,b1,t[0])),p2=ts.map(t=>pt(a2,b2,t[1]));
+  const divideEm=(q,pts)=>{const out=pts.map(()=>null);/* divide de longe para perto: q fica sempre com a ponta inicial */
+    const A=noId(q.a),ord=pts.map((p,i)=>[i,Math.hypot(p.x-A.x,p.y-A.y,p.z-A.z)]).sort((x,y)=>y[1]-x[1]);for(const[i]of ord){out[i]=dividir(q,pts[i])}return out};
+  const n1=divideEm(q1,p1),n2=divideEm(q2,p2);
+  for(let i=0;i<ts.length;i++){const q=barra(n1[i],n2[i],{perfil:pf,ref:gid});if(q)novos.push(q)}
+  P_REFS()[gid]={lados,modo:cfg.modo,n:cfg.n,med:cfg.med,nos:[...n1,...n2].map(n=>n.id)};return novos.length}
+function tiraReforcos(gid){const g=P_REFS()[gid];if(!g)return;P.barras=P.barras.filter(q=>q.ref!==gid);
+  for(const nid of g.nos){const L=P.barras.filter(q=>q.a===nid||q.b===nid);if(L.length!==2)continue;let[q,w]=L;if(g.lados.includes(w.id))[q,w]=[w,q];
+    const o1=q.a===nid?q.b:q.a,o2=w.a===nid?w.b:w.a,A=noId(o1),B=noId(o2),N=noId(nid);const u=V(N.x-A.x,N.y-A.y,N.z-A.z).normalize(),v=V(B.x-N.x,B.y-N.y,B.z-N.z).normalize();if(u.dot(v)<0.999)continue;
+    if(q.a===nid)q.a=o2;else q.b=o2;P.barras=P.barras.filter(x=>x!==w)}
+  delete P.refs[gid];P.chapas=(P.chapas||[]).filter(c=>c.nos.every(n=>P.barras.some(q=>q.a===n||q.b===n)));limpaNos()}
+function grupoSel(){if(SEL.barras.size!==1)return null;const q=P.barras.find(x=>x.id===[...SEL.barras][0]);return q&&q.ref&&P_REFS()[q.ref]?q.ref:null}
 function barrasAlvo(){const ids=new Set(SEL.barras);for(const q of P.barras)if(SEL.nos.has(q.a)&&SEL.nos.has(q.b))ids.add(q.id);return P.barras.filter(q=>ids.has(q.id))}
 $('pfAplica').onclick=()=>{const L=barrasAlvo();if(!L.length){DC.aviso('Marque as linhas (ou toque em Tudo) antes de aplicar o perfil.','err');return}guarda();
   for(const q of L)q.perfil=perfilAtual();P.perfil=Object.assign({},L[0].perfil);desenha();DC.aviso(L.length+' barra(s): '+nomePerfil(L[0].perfil))};
@@ -447,12 +570,18 @@ $('pFecha').onclick=()=>{const m=$('painel').classList.toggle('min');$('pFecha')
 for(const k of['A','B'])$('ct'+k).onchange=()=>{const L=[...SEL.barras];if(L.length!==1)return;guarda();const q=P.barras.find(x=>x.id===L[0]);q['corte'+k]=$('ct'+k).value;desenha()};
 $('chCria').onclick=()=>{if(MODO!=='chapa'){CH=[...SEL.nos]}criaChapa()};$('chLimpa').onclick=()=>{CH=[];SEL.nos=new Set();desenha()};
 function atualizaPainel(){const pn=$('painel');if(!pn||!P)return;const temSel=SEL.barras.size||SEL.nos.size||SEL.chapas.size;
-  pn.hidden=!(MODO==='perf'||MODO==='chapa'||(MODO==='sel'&&temSel));$('dica').hidden=!pn.hidden&&!pn.classList.contains('min');
-  const pa=perfilAtual();$('pnTit').textContent=MODO==='perf'?'Perfil (toque nas peças):':MODO==='chapa'?'Chapa:':'Selecionado:';
+  const gid=MODO==='sel'?grupoSel():null,dois=MODO==='sel'&&!gid&&barrasAlvo().length===2;
+  pn.hidden=!(EXTRA||MODO==='perf'||MODO==='chapa'||(MODO==='sel'&&temSel));
+  $('pnVirar').hidden=EXTRA!=='virar';$('pnEsp').hidden=EXTRA!=='esp';$('pnRef').hidden=EXTRA?EXTRA!=='ref':!(gid||dois);
+  if(!$('pnRef').hidden){const g=gid&&P.refs[gid];$('refTit').textContent=g?'Reforços ('+P.barras.filter(q=>q.ref===gid).length+'):':dois?'Reforços entre as 2 barras:':'Reforços: marque 2 barras';$('refFaz').textContent=g?'Atualizar':'Colocar';$('refTira').hidden=$('refPf').hidden=!g;
+    if(g&&$('pnRef').dataset.g!==gid){$('refModo').value=g.modo;$('refN').value=g.n||4;$('refMed').value=g.med||'';$('pnRef').dataset.g=gid}if(!g)$('pnRef').dataset.g='';$('refQ').hidden=$('refModo').value!=='igual';$('refM').hidden=$('refModo').value==='igual';
+    const L=dois?barrasAlvo():g?g.lados.map(id=>P.barras.find(x=>x.id===id)).filter(Boolean):[];$('refInfo').textContent=L.length===2?'barra de '+Math.round(comp(L[0]))+' mm':''}$('dica').hidden=!pn.hidden&&!pn.classList.contains('min');
+  const pa=perfilAtual();$('pnTit').textContent=EXTRA==='virar'?'Virar':EXTRA==='esp'?'Espelhar':EXTRA==='ref'?'Reforços':MODO==='perf'?'Perfil (toque nas peças):':MODO==='chapa'?'Chapa:':'Selecionado:';
   $('pnAtual').textContent=MODO==='chapa'?(CH.length?CH.length+' canto(s)':'toque nos cantos'):nomePerfil(pa);
-  $('pnPerf').hidden=MODO==='chapa';$('pnAcoes').hidden=MODO!=='sel';$('pnChapa').hidden=!(MODO==='chapa'||(MODO==='sel'&&SEL.nos.size>=3));
+  $('pnPerf').hidden=MODO==='chapa'||(EXTRA&&EXTRA!=='ref');$('pnAcoes').hidden=MODO!=='sel'||(EXTRA&&EXTRA!=='ref');$('pnChapa').hidden=!!EXTRA||!(MODO==='chapa'||(MODO==='sel'&&SEL.nos.size>=3));
+  if(EXTRA==='virar'||EXTRA==='esp')$('pnAtual').textContent=nosAlvo().length===P.nos.length?'o desenho todo (ou marque uma parte)':'a parte marcada';
   const nb=barrasAlvo().length;$('pnSel').textContent=(nb?nb+' barra(s)':'')+(SEL.nos.size?(nb?' · ':'')+SEL.nos.size+' nó(s)':'')+(SEL.chapas.size?' · '+SEL.chapas.size+' chapa(s)':'')||'nada marcado';
-  const um=MODO==='sel'&&SEL.barras.size===1?P.barras.find(x=>x.id===[...SEL.barras][0]):null;$('pnPontas').hidden=!um;
+  const um=MODO==='sel'&&!EXTRA&&SEL.barras.size===1?P.barras.find(x=>x.id===[...SEL.barras][0]):null;$('pnPontas').hidden=!um;
   if(um){$('ctA').value=um.corteA||'auto';$('ctB').value=um.corteB||'auto';const c=CORT[um.id];$('pnInfo').textContent=Math.round(comp(um))+' mm de centro'+(c?' · '+nomePerfil(um.perfil)+' · corte '+c.corte+' mm ('+c.txtA+' / '+c.txtB+')':' · só linha');}
   const ids=MODO==='chapa'?CH:[...SEL.nos],g=ids.length>=3?geomChapa({nos:ids,esp:1}):null;$('chInfo').textContent=g?'área '+vg(DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])).area/1e6)+' m²':''}
 
@@ -479,14 +608,25 @@ cuboS.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1
 $('cubo').addEventListener('pointerup',e=>{const r=e.target.getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(nd,cuboC);const h=rc.intersectObjects(cubo.children,false)[0];if(h)vista(VISTAS[h.object.userData.vista].clone())});
 
 /* ===== ferramentas ===== */
-const DICAS={sel:'Selecionar: toque (Pencil ou dedo) nas linhas, nós ou chapas · nada sai do lugar',lin:'Linha: arraste com a Pencil (trava no eixo) · toque num nó para começar dali · Fim encerra',ret:'Retângulo: toque num canto e arraste até o outro (no plano mais de frente) · depois digite os lados',circ:'Círculo: toque no centro e arraste o raio · depois digite o diâmetro (vira peça calandrada)',mov:'Mover: arraste um nó ou uma linha inteira (estica as barras ligadas) · toque nos nós para mover vários juntos',perf:'Perfil: escolha o perfil embaixo e vá tocando nas peças (Pencil ou dedo) · esconda a barra com ▾',chapa:'Chapa: toque nos cantos na ordem da volta · toque no primeiro de novo (ou Criar chapa) para fechar'};
-function modo(m){MODO=m;for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa']])$(id).classList.toggle('on',m===k);
+const DICAS={sel:'Selecionar: toque (Pencil ou dedo) nas linhas, nós ou chapas · nada sai do lugar',lin:'Linha: arraste com a Pencil (trava no eixo) · toque num nó para começar dali · Fim encerra',ret:'Retângulo: toque num canto e arraste até o outro (no plano mais de frente) · depois digite os lados',livre:'Livre: desenhe à mão (reta, curva, meia-lua, bola) · o app endireita as retas, alisa as curvas e fecha a forma · forma fechada vira chapa na ferramenta Chapa',circ:'Círculo: toque no centro e arraste o raio · depois digite o diâmetro (vira peça calandrada)',mov:'Mover: arraste um nó ou uma linha inteira (estica as barras ligadas) · toque nos nós para mover vários juntos',perf:'Perfil: escolha o perfil embaixo e vá tocando nas peças (Pencil ou dedo) · esconda a barra com ▾',chapa:'Chapa: toque nos cantos na ordem da volta · toque no primeiro de novo (ou Criar chapa) para fechar'};
+function modo(m){const ant=MODO;MODO=m;if(m!=='sel')EXTRA=null;if(!['sel','mov'].includes(ant))SEL={nos:new Set(),barras:new Set(),chapas:new Set()};for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa']])$(id).classList.toggle('on',m===k);
   CADEIA=null;CH=[];fechaTeclado();$('bFim').hidden=m!=='lin';prevLimpa();if(m!=='sel'&&m!=='mov')SEL={nos:new Set(),barras:new Set(),chapas:new Set()};$('dica').textContent=DICAS[m];desenha()}
-for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa']])$(id).onclick=()=>modo(MODO===k&&k!=='sel'?'sel':k);
+for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa']])$(id).onclick=()=>modo(MODO===k&&k!=='sel'?'sel':k);
 $('bLimpo').onclick=()=>{const l=$('palco').classList.toggle('limpo');$('bLimpo').classList.toggle('on',l);$('bLimpo').textContent=l?'⤡ Barras':'⤢ Só a tela'};
 $('bCorpo').onclick=()=>{VERCORPO=!VERCORPO;$('bCorpo').classList.toggle('on',!VERCORPO);$('bCorpo').innerHTML=VERCORPO?'▣<i>Ver corpo</i>':'╱<i>Só linhas</i>';desenha()};
 $('bFim').onclick=()=>{CADEIA=null;fechaTeclado();DC.aviso&&DC.aviso('Polilinha encerrada.')};
 $('bApaga').onclick=()=>{if(!SEL.barras.size&&!SEL.nos.size&&!SEL.chapas.size)return;guarda();P.chapas=(P.chapas||[]).filter(c=>!SEL.chapas.has(c.id)&&!c.nos.some(n=>SEL.nos.has(n)));P.barras=P.barras.filter(q=>!SEL.barras.has(q.id)&&!SEL.nos.has(q.a)&&!SEL.nos.has(q.b));limpaNos();SEL={nos:new Set(),barras:new Set(),chapas:new Set()};CADEIA=null;desenha()};
+$('bVirar').onclick=()=>abreExtra('virar');$('bEsp').onclick=()=>abreExtra('esp');$('bReforco').onclick=()=>{abreExtra('ref');if(EXTRA==='ref'&&barrasAlvo().length!==2&&!grupoSel())DC.aviso('Marque as 2 barras (toque numa e na outra) para pôr os reforços entre elas.')};
+document.querySelectorAll('[data-vira]').forEach(b=>b.onclick=()=>virar(b.dataset.vira));
+$('espPos').onchange=()=>{$('espVal').hidden=$('espPos').value!=='val'};$('espFaz').onclick=espelhar;
+$('refModo').onchange=atualizaPainel;
+$('refFaz').onclick=()=>{const gid=grupoSel(),cfg={modo:$('refModo').value,n:num($('refN').value),med:$('refMed').value};let lados;
+  if(gid){lados=P.refs[gid].lados}else{const L=barrasAlvo();if(L.length!==2){DC.aviso('Marque 2 barras.','err');return}lados=L.map(q=>q.id)}
+  guarda();if(gid)tiraReforcos(gid);const g2='r'+(P.seq++),n=poeReforcos(lados,cfg,g2);if(!n){DESF.pop();DC.aviso(cfg.modo==='igual'?'Quantidade inválida.':'Digite as medidas (ex.: 300 800 1500).','err');return}
+  const pr=P.barras.find(q=>q.ref===g2);SEL={nos:new Set(),barras:new Set([pr.id]),chapas:new Set()};desenha();DC.aviso(n+' reforço(s) colocado(s). Toque num reforço para mudar ou remover.')};
+$('refTira').onclick=()=>{const gid=grupoSel();if(!gid)return;guarda();tiraReforcos(gid);SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha();DC.aviso('Reforços removidos.')};
+$('refPf').onclick=()=>{const gid=grupoSel();if(!gid)return;guarda();const pf=perfilAtual();for(const q of P.barras)if(q.ref===gid)q.perfil=JSON.parse(JSON.stringify(pf));desenha();DC.aviso('Perfil dos reforços: '+nomePerfil(pf))};
+$('mSel').onclick=()=>{EXTRA=null;modo('sel')};$('mLimpa').onclick=()=>{SEL={nos:new Set(),barras:new Set(),chapas:new Set()};CH=[];desenha()};$('mApaga').onclick=()=>$('bApaga').click();
 $('bDesf').onclick=()=>{if(!DESF.length)return;REF.push(JSON.stringify(P));P=JSON.parse(DESF.pop());CADEIA=null;fechaTeclado();desenha()};
 $('bRef').onclick=()=>{if(!REF.length)return;DESF.push(JSON.stringify(P));P=JSON.parse(REF.pop());desenha()};
 const cicl=(v,l)=>l[(l.indexOf(v)+1)%l.length];
@@ -521,10 +661,12 @@ function material(){if(!P){$('matSub').textContent='Abra ou comece um rascunho.'
   P.chapas=P.chapas||[];CORT=calcCortes();const grupos={},semPf=P.barras.filter(q=>!q.perfil).length;let txt='LISTA DE MATERIAL · '+P.nome+(P.cliente?' · '+P.cliente:'')+'\n\nLISTA DE CORTE\n',h='',tk=0;
   const curvas={};
   for(const q of P.barras){const c=CORT[q.id];if(!c)continue;const nm=nomePerfil(q.perfil);
-    if(q.curva){const cv=curvas[q.curva]=curvas[q.curva]||{nm,pf:q.perfil,L:0,n:0};cv.L+=comp(q);cv.n++;continue}
+    if(q.curva){const cv=curvas[q.curva]=curvas[q.curva]||{nm,pf:q.perfil,L:0,n:0,th:0,R:q.curvaR};const sg=comp(q);cv.n++;if(cv.R>0){const t=2*Math.asin(Math.min(1,sg/(2*cv.R)));cv.th+=t;cv.L+=cv.R*t}else cv.L+=sg;continue}
     const pt=[c.txtA,c.txtB].sort().join(' / '),k=nm+'|'+c.corte+'|'+pt;(grupos[k]=grupos[k]||{nm,L:c.corte,pt,q:0,pf:q.perfil}).q++}
   /* círculo = uma peça calandrada: medida = desenvolvido na linha de centro */
-  for(const cv of Object.values(curvas)){const D=Math.round(cv.L/(cv.n*Math.sin(Math.PI/cv.n))),L=Math.round(Math.PI*D),pt='calandrado Ø'+D+' (linha de centro)',k=cv.nm+'|'+L+'|'+pt;(grupos[k]=grupos[k]||{nm:cv.nm,L,pt,q:0,pf:cv.pf}).q++}
+  for(const cv of Object.values(curvas)){let D,L,pt;if(cv.R===undefined){D=Math.round(cv.L/(cv.n*Math.sin(Math.PI/cv.n)));L=Math.round(Math.PI*D);pt='calandrado Ø'+D+' (linha de centro)'}
+    else if(cv.R>0){L=Math.round(cv.L);const g=Math.round(cv.th*180/Math.PI);pt=g>=355?'calandrado Ø'+Math.round(2*cv.R)+' (linha de centro)':'calandrado R'+Math.round(cv.R)+' · arco de '+g+'°'}
+    else{L=Math.round(cv.L);pt='curva livre (desenvolvido)'}const k=cv.nm+'|'+L+'|'+pt;(grupos[k]=grupos[k]||{nm:cv.nm,L,pt,q:0,pf:cv.pf}).q++}
   const linhas=Object.values(grupos).sort((a,b)=>a.nm.localeCompare(b.nm)||b.L-a.L);
   h+='<h2 style="margin-top:6px">Lista de corte</h2><table><tr><th class="n">Qtd</th><th>Perfil</th><th class="n">Medida</th><th>Cortes</th></tr>'+linhas.map(g=>`<tr><td class="n"><b>${g.q} pç</b></td><td>${DC.esc(g.nm)}</td><td class="n"><b>${g.L} mm</b></td><td>${g.pt}</td></tr>`).join('')+'</table>';
   txt+=linhas.map(g=>`${g.q} pç — ${g.nm} — ${g.L} mm — corte ${g.pt}`).join('\n');
@@ -546,7 +688,7 @@ if(qs.get('abrir')&&abre(qs.get('abrir'))){aba('mod');setTimeout(enquadrar,60)}
 else{try{const u=localStorage.getItem('dc-rasc-ultimo');if(u)abre(u)}catch(e){}aba('novo')}
 tam();
 /* acesso para testes */
-window.RASC={get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material};
+window.RASC={get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v}};
 })();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
