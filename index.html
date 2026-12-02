@@ -203,7 +203,7 @@ textarea{width:100%;height:120px;background:#15171a;color:var(--tx);border:1px s
   <div class="sub">Escolha o que vai: o projeto todo, uma parte ou uma peça. O PDF traz vistas cotadas, perspectiva, vista explodida, detalhe das peças e lista de material só do que você escolheu.</div>
   <div class="grid" style="margin-top:12px"><label class="f">O que vai no projeto<select id="fEsc"></select></label><label class="f" id="lfPeca" style="display:none">Peça<select id="fPeca"></select></label></div>
   <div class="grid" style="margin-top:12px"><label class="f">Nome na folha (opcional)<input type="text" id="empresa" style="width:100%;padding:10px;background:#15171a;border:1px solid var(--line);border-radius:8px;color:var(--tx);font:500 15px 'IBM Plex Sans'"></label><label class="f">Cliente (opcional)<input type="text" id="cliente" style="width:100%;padding:10px;background:#15171a;border:1px solid var(--line);border-radius:8px;color:var(--tx);font:500 15px 'IBM Plex Sans'"></label></div>
-  <div class="row"><div class="btn on" id="bFolha">Gerar projeto em PDF</div><div class="btn" id="bFoto">Salvar foto (PNG)</div></div>
+  <div class="row"><div class="btn on" id="bFolha">Gerar projeto em PDF</div><div class="btn" id="bRasc" style="grid-column:1/-1">✏️ Abrir no Rascunho 3D (iPad + Pencil)</div><div class="btn" id="bFoto">Salvar foto (PNG)</div></div>
   <div class="status" id="stFolha"></div>
   <div id="prevFolha" class="prev"></div>
   <div class="row" id="acoesFolha" style="display:none;grid-template-columns:1fr"><div class="btn" id="bPDF">Salvar PDF de novo</div></div>
@@ -1630,6 +1630,13 @@ function gerarFolhas2(MM){
 }
 function nomeArq(){return slug(MOD.nome||MOD.titulo||'projeto')+'_'+new Date().toISOString().slice(0,10);}
 $('cliente').oninput=()=>{MOD.cliente=$('cliente').value;store('dc-estr-atual',{mod:MOD,val:VAL});};
+/* leva o projeto para o Rascunho 3D: cada peça vira barra e cada ponta vira nó (curvas viram trechos retos) */
+$('bRasc').onclick=()=>{const M=LAST.M||[];if(!M.length)return;const nos=[],barras=[];let seq=1;const id='imp'+Date.now().toString(36);
+  const no=p=>{const r=v=>Math.round(v*10)/10;let n=nos.find(q=>Math.abs(q.x-p[0])<.6&&Math.abs(q.y-p[1])<.6&&Math.abs(q.z-p[2])<.6);if(!n){n={id:'n'+(seq++),x:r(p[0]),y:r(p[1]),z:r(p[2])};nos.push(n)}return n};
+  for(const m of M){const g=MOD.grupos.find(x=>x.id===m.g)||MOD.grupos[0],pf=m.pf||g.perfil;for(let i=1;i<m.pts.length;i++){const a=no(m.pts[i-1]),b=no(m.pts[i]);if(a.id!==b.id)barras.push({id:'b'+(seq++),a:a.id,b:b.id,perfil:{tipo:pf.tipo,a:pf.a,b:pf.b||pf.a,t:pf.t},nome:(m.bloco&&BLN[m.bloco]?BLN[m.bloco]+' · ':'')+(m.nota||g.nome)})}}
+  const P={id,nome:(MOD.nome||MOD.titulo),cliente:MOD.cliente||'',nos,barras,seq,perfil:clone(MOD.perfilPadrao),criado:new Date().toISOString(),origem:MOD.preset||'estrutura'};
+  try{localStorage.setItem('dc-rasc-'+id,JSON.stringify(P));const L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]');L.unshift({id,nome:P.nome,quando:new Date().toLocaleString('pt-BR'),n:barras.length});localStorage.setItem('dc-rasc-lista',JSON.stringify(L.slice(0,60)))}catch(e){flash('Sem espaço para salvar');return}
+  location.href='rascunho.html?abrir='+id;};
 $('empresa').value=EMPRESA;$('empresa').oninput=()=>{EMPRESA=$('empresa').value;store('dc-estr-empresa',EMPRESA);};
 $('bFolha').onclick=async()=>{const st=$('stFolha');st.className='status';st.innerHTML='<span class="spin"></span>Desenhando a folha…';
   await new Promise(r=>setTimeout(r,30));

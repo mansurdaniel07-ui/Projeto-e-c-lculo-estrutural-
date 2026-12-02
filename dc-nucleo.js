@@ -54,6 +54,7 @@
   DC.TIPOS=[
     {id:'livre',nome:'+ Projeto novo',desc:'Fale, escreva ou mande foto/PDF e o assistente monta',destaque:true},
     {id:'fil',nome:'Filamentadora de tanques',desc:'3D animado, editável, vídeo e folhas',pagina:'filamentadora.html',destaque:true},
+    {id:'rascunho',nome:'✏️ Rascunho 3D',desc:'iPad + Pencil: desenhe a estrutura em 3D, plano automático',pagina:'rascunho.html',destaque:true},
     {id:'branco',nome:'Em branco (desenhar)',desc:'Desenhar à mão',preset:'branco'},
     {id:'piscina',nome:'Piscina',desc:'Gabarito',preset:'piscina'},
     {id:'tanque',nome:'Tanque retangular',desc:'Gabarito',preset:'tanque'},
