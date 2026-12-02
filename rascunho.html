@@ -111,6 +111,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       <div class="pl" id="pnRef" hidden><b id="refTit" style="flex:0 0 auto">Reforços entre as 2 barras</b><select id="refModo"><option value="igual">divididos iguais</option><option value="med">nas medidas que eu quero</option></select><span id="refQ"><input id="refN" class="num" inputmode="numeric" size="2" value="4"> reforços</span><span id="refM" hidden>a partir da ponta (mm): <input id="refMed" class="num" size="16" placeholder="300 800 1500"></span><span class="bt on" id="refFaz">Colocar</span><span class="bt" id="refPf">Mudar perfil</span><span class="bt" id="refTira">Remover</span><span class="inf" id="refInfo"></span></div>
       <div class="pl" id="pnMover" hidden><span>Mover / copiar:</span>X<input id="mvX" class="num" size="4" value="0">Y<input id="mvY" class="num" size="4" value="0">Z<input id="mvZ" class="num" size="4" value="0"><span class="bt" id="mvFaz">Mover</span><span class="bt" id="mvCopia">Copiar</span></div>
       <div class="pl" id="pnForma" hidden><b style="flex:0 0 auto">Forma fechada:</b>altura<input id="exH" class="num" size="5" value="100"><span class="bt on" id="exFaz">Extrudar (bloco)</span><span class="bt" id="exChapa">Virar chapa</span><span class="inf" id="exInfo"></span></div>
+      <div class="pl" id="pnArea" hidden><b style="flex:0 0 auto">Área:</b><select id="arMat"></select>esp.<input id="arEsp" class="num" size="4" value="1,9">mm<select id="arLado"><option value="cima">por cima</option><option value="baixo">por baixo</option></select><span id="arFuroL"><select id="arFuro"><option value="vaza">furos de dentro vazados</option><option value="cheia">chapa inteira (sem furo)</option></select></span><span class="bt on" id="arChapa">Chapear</span><span class="bt" id="arVaza">Vazar da chapa</span>altura<input id="arH" class="num" size="4" value="100"><span class="bt" id="arExt">Extrudar</span><span class="bt" id="arEsb">✏️ Esboçar aqui</span><span class="bt" id="arSai">✕</span></div>
+      <div class="pl" id="pnBoleia" hidden><b style="flex:0 0 auto" id="boTit">Boleado:</b><span id="boCanto">raio<input id="boR" class="num" size="4" value="50">mm<span class="bt on" id="boFazR">Arredondar canto</span></span><span id="boLinha"><input id="boG" class="num" size="3" value="90">°<select id="boLado"><option value="cima">para cima (convexo)</option><option value="baixo">para baixo (côncavo)</option><option value="fora">para fora</option><option value="dentro">para dentro</option></select><span class="bt on" id="boFazC">Curvar linha</span></span></div>
       <div class="pl" id="pnChapa" hidden><span>Espessura</span><select id="chEsp"></select><select id="chLado"><option value="cima">por cima (lado A)</option><option value="baixo">por baixo (lado B)</option></select><select id="chPega"><option value="vao">só o vão tocado</option><option value="todo">o quadro todo</option></select><span class="bt on" id="chCria">Criar chapa</span><span class="bt" id="chLimpa">Recomeçar</span><span class="inf" id="chInfo"></span></div>
     </div>
   </div>
@@ -168,7 +170,8 @@ scene.add(eixo([1.2,0,0],0xe5484d),eixo([0,1.2,0],0x46a758),eixo([0,0,1.2],0x3e8
 let GRADE=10;
 /* ===== perfis, paredes por bitola e materiais ===== */
 const BITOLAS=[['Chapa 20',.90],['Chapa 18',1.20],['Chapa 16',1.50],['Chapa 14',1.90],['Chapa 13',2.25],['Chapa 12',2.65],['Chapa 11',3.00],['3/16"',4.75],['1/4"',6.35]];
-const MATS={aco:['Aço carbono',7.85],galv:['Galvanizado',7.85],inox:['Inox 304',7.93],alu:['Alumínio',2.70],prfv:['PRFV',1.85],mad:['Madeira',.60]};
+const MATS={aco:['Aço carbono',7.85],galv:['Galvanizado',7.85],inox:['Inox 304',7.93],alu:['Alumínio',2.70],prfv:['Fibra de vidro (PRFV)',1.85],mad:['Madeira',.60],comp:['Compensado',.60],mdf:['MDF',.75],acril:['Acrílico',1.19]};
+const COR_MAT={aco:0xb8bdc2,galv:0xc9ced3,inox:0xd6dadd,alu:0xdfe3e6,prfv:0xe9e2c9,mad:0xc49a6c,comp:0xd2b48c,mdf:0xb89b78,acril:0xbfe3f0};
 const TIPOS_PF={quad:'Tubo quadrado',ret:'Metalon (retangular)',red:'Tubo redondo',cant:'Cantoneira',u:'Perfil U',chata:'Barra chata',alu:'Alumínio estrutural',macico:'Ferro redondo maciço'};
 const vg=v=>String(Math.round(v*100)/100).replace('.',','),v2=v=>(+v).toFixed(2).replace('.',',');
 const parede=t=>{const b=BITOLAS.find(x=>Math.abs(x[1]-t)<.03);return b?(b[0].startsWith('Chapa')?b[0].toLowerCase():b[0])+' ('+v2(b[1])+' mm)':'parede '+v2(t)+' mm'};
@@ -239,7 +242,7 @@ const grupo=new THREE.Group();scene.add(grupo);
 let EXPL=0,OFF=null,CEN=null;grupo.add=function(...o){if(OFF)o.forEach(x=>x.position.add(OFF));return THREE.Group.prototype.add.apply(this,o)};
 const desl=c=>EXPL&&CEN?V((c.x-CEN.x)*EXPL/1000,(c.y-CEN.y)*EXPL/1000,(c.z-CEN.z)*EXPL*1.4/1000):null;const EUB=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1));
 const matB=new THREE.MeshStandardMaterial({color:0x8d939b,roughness:.55,metalness:.35,side:THREE.DoubleSide}),matSel=new THREE.MeshStandardMaterial({color:0xF98202,roughness:.5,emissive:0x5a2a00,side:THREE.DoubleSide}),matLin=new THREE.LineBasicMaterial({color:0x2b2e31});
-const matChapa=new THREE.MeshStandardMaterial({color:0xb8bdc2,roughness:.6,metalness:.3,side:THREE.DoubleSide}),matChapaSel=new THREE.MeshStandardMaterial({color:0xF98202,roughness:.6,side:THREE.DoubleSide,transparent:true,opacity:.8});
+const matChapa=new THREE.MeshStandardMaterial({color:0xb8bdc2,roughness:.6,metalness:.3,side:THREE.DoubleSide}),MATC={},matDe=ch=>{const k=ch.mat||'aco';if(k==='aco')return matChapa;return MATC[k]||(MATC[k]=new THREE.MeshStandardMaterial({color:COR_MAT[k]||0xb8bdc2,roughness:['alu','inox','galv'].includes(k)?.45:.8,metalness:['alu','inox','galv'].includes(k)?.4:0,side:THREE.DoubleSide}))},matChapaSel=new THREE.MeshStandardMaterial({color:0xF98202,roughness:.6,side:THREE.DoubleSide,transparent:true,opacity:.8});
 const matNo=new THREE.MeshBasicMaterial({color:0x2b2e31}),matNoSel=new THREE.MeshBasicMaterial({color:0xF98202}),geoNo=new THREE.SphereGeometry(1,12,8);
 let SEL={nos:new Set(),barras:new Set(),chapas:new Set()},PICK=[],VERCORPO=true,CORT={};
 const FACES8=[[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7],[0,3,2],[0,2,1],[4,5,6],[4,6,7]];
@@ -258,7 +261,7 @@ function desenha(){
   seg(lin,0x1f2226);seg(linSel,0xF98202);
   for(const ch of P.chapas){const g=geomChapa(ch);if(g){const c=g.ps.reduce((s,v)=>s.add(v.clone()),V(0,0,0)).multiplyScalar(1/g.ps.length);OFF=desl(c);if(OFF)OFF.add(g.n.clone().multiplyScalar(EXPL*.25*Math.sign(g.base||1)))}desenhaChapa(ch);OFF=null}
   for(const sd of P.solidos||[]){OFF=desl(sd.pts.reduce((s,p)=>s.add(V(p[0],p[1],p[2])),V(0,0,0)).multiplyScalar(1/sd.pts.length));meshPlano(solidoPlano(sd),Math.abs(sd.h),sd.id,SEL.chapas.has(sd.id)?matChapaSel:matSolido);OFF=null}
-  desenhaFormas();desenhaPapel();
+  desenhaFormas();desenhaPapel();desenhaReg();
   const r=raioNo(),grau={},soCurva={};for(const q of P.barras)for(const k of[q.a,q.b]){grau[k]=(grau[k]||0)+1;if(!q.curva)soCurva[k]=false;else if(soCurva[k]===undefined)soCurva[k]=true}
   const todos=MODO==='pmenos'||MODO==='pmais';for(const n of P.nos){if(!SEL.nos.has(n.id)&&!todos&&((grau[n.id]===2&&soCurva[n.id])||P.esbocoFechado||EXPL>0))continue;const s=new THREE.Mesh(geoNo,SEL.nos.has(n.id)?matNoSel:matNo);s.scale.setScalar(r);s.position.set(mm(n.x),mm(n.y),mm(n.z));s.userData.no=n.id;grupo.add(s)}
   const semPf=P.barras.filter(q=>!q.perfil).length;$('pNome').textContent=P.nome+' · '+P.barras.length+' barra(s)'+(semPf?' · '+semPf+' só linha':'')+(P.chapas.length?' · '+P.chapas.length+' chapa(s)':'');
@@ -299,15 +302,15 @@ function desenhaFormas(){const fs=new Set(P.barras.filter(q=>q.forma&&!q.perfil)
 const areaAnel=a=>{let s=0;for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length];s+=p[0]*q[1]-q[0]*p[1]}return Math.abs(s)/2};
 const areaPolys=ps=>ps.reduce((t,pl)=>t+areaAnel(pl[0])-pl.slice(1).reduce((h,a)=>h+areaAnel(a),0),0);
 function desenhaChapa(ch){const g=geomChapa(ch);if(!g)return;
-  if(ch.cortes&&ch.cortes.length){const cp=chapaPlana(ch,g);if(!cp)return;const M=new THREE.Matrix4().makeBasis(cp.u,cp.v,cp.n).setPosition(cp.o.x/1000,cp.o.y/1000,cp.o.z/1000);
+  if(window.polygonClipping||(ch.cortes&&ch.cortes.length)){const cp=chapaPlana(ch,g);if(!cp)return;const M=new THREE.Matrix4().makeBasis(cp.u,cp.v,cp.n).setPosition(cp.o.x/1000,cp.o.y/1000,cp.o.z/1000);
     for(const pl of cp.polys){const anel=a=>{a=a.slice();if(a.length>1&&a[0][0]===a[a.length-1][0]&&a[0][1]===a[a.length-1][1])a.pop();return a.map(p=>new THREE.Vector2(p[0]/1000,p[1]/1000))};
       const sh=new THREE.Shape(anel(pl[0]));for(const hh of pl.slice(1))sh.holes.push(new THREE.Path(anel(hh)));
       const gg=new THREE.ExtrudeGeometry(sh,{depth:ch.esp/1000,bevelEnabled:false,curveSegments:1});gg.applyMatrix4(M);
-      const m=new THREE.Mesh(gg,SEL.chapas.has(ch.id)?matChapaSel:matChapa);m.userData.chapa=ch.id;grupo.add(m);PICK.push(m);grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}
+      const m=new THREE.Mesh(gg,SEL.chapas.has(ch.id)?matChapaSel:matDe(ch));m.userData.chapa=ch.id;grupo.add(m);PICK.push(m);grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}
     return}const{ps,n,base}=g,e=ch.esp,b0=ps.map(p=>p.clone().add(n.clone().multiplyScalar(base))),b1=b0.map(p=>p.clone().add(n.clone().multiplyScalar(e))),pos=[],ad=p=>pos.push(p.x/1000,p.y/1000,p.z/1000);
   for(let i=1;i<ps.length-1;i++){ad(b0[0]);ad(b0[i+1]);ad(b0[i]);ad(b1[0]);ad(b1[i]);ad(b1[i+1])}
   for(let i=0;i<ps.length;i++){const j=(i+1)%ps.length;ad(b0[i]);ad(b0[j]);ad(b1[j]);ad(b0[i]);ad(b1[j]);ad(b1[i])}
-  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.computeVertexNormals();const m=new THREE.Mesh(gg,SEL.chapas.has(ch.id)?matChapaSel:matChapa);m.userData.chapa=ch.id;grupo.add(m);PICK.push(m);grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.computeVertexNormals();const m=new THREE.Mesh(gg,SEL.chapas.has(ch.id)?matChapaSel:matDe(ch));m.userData.chapa=ch.id;grupo.add(m);PICK.push(m);grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}
 const raioNo=()=>Math.max(.004,distCam()*.0022);
 const distCam=()=>cam.position.distanceTo(ctrl.target);
 /* ===== guias do traço ===== */
@@ -351,6 +354,7 @@ function iniciaTraco(sx,sy){
   const sp=snapPonto(sx,sy);
   if(CADEIA&&(!sp||sp.tipo!=='nó'||sp.no.id===CADEIA)){const c=noId(CADEIA);if(c){ini={x:c.x,y:c.y,z:c.z};noIni=c}}
   if(!ini&&sp){ini=sp.pt;if(sp.no)noIni=sp.no;else if(sp.barra)T={divIni:sp.barra}}
+  if(!ini)ini=noReg(sx,sy);
   if(!ini){const r=raio(sx,sy);let p=noPlano(r,V(0,0,0),V(0,0,1));if(!p||p.length()>50){const pl=planoDe(null);p=noPlano(r,ctrl.target,BASE[pl][2])||ctrl.target.clone()}
     const g=GRADE;ini={x:Math.round(emM(p.x)/g)*g,y:Math.round(emM(p.y)/g)*g,z:Math.round(emM(p.z)/g)*g}}
   T=Object.assign(T||{},{ini,noIni,p0:tela(VM(ini)),fim:null});mostraRot(sx,sy,'')}
@@ -393,7 +397,8 @@ function terminaTraco(){apagaAcende();guia.visible=false;alinh.visible=false;fan
   if(q)abreTeclado({barra:q,a,b,plano:tr.plano,eixo:tr.eixo,ang:tr.ang,len:L,podeMudar:novoFim})}
 
 /* ===== ponto de partida comum (nó, meio, sobre barra ou chão na grade) ===== */
-function ptIni(sx,sy){const sp=snapPonto(sx,sy);if(sp)return{pt:sp.pt,no:sp.no||null};const r=raio(sx,sy);let p=noPlano(r,V(0,0,0),V(0,0,1));if(!p||p.length()>50){const pl=planoDe(null);p=noPlano(r,ctrl.target,BASE[pl][2])||ctrl.target.clone()}
+function noReg(sx,sy){if(TRAV_PLANO!=='reg'||!PLANO_O)return null;const h=noPlano(raio(sx,sy),VM(PLANO_O),BASE.reg[2]);return h?{x:Math.round(emM(h.x)*10)/10,y:Math.round(emM(h.y)*10)/10,z:Math.round(emM(h.z)*10)/10}:null}
+function ptIni(sx,sy){const sp=snapPonto(sx,sy);if(sp)return{pt:sp.pt,no:sp.no||null};const rg=noReg(sx,sy);if(rg)return{pt:rg,no:null};const r=raio(sx,sy);let p=noPlano(r,V(0,0,0),V(0,0,1));if(!p||p.length()>50){const pl=planoDe(null);p=noPlano(r,ctrl.target,BASE[pl][2])||ctrl.target.clone()}
   const g=GRADE;return{pt:{x:Math.round(emM(p.x)/g)*g,y:Math.round(emM(p.y)/g)*g,z:Math.round(emM(p.z)/g)*g},no:null}}
 const prev=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xF98202,depthTest:false}));prev.renderOrder=9;scene.add(prev);prev.visible=false;
 function prevLinhas(ps,fechado){const a=[];for(let i=0;i<ps.length-(fechado?0:1);i++){const p=ps[i],q=ps[(i+1)%ps.length];a.push(mm(p.x),mm(p.y),mm(p.z),mm(q.x),mm(q.y),mm(q.z))}prev.geometry.dispose();prev.geometry=new THREE.BufferGeometry();prev.geometry.setAttribute('position',new THREE.Float32BufferAttribute(a,3));prev.visible=true}
@@ -589,7 +594,67 @@ function recorta(sx,sy){const q=pegaBarra(sx,sy);if(!q||!q.forma){DC.aviso('Toqu
   const pl_=x=>x.pts?solidoPlano(x):chapaPlana(x);guarda();const cp0=pl_(alvo),a0=areaPolys(cp0.polys);(alvo.cortes=alvo.cortes||[]).push(pts.map(p=>[p.x,p.y,p.z]));
   P.barras=P.barras.filter(x=>x.forma!==q.forma);limpaNos();const a1=areaPolys(pl_(alvo).polys);
   if(Math.abs(a1-a0)<1){alvo.cortes.pop();DESF.pop();DC.aviso('Não tirou nada da chapa.','err');return}desenha();DC.aviso('Recorte feito: tirou '+vg((a0-a1)/1e6)+' m² '+(alvo.pts?'do bloco':'da chapa')+'.')}
-function toque(sx,sy){if(MODO==='pmais')pontoMais(sx,sy);else if(MODO==='pmenos')pontoMenos(sx,sy);else if(MODO==='rec')recorta(sx,sy);else if(MODO==='perf')pinta(sx,sy);else if(MODO==='chapa')cantoChapa(sx,sy);else marca(sx,sy)}
+let ULT={t:0},REG=null;const copiaSel=()=>({nos:new Set(SEL.nos),barras:new Set(SEL.barras),chapas:new Set(SEL.chapas)});
+function toque(sx,sy){if(MODO==='sel'){const ag=performance.now();if(ag-ULT.t<480&&Math.hypot(sx-ULT.x,sy-ULT.y)<30){SEL=ULT.sel;ULT={t:0};area(sx,sy);return}ULT={t:ag,x:sx,y:sy,sel:copiaSel()};if(REG){REG=null}}
+  if(MODO==='pmais')pontoMais(sx,sy);else if(MODO==='pmenos')pontoMenos(sx,sy);else if(MODO==='rec')recorta(sx,sy);else if(MODO==='perf')pinta(sx,sy);else if(MODO==='chapa')cantoChapa(sx,sy);else marca(sx,sy)}
+/* ===== área (toque duplo dentro de uma volta fechada): fica azul; chapear, vazar, extrudar, esboçar nela ===== */
+function area(sx,sy){const f=vaoNoToque(sx,sy);if(!f){DC.aviso('Toque duas vezes DENTRO de uma área fechada por linhas.','err');return}REG=f;SEL={nos:new Set(),barras:new Set(),chapas:new Set()};EXTRA=null;
+  const pl=planoReg(f),A=areaPolys([[f.vao.map(n=>pl.p2(noId(n)))].concat(f.furos.map(L=>L.map(n=>pl.p2(noId(n)))))]);REG.area=A;
+  const m=$('arMat').value;if(!$('arEsp').dataset.mexeu)$('arEsp').value=vg(ESP_MAT[m]||1.9);$('arFuroL').hidden=!f.furos.length;$('arVaza').hidden=!chapaSob(f);
+  $('painel').classList.remove('min');$('pFecha').textContent='▾';desenha();DC.aviso('Área: '+f.vao.length+' cantos · '+vg(A/1e6)+' m²'+(f.furos.length?' · '+f.furos.length+' furo(s) dentro':''))}
+const ESP_MAT={aco:1.9,galv:1.25,inox:1.5,alu:2,prfv:3,mad:15,comp:15,mdf:15,acril:4};
+/* base do plano da área: u na 1ª aresta, v, n; p2 = coordenadas no plano */
+function planoReg(f){const ps=f.vao.map(noId),n=f.n.clone().normalize(),o=V(ps[0].x,ps[0].y,ps[0].z);let u=null;for(let i=1;i<ps.length&&!u;i++){const d=V(ps[i].x-o.x,ps[i].y-o.y,ps[i].z-o.z);d.sub(n.clone().multiplyScalar(d.dot(n)));if(d.length()>1)u=d.normalize()}
+  const v=n.clone().cross(u).normalize();return{o,u,v,n,p2:p=>{const d=V(p.x-o.x,p.y-o.y,p.z-o.z);return[d.dot(u),d.dot(v)]}}}
+/* chapa já existente embaixo da área (para vazar) */
+function chapaSob(f){const pts=f.vao.map(noId),k=[...f.vao].sort().join();for(const ch of (P.chapas||[]).concat(P.solidos||[])){if(!ch.pts&&[...ch.nos].sort().join()===k)continue;const sol=!!ch.pts,cp=sol?solidoPlano(ch):chapaPlana(ch);if(!cp)continue;
+    if(Math.abs(cp.n.dot(f.n.clone().normalize()))<.999)continue;const lim=sol?Math.abs(ch.h)+60:Math.abs(geomChapa(ch).base||0)+ch.esp+60;let dm=0;for(const p of pts)dm=Math.max(dm,Math.abs(V(p.x-cp.o.x,p.y-cp.o.y,p.z-cp.o.z).dot(cp.n)));if(dm>lim)continue;
+    let inter=[];try{inter=polygonClipping.intersection(cp.polys,[pts.map(cp.p2)])}catch(e){}if(!inter.length)continue;const ai=areaPolys(inter),ac=areaPolys(cp.polys);if(ai>ac*.98)continue;return ch}return null}
+function desenhaReg(){if(!REG)return;const pl=planoReg(REG),anel=L=>L.map(n=>{const q=pl.p2(noId(n));return new THREE.Vector2(q[0]/1000,q[1]/1000)});const sh=new THREE.Shape(anel(REG.vao));for(const L of REG.furos)sh.holes.push(new THREE.Path(anel(L)));
+  const g=new THREE.ShapeGeometry(sh);const o=pl.o.clone().add(pl.n.clone().multiplyScalar(.5));g.applyMatrix4(new THREE.Matrix4().makeBasis(pl.u,pl.v,pl.n).setPosition(o.x/1000,o.y/1000,o.z/1000));const m=new THREE.Mesh(g,matReg);m.renderOrder=3;grupo.add(m)}
+const matReg=new THREE.MeshBasicMaterial({color:0x3e8ed0,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false,depthTest:false});
+const ptsDe=L=>L.map(noId).map(n=>[n.x,n.y,n.z]);
+function chapearReg(){if(!REG)return;const esp=num($('arEsp').value);if(!isFinite(esp)||esp<=0){DC.aviso('Digite a espessura (mm).','err');return}const k=[...REG.vao].sort().join(),lado=$('arLado').value;
+  if((P.chapas||[]).some(c=>[...c.nos].sort().join()===k&&(c.lado||'cima')===lado)){DC.aviso('Essa área já tem chapa desse lado.');return}guarda();P.chapas=P.chapas||[];
+  const ch={id:'c'+(P.seq++),nos:REG.vao.slice(),esp,mat:$('arMat').value,lado};if(REG.furos.length&&$('arFuro').value==='vaza')ch.cortes=REG.furos.map(ptsDe);P.chapas.push(ch);REG=null;SEL.chapas=new Set([ch.id]);desenha();
+  DC.aviso('Chapa de '+MATS[ch.mat][0].toLowerCase()+' '+vg(esp)+' mm'+(ch.cortes?' · '+ch.cortes.length+' furo(s) vazado(s)':'')+'.')}
+function extrudaReg(){if(!REG)return;const h=num($('arH').value);if(!isFinite(h)||!h){DC.aviso('Digite a altura (mm).','err');return}const n=REG.n.clone().normalize();guarda();P.solidos=P.solidos||[];
+  const sd={id:'s'+(P.seq++),pts:ptsDe(REG.vao),n:[n.x,n.y,n.z],h,mat:$('arMat').value};if(REG.furos.length&&$('arFuro').value==='vaza')sd.cortes=REG.furos.map(ptsDe);P.solidos.push(sd);REG=null;SEL.chapas=new Set([sd.id]);desenha();DC.aviso('Bloco extrudado: '+fmt(Math.abs(h))+' mm.')}
+function vazaReg(){if(!REG)return;const ch=chapaSob(REG);if(!ch){DC.aviso('Não tem chapa embaixo dessa área.','err');return}const pl_=x=>x.pts?solidoPlano(x):chapaPlana(x),a0=areaPolys(pl_(ch).polys);guarda();(ch.cortes=ch.cortes||[]).push(ptsDe(REG.vao));
+  const a1=areaPolys(pl_(ch).polys);if(Math.abs(a1-a0)<1){ch.cortes.pop();DESF.pop();DC.aviso('Não tirou nada da chapa.','err');return}
+  /* a forma que fez o furo (ex.: círculo) sai do desenho */const k=[...REG.vao].sort().join(),fs=new Set(P.barras.filter(q=>q.forma).map(q=>q.forma));for(const f of fs){const L=lacoForma(f);if(L&&[...L].sort().join()===k)P.barras=P.barras.filter(q=>q.forma!==f)}limpaNos();
+  REG=null;SEL.chapas=new Set([ch.id]);desenha();DC.aviso('Vazado: tirou '+vg((a0-a1)/1e6)+' m².')}
+let PLANO_O=null;
+function esbocaReg(){if(!REG)return;const pl=planoReg(REG);BASE.reg=[pl.u,pl.v,pl.n];PLANO_O={x:pl.o.x,y:pl.o.y,z:pl.o.z};TRAV_PLANO='reg';$('bPlano').innerHTML='▱<i>plano da área</i>';$('bPlano').classList.add('on');
+  if(P.esbocoFechado){P.esbocoFechado=false}REG=null;modo('circ');DC.aviso('Esboço na área (plano travado nela). Desenhe o círculo, retângulo ou linha; depois Concluir esboço. Para soltar o plano: botão "plano".')}
+/* ===== boleado: arredondar canto e curvar linha ===== */
+function arcoNos(C,r1,r2,th,nseg){const L=[];for(let k=1;k<nseg;k++){const s_=k/nseg,a=Math.sin((1-s_)*th)/Math.sin(th),b=Math.sin(s_*th)/Math.sin(th);const p=C.clone().add(r1.clone().multiplyScalar(a)).add(r2.clone().multiplyScalar(b));L.push(no(p.x,p.y,p.z))}return L}
+function arcoNosGrande(C,r1,w,th,nseg){/* arco que pode passar de 180°: gira r1 em volta do eixo w */const L=[];for(let k=1;k<nseg;k++){const p=C.clone().add(r1.clone().applyAxisAngle(w,th*k/nseg));L.push(no(p.x,p.y,p.z))}return L}
+function poeArco(ini,fim,meio,base,R){const id='k'+(P.seq++),cad=[ini,...meio,fim];for(let i=0;i<cad.length-1;i++)barra(cad[i],cad[i+1],Object.assign({perfil:base.perfil?JSON.parse(JSON.stringify(base.perfil)):null,curva:id,curvaR:Math.round(R)},base.forma?{forma:base.forma}:{}));return cad}
+function arredonda(){const nid=[...SEL.nos][0],R=num($('boR').value);if(!nid||!isFinite(R)||R<=0){DC.aviso('Marque o ponto do canto e digite o raio.','err');return}
+  const L=P.barras.filter(q=>q.a===nid||q.b===nid);if(L.length!==2||L.some(q=>q.curva)){DC.aviso('O canto precisa ligar 2 linhas retas.','err');return}
+  const N=noId(nid),VN=V(N.x,N.y,N.z),out=L.map(q=>noId(q.a===nid?q.b:q.a)),u=out.map(o=>V(o.x-N.x,o.y-N.y,o.z-N.z)),Ls=u.map(x=>x.length());u.forEach(x=>x.normalize());
+  const al=Math.acos(Math.max(-1,Math.min(1,u[0].dot(u[1]))));if(al<.05||al>Math.PI-.05){DC.aviso('As linhas estão retas nesse ponto: não tem canto.','err');return}
+  const t=R/Math.tan(al/2),mx=Math.min(...Ls)*.999;if(t>mx){DC.aviso('Raio grande demais: o máximo aqui é '+Math.floor(mx*Math.tan(al/2))+' mm.','err');return}
+  guarda();const T1=no(...['x','y','z'].map(k=>N[k]+u[0][k]*t)),T2=no(...['x','y','z'].map(k=>N[k]+u[1][k]*t)),C=VN.clone().add(u[0].clone().add(u[1]).normalize().multiplyScalar(R/Math.sin(al/2)));
+  const r1=V(T1.x,T1.y,T1.z).sub(C),r2=V(T2.x,T2.y,T2.z).sub(C),th=Math.PI-al,nseg=Math.max(3,Math.ceil(th/(10*Math.PI/180)));
+  L[0].a===nid?L[0].a=T1.id:L[0].b=T1.id;L[1].a===nid?L[1].a=T2.id:L[1].b=T2.id;const base={perfil:L[0].perfil,forma:L[0].forma&&L[0].forma===L[1].forma?L[0].forma:null};
+  const cad=poeArco(T1,T2,arcoNos(C,r1,r2,th,nseg),base,R).map(x=>x.id);
+  for(const c of P.chapas||[]){const i=c.nos.indexOf(nid);if(i<0)continue;const ant=noId(c.nos[(i-1+c.nos.length)%c.nos.length]),d=x=>Math.hypot(x.x-ant.x,x.y-ant.y,x.z-ant.z),seq=d(T1)<=d(T2)?cad:cad.slice().reverse();c.nos.splice(i,1,...seq)}
+  limpaNos();SEL={nos:new Set(),barras:new Set(cad.length?P.barras.filter(q=>q.curva&&cad.includes(q.a)&&cad.includes(q.b)).map(q=>q.id):[]),chapas:new Set()};desenha();DC.aviso('Canto boleado com raio '+fmt(R)+' mm.')}
+/* lados possíveis para curvar uma linha: para cima/baixo (plano vertical) e para dentro/fora (plano das linhas vizinhas) */
+function ladosCurva(q){const a=noId(q.a),b=noId(q.b),d=V(b.x-a.x,b.y-a.y,b.z-a.z).normalize(),M=V((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2),o={};
+  const z=V(0,0,1).sub(d.clone().multiplyScalar(d.z));if(z.length()>.1){z.normalize();o.cima=z;o.baixo=z.clone().negate()}
+  const viz=P.barras.filter(x=>x!==q&&(x.a===q.a||x.b===q.a||x.a===q.b||x.b===q.b));for(const x of viz){const c=noId(x.a===q.a||x.a===q.b?x.b:x.a),e=V(c.x-M.x,c.y-M.y,c.z-M.z),w=e.sub(d.clone().multiplyScalar(e.dot(d)));if(w.length()<1)continue;w.normalize();o.dentro=w;o.fora=w.clone().negate();break}
+  if(!o.dentro){const h=V(-d.y,d.x,0);if(h.length()>.1){h.normalize();o.dentro=h;o.fora=h.clone().negate()}}return o}
+function curvaLinha(){const L=[...SEL.barras].map(id=>P.barras.find(x=>x.id===id)).filter(Boolean);if(L.length!==1||L[0].curva){DC.aviso('Marque UMA linha reta para curvar.','err');return}const q=L[0],gr=num($('boG').value),lado=$('boLado').value,o=ladosCurva(q),w=o[lado];
+  if(!isFinite(gr)||gr<=0||gr>=360){DC.aviso('Digite os graus da curva (1 a 359).','err');return}if(!w){DC.aviso('Esse lado não serve para essa linha.','err');return}
+  const a=noId(q.a),b=noId(q.b),A=V(a.x,a.y,a.z),B=V(b.x,b.y,b.z),c=A.distanceTo(B),th=gr*Math.PI/180,R=c/(2*Math.sin(th/2)),M=A.clone().add(B).multiplyScalar(.5),C=M.clone().sub(w.clone().multiplyScalar(R*Math.cos(th/2)));
+  const r1=A.clone().sub(C),ax=r1.clone().cross(w).normalize(),eixo=r1.clone().cross(B.clone().sub(C)).length()<1e-6?ax:r1.clone().cross(B.clone().sub(C)).normalize();
+  /* gira no sentido que passa pelo lado escolhido */const meio=C.clone().add(r1.clone().applyAxisAngle(eixo,th/2));const ok=meio.clone().sub(M).dot(w)>0;const E=ok?eixo:eixo.clone().negate();
+  guarda();P.barras=P.barras.filter(x=>x!==q);const nseg=Math.max(4,Math.ceil(th/(10*Math.PI/180)));const cad=poeArco(a,b,arcoNosGrande(C,r1,E,th,nseg),{perfil:q.perfil,forma:q.forma},R);
+  /* chapas que usavam essa linha seguem a curva */const ids=cad.map(n=>n.id);for(const ch of P.chapas||[]){const m=ch.nos.length;for(let i=0;i<m;i++){const x=ch.nos[i],y=ch.nos[(i+1)%m];if(x===q.a&&y===q.b){ch.nos.splice(i+1,0,...ids.slice(1,-1));break}if(x===q.b&&y===q.a){ch.nos.splice(i+1,0,...ids.slice(1,-1).reverse());break}}}
+  SEL={nos:new Set(),barras:new Set(P.barras.filter(x=>x.curva&&cad.some(n=>n.id===x.a)&&cad.some(n=>n.id===x.b)).map(x=>x.id)),chapas:new Set()};desenha();DC.aviso('Linha curvada: '+fmt(gr)+'°, raio '+fmt(R)+' mm, flecha '+fmt(R*(1-Math.cos(th/2)))+' mm.')}
 /* perfil como pincel: cada peça tocada recebe o perfil escolhido */
 function perfilAtual(){const t=$('pfTipo').value,a=num($('pfA').value),b=['quad','red','macico'].includes(t)?a:num($('pfB').value);return{tipo:t,a,b,t:num($('pfT').value),mat:$('pfMat').value,rot:PFROT}}
 function pinta(sx,sy){const q=pegaBarra(sx,sy);if(!q)return;guarda();const R=q.curva?P.barras.filter(x=>x.curva===q.curva):retaDe(q);for(const x of R)x.perfil=perfilAtual();P.perfil=Object.assign({},q.perfil);SEL={nos:new Set(),barras:new Set(R.map(x=>x.id)),chapas:new Set()};desenha();setTimeout(()=>{if(MODO==='perf'){SEL.barras=new Set();desenha()}},350)}
@@ -605,18 +670,21 @@ function vaoNoToque(sx,sy){const ray=raio(sx,sy),O=ray.origin.clone().multiplySc
     const no2={},em=n=>Math.abs(pl.n.x*n.x+pl.n.y*n.y+pl.n.z*n.z-pl.d)<.5,u=Math.abs(pl.n.z)<.9?V(0,0,1).cross(pl.n).normalize():V(1,0,0).cross(pl.n).normalize(),v=pl.n.clone().cross(u);
     const B=P.barras.filter(q=>{const a=noId(q.a),b=noId(q.b);return a&&b&&em(a)&&em(b)});if(B.length<3)continue;
     const p2=n=>no2[n]||(no2[n]=(x=>[x.x*u.x+x.y*u.y+x.z*u.z,x.x*v.x+x.y*v.y+x.z*v.z])(noId(n))),h=[H.dot(u),H.dot(v)],adj={};for(const q of B){(adj[q.a]=adj[q.a]||[]).push(q.b);(adj[q.b]=adj[q.b]||[]).push(q.a)}
-    let best=null;for(const q of B){const a=p2(q.a),b=p2(q.b),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(L2<1)continue;const tt=Math.max(0,Math.min(1,((h[0]-a[0])*dx+(h[1]-a[1])*dy)/L2)),dd=Math.hypot(a[0]+dx*tt-h[0],a[1]+dy*tt-h[1]);if(!best||dd<best[0])best=[dd,q]}
-    if(!best)continue;let A=best[1].a,Bn=best[1].b;{const a=p2(A),b=p2(Bn);if((b[0]-a[0])*(h[1]-a[1])-(b[1]-a[1])*(h[0]-a[0])<0)[A,Bn]=[Bn,A]}
-    const ciclo=[A],a0=A,b0=Bn;let ant=A,at=Bn,ok=false;for(let k=0;k<300;k++){if(at===a0){ok=true;break}ciclo.push(at);const pa=p2(ant),pb=p2(at),ref=Math.atan2(pa[1]-pb[1],pa[0]-pb[0]);let esc=null,mn=1e9;
-      for(const c of adj[at]){if(c===ant&&adj[at].length>1)continue;const pc=p2(c);let w=ref-Math.atan2(pc[1]-pb[1],pc[0]-pb[0]);while(w<=1e-9)w+=2*Math.PI;if(w<mn){mn=w;esc=c}}if(!esc)break;ant=at;at=esc}
-    if(!ok||ciclo.length<3)continue;const pts=ciclo.map(p2);let ar=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];ar+=a[0]*b[1]-b[0]*a[1]}if(ar<=0)continue;
-    let dentro=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>h[1])!==(b[1]>h[1])&&h[0]<(b[0]-a[0])*(h[1]-a[1])/(b[1]-a[1])+a[0])dentro=!dentro}if(!dentro)continue;
+    const dentroDe=(pts,h)=>{let d=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>h[1])!==(b[1]>h[1])&&h[0]<(b[0]-a[0])*(h[1]-a[1])/(b[1]-a[1])+a[0])d=!d}return d};
+    const ordem=[];for(const q of B){const a=p2(q.a),b=p2(q.b),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;if(L2<1)continue;const tt=Math.max(0,Math.min(1,((h[0]-a[0])*dx+(h[1]-a[1])*dy)/L2));ordem.push([Math.hypot(a[0]+dx*tt-h[0],a[1]+dy*tt-h[1]),q])}ordem.sort((a,b)=>a[0]-b[0]);
+    let ciclo=null,pts=null,ar=0;for(const[,q]of ordem.slice(0,40)){let A=q.a,Bn=q.b;{const a=p2(A),b=p2(Bn);if((b[0]-a[0])*(h[1]-a[1])-(b[1]-a[1])*(h[0]-a[0])<0)[A,Bn]=[Bn,A]}
+      const cc=[A],a0=A;let ant=A,at=Bn,ok=false;for(let k=0;k<400;k++){if(at===a0){ok=true;break}cc.push(at);const pa=p2(ant),pb=p2(at),ref=Math.atan2(pa[1]-pb[1],pa[0]-pb[0]);let esc=null,mn=1e9;
+        for(const c of adj[at]){if(c===ant&&adj[at].length>1)continue;const pc=p2(c);let w=ref-Math.atan2(pc[1]-pb[1],pc[0]-pb[0]);while(w<=1e-9)w+=2*Math.PI;if(w<mn){mn=w;esc=c}}if(!esc)break;ant=at;at=esc}
+      if(!ok||cc.length<3)continue;const ps_=cc.map(p2);let a_=0;for(let i=0;i<ps_.length;i++){const a=ps_[i],b=ps_[(i+1)%ps_.length];a_+=a[0]*b[1]-b[0]*a[1]}if(a_<=0||!dentroDe(ps_,h))continue;ciclo=cc;pts=ps_;ar=a_;break}
+    if(!ciclo)continue;
+    /* furos: outras voltas fechadas (formas) dentro desta área que não têm o toque */
+    const furos=[],noCiclo=new Set(ciclo);for(const f of new Set(B.filter(q=>q.forma).map(q=>q.forma))){const L=lacoForma(f);if(!L||L.some(x=>noCiclo.has(x))||!L.every(x=>em(noId(x))))continue;const fp=L.map(p2);if(!dentroDe(pts,fp[0])||dentroDe(fp,h))continue;furos.push(L)}
     /* quadro todo: contorno (envoltória) dos nós ligados a esse vão no mesmo plano */
     const comp_=new Set(ciclo),fila=[...ciclo];while(fila.length){const x=fila.pop();for(const y of adj[x]||[])if(!comp_.has(y)){comp_.add(y);fila.push(y)}}
     const ps=[...comp_].map(id=>({id,p:p2(id)})).sort((a,b)=>a.p[0]-b.p[0]||a.p[1]-b.p[1]),cr=(o,a,b)=>(a.p[0]-o.p[0])*(b.p[1]-o.p[1])-(a.p[1]-o.p[1])*(b.p[0]-o.p[0]);
     const lo=[],hi=[];for(const x of ps){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],x)<-1e-6)lo.pop();lo.push(x)}for(const x of ps.slice().reverse()){while(hi.length>=2&&cr(hi[hi.length-2],hi[hi.length-1],x)<-1e-6)hi.pop();hi.push(x)}
     const env=lo.slice(0,-1).concat(hi.slice(0,-1)).map(x=>x.id).filter((x,i,a)=>a.indexOf(x)===i);
-    cands.push({t,ar,vao:ciclo,todo:env})}
+    cands.push({t,ar,vao:ciclo,todo:env,furos,n:pl.n.clone(),d:pl.d})}
   cands.sort((a,b)=>Math.abs(a.t-b.t)>1?a.t-b.t:a.ar-b.ar);return cands[0]||null}
 function cantoChapa(sx,sy){const sp=snapPonto(sx,sy);if(!CH.length&&!(sp&&sp.no)&&!pegaBarra(sx,sy)){const f=vaoNoToque(sx,sy);if(f){const L=$('chPega').value==='todo'?f.todo:f.vao,k=[...L].sort().join();if((P.chapas||[]).some(c=>[...c.nos].sort().join()===k&&(c.lado||'cima')===$('chLado').value)){DC.aviso('Esse vão já tem chapa.');return}CH=L.slice();criaChapa();return}DC.aviso('Toque dentro de um quadro fechado (ou nos cantos, um por um).','err');return}
   if(!CH.length){const q=pegaBarra(sx,sy),L=q&&q.forma&&lacoForma(q.forma);const curva=q&&q.curva;if(L&&(!sp||!sp.no||(curva&&L.includes(sp.no.id)))){const k=[...L].sort().join();if((P.chapas||[]).some(c=>[...c.nos].sort().join()===k)){DC.aviso('Essa forma já tem chapa.');return}CH=L;criaChapa();return}}if(!sp||!sp.no)return;const id=sp.no.id;if(CH.length>=3&&id===CH[0]){criaChapa();return}if(!CH.includes(id))CH.push(id);SEL.nos=new Set(CH);desenha()}
@@ -710,14 +778,18 @@ for(const k of['A','B'])$('ct'+k).onchange=()=>{const L=[...SEL.barras];if(L.len
 $('chCria').onclick=()=>{if(MODO!=='chapa'){CH=[...SEL.nos]}criaChapa()};$('chLimpa').onclick=()=>{CH=[];SEL.nos=new Set();desenha()};
 function atualizaPainel(){const pn=$('painel');if(!pn||!P)return;const temSel=SEL.barras.size||SEL.nos.size||SEL.chapas.size;
   const gid=MODO==='sel'?grupoSel():null,LM=MODO==='sel'&&!gid&&SEL.barras.size?linhasMarcadas():[],dois=LM.length>=2;
-  pn.hidden=!(EXTRA||MODO==='perf'||MODO==='chapa'||(MODO==='sel'&&temSel));
+  const bNo=MODO==='sel'&&!EXTRA&&SEL.nos.size===1&&!SEL.barras.size?[...SEL.nos][0]:null,bL=MODO==='sel'&&!EXTRA&&!SEL.nos.size&&SEL.barras.size===1?P.barras.find(x=>x.id===[...SEL.barras][0]):null;
+  const boC=bNo&&P.barras.filter(q=>q.a===bNo||q.b===bNo).length===2,boL=bL&&!bL.curva;$('pnBoleia').hidden=!(boC||boL);$('boCanto').hidden=!boC;$('boLinha').hidden=!boL;$('boTit').textContent=boC?'Canto boleado:':'Curvar a linha:';
+  if(boL){const o=ladosCurva(bL);for(const op of $('boLado').options)op.hidden=!o[op.value];if(!o[$('boLado').value])$('boLado').value=Object.keys(o)[0]||'cima'}
+  const reg=!!REG&&MODO==='sel';$('pnArea').hidden=!reg;
+  pn.hidden=!(EXTRA||MODO==='perf'||MODO==='chapa'||(MODO==='sel'&&(temSel||reg)));
   $('pnVirar').hidden=EXTRA!=='virar';$('pnEsp').hidden=EXTRA!=='esp';$('pnRef').hidden=EXTRA?EXTRA!=='ref':!(gid||dois);
   if(!$('pnRef').hidden){const g=gid&&P.refs[gid];$('refTit').textContent=g?'Reforços ('+P.barras.filter(q=>q.ref===gid).length+'):':dois?(LM.length===2?'Reforços entre as 2 linhas:':'Reforços em volta das '+LM.length+' linhas:'):'Reforços: marque 2 ou mais linhas';$('refFaz').textContent=g?'Atualizar':'Colocar';$('refTira').hidden=$('refPf').hidden=!g;
     if(g&&$('pnRef').dataset.g!==gid){$('refModo').value=g.modo;$('refN').value=g.n||4;$('refMed').value=g.med||'';$('pnRef').dataset.g=gid}if(!g)$('pnRef').dataset.g='';$('refQ').hidden=$('refModo').value!=='igual';$('refM').hidden=$('refModo').value==='igual';
     const L=dois?LM:g?g.linhas:[];$('refInfo').textContent=L.length?'linha de '+Math.round(Math.hypot(L[0][1].x-L[0][0].x,L[0][1].y-L[0][0].y,L[0][1].z-L[0][0].z))+' mm · medidas a partir de baixo':''}$('dica').hidden=!pn.hidden&&!pn.classList.contains('min');
-  const pa=perfilAtual();$('pnTit').textContent=EXTRA==='virar'?'Virar':EXTRA==='esp'?'Espelhar':EXTRA==='ref'?'Reforços':MODO==='perf'?'Perfil (toque nas peças):':MODO==='chapa'?'Chapa:':'Selecionado:';
+  const pa=perfilAtual();$('pnTit').textContent=reg&&!temSel?'Área (toque duplo)':EXTRA==='virar'?'Virar':EXTRA==='esp'?'Espelhar':EXTRA==='ref'?'Reforços':MODO==='perf'?'Perfil (toque nas peças):':MODO==='chapa'?'Chapa:':'Selecionado:';
   $('pnAtual').textContent=MODO==='chapa'?(CH.length?CH.length+' canto(s)':'toque nos cantos'):nomePerfil(pa);
-  $('pnPerf').hidden=MODO==='chapa'||(EXTRA&&EXTRA!=='ref');$('pnAcoes').hidden=MODO!=='sel'||(EXTRA&&EXTRA!=='ref');$('pnChapa').hidden=!!EXTRA||!(MODO==='chapa'||(MODO==='sel'&&(SEL.nos.size>=3||SEL.chapas.size)));{const c=(P.chapas||[]).find(x=>SEL.chapas.has(x.id));if(c&&MODO==='sel')$('chLado').value=c.lado||'cima'}
+  $('pnPerf').hidden=MODO==='chapa'||(EXTRA&&EXTRA!=='ref')||(reg&&!temSel);$('pnAcoes').hidden=MODO!=='sel'||(EXTRA&&EXTRA!=='ref')||(reg&&!temSel);if(reg&&!temSel)$('pnAtual').textContent=REG.vao.length+' cantos · '+vg((REG.area||0)/1e6)+' m²'+(REG.furos.length?' · '+REG.furos.length+' furo(s)':'');$('pnChapa').hidden=!!EXTRA||!(MODO==='chapa'||(MODO==='sel'&&(SEL.nos.size>=3||SEL.chapas.size)));{const c=(P.chapas||[]).find(x=>SEL.chapas.has(x.id));if(c&&MODO==='sel')$('chLado').value=c.lado||'cima'}
   if(EXTRA==='virar'||EXTRA==='esp')$('pnAtual').textContent=nosAlvo().length===P.nos.length?'o desenho todo (ou marque uma parte)':'a parte marcada';
   const nb=barrasAlvo().length;$('pnSel').textContent=(nb?nb+' barra(s)':'')+(SEL.nos.size?(nb?' · ':'')+SEL.nos.size+' nó(s)':'')+(SEL.chapas.size?' · '+SEL.chapas.size+' chapa(s)':'')||'nada marcado';
   const fsel=MODO==='sel'&&!EXTRA?formaSel():null;$('pnForma').hidden=!fsel;$('pnMover').hidden=!(MODO==='sel'&&!EXTRA&&temSel);if(fsel){const L=lacoForma(fsel);$('exInfo').textContent=L.length+' cantos'}
@@ -750,7 +822,7 @@ $('cubo').addEventListener('pointerup',e=>{const r=e.target.getBoundingClientRec
 
 /* ===== ferramentas ===== */
 const DICAS={pmais:'＋ Ponto: toque numa linha para pôr um ponto ali (para ligar outra linha ou dobrar)',pmenos:'− Ponto: toque num ponto para tirar (as duas linhas viram uma) · os pontos escondidos das curvas aparecem aqui',trena:'Trena: puxe de um ponto a outro e veja a medida (encaixa nos pontos)',papel:'Papel: rascunhe à vontade como no papel (piscina, escada, qualquer coisa) · depois toque em ✨ Aperfeiçoar para virar linhas 3D',rec:'Recortar: desenhe a forma do corte em cima da chapa (Retângulo, Círculo ou Livre) e toque na linha dela · dentro da chapa vira furo, na borda tira o pedaço',sel:'Selecionar: toque (Pencil ou dedo) nas linhas, nós ou chapas · nada sai do lugar',lin:'Linha: arraste com a Pencil (trava no eixo) · toque num nó para começar dali · Fim encerra',ret:'Retângulo: toque num canto e arraste até o outro (no plano mais de frente) · depois digite os lados',livre:'Livre: desenhe à mão (reta, curva, meia-lua, bola) · o app endireita as retas, alisa as curvas e fecha a forma · forma fechada vira chapa na ferramenta Chapa',circ:'Círculo: toque no centro e arraste o raio · depois digite o diâmetro (vira peça calandrada)',mov:'Mover: arraste um nó ou uma linha inteira (estica as barras ligadas) · toque nos nós para mover vários juntos',perf:'Perfil: escolha o perfil embaixo e vá tocando nas peças (Pencil ou dedo) · esconda a barra com ▾',chapa:'Chapa: toque DENTRO do quadro (vão) e ela já é criada · escolha embaixo: por cima/por baixo, só o vão/o quadro todo · ou toque nos cantos um por um'};
-function modo(m){const ant=MODO;MODO=m;apagaAcende();if(m!=='trena')trenaLin.visible=false;scene.background.setHex(m==='papel'?0xf6f1e3:0xe9ecef);if(m!=='sel')EXTRA=null;if(!['sel','mov'].includes(ant))SEL={nos:new Set(),barras:new Set(),chapas:new Set()};for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa'],['rec','tRec'],['pmais','tPmais'],['pmenos','tPmenos'],['trena','tTrena'],['papel','tPapel']])$(id).classList.toggle('on',m===k);
+function modo(m){const ant=MODO;MODO=m;if(m!=='sel')REG=null;apagaAcende();if(m!=='trena')trenaLin.visible=false;scene.background.setHex(m==='papel'?0xf6f1e3:0xe9ecef);if(m!=='sel')EXTRA=null;if(!['sel','mov'].includes(ant))SEL={nos:new Set(),barras:new Set(),chapas:new Set()};for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa'],['rec','tRec'],['pmais','tPmais'],['pmenos','tPmenos'],['trena','tTrena'],['papel','tPapel']])$(id).classList.toggle('on',m===k);
   CADEIA=null;CH=[];fechaTeclado();$('bFim').hidden=m!=='lin';prevLimpa();if(m!=='sel'&&m!=='mov')SEL={nos:new Set(),barras:new Set(),chapas:new Set()};$('dica').textContent=DICAS[m];desenha()}
 for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa'],['rec','tRec'],['pmais','tPmais'],['pmenos','tPmenos'],['trena','tTrena'],['papel','tPapel']])$(id).onclick=()=>modo(MODO===k&&k!=='sel'?'sel':k);
 $('bLimpo').onclick=()=>{const l=$('palco').classList.toggle('limpo');$('bLimpo').classList.toggle('on',l);$('bLimpo').textContent=l?'⤡ Barras':'⤢ Só a tela'};
@@ -780,6 +852,8 @@ function moverCopiar(copia){const d={x:num($('mvX').value)||0,y:num($('mvY').val
   for(const c of (P.chapas||[]).slice())if(SEL.chapas.has(c.id))P.chapas.push(Object.assign(JSON.parse(JSON.stringify(c)),{id:'c'+(P.seq++),nos:c.nos.map(n=>mapa.get(n).id)}));
   for(const sd of sols)P.solidos.push(Object.assign(JSON.parse(JSON.stringify(sd)),{id:'s'+(P.seq++),pts:sd.pts.map(p=>[p[0]+d.x,p[1]+d.y,p[2]+d.z]),cortes:(sd.cortes||[]).map(c=>c.map(p=>[p[0]+d.x,p[1]+d.y,p[2]+d.z]))}));
   SEL={nos:new Set(),barras:novos,chapas:new Set()};desenha();DC.aviso('Copiado.')}
+$('arMat').innerHTML=Object.entries(MATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('arMat').value='prfv';$('arMat').onchange=()=>{$('arEsp').value=vg(ESP_MAT[$('arMat').value]||1.9);delete $('arEsp').dataset.mexeu};$('arEsp').addEventListener('change',()=>$('arEsp').dataset.mexeu='1');
+$('arChapa').onclick=chapearReg;$('arExt').onclick=extrudaReg;$('arVaza').onclick=vazaReg;$('arEsb').onclick=esbocaReg;$('arSai').onclick=()=>{REG=null;desenha()};$('boFazR').onclick=arredonda;$('boFazC').onclick=curvaLinha;
 $('mvFaz').onclick=()=>moverCopiar(false);$('mvCopia').onclick=()=>moverCopiar(true);
 $('exFaz').onclick=()=>{const f=formaSel();if(!f)return;const h=num($('exH').value);if(!isFinite(h)||!h){DC.aviso('Digite a altura (mm).','err');return}const ps=lacoForma(f).map(noId);let n=V(0,0,0);
   for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)}n.normalize();if(n.z<-.1||(Math.abs(n.z)<.1&&n.x+n.y<0))n.negate();
@@ -810,7 +884,7 @@ $('bDesf').onclick=()=>{if(!DESF.length)return;REF.push(JSON.stringify(P));P=JSO
 $('bRef').onclick=()=>{if(!REF.length)return;DESF.push(JSON.stringify(P));P=JSON.parse(REF.pop());desenha()};
 const cicl=(v,l)=>l[(l.indexOf(v)+1)%l.length];
 $('bEixo').onclick=()=>{TRAV_EIXO=cicl(TRAV_EIXO,[null,'x','y','z']);$('bEixo').innerHTML='⊥<i>eixo '+(TRAV_EIXO?TRAV_EIXO.toUpperCase():'auto')+'</i>';$('bEixo').classList.toggle('on',!!TRAV_EIXO)};
-$('bPlano').onclick=()=>{TRAV_PLANO=cicl(TRAV_PLANO,[null,'xy','xz','yz']);$('bPlano').innerHTML='▱<i>plano '+(TRAV_PLANO?TRAV_PLANO.toUpperCase():'auto')+'</i>';$('bPlano').classList.toggle('on',!!TRAV_PLANO)};
+$('bPlano').onclick=()=>{if(TRAV_PLANO==='reg')TRAV_PLANO=null;else TRAV_PLANO=cicl(TRAV_PLANO,[null,'xy','xz','yz']);$('bPlano').innerHTML='▱<i>plano '+(TRAV_PLANO?TRAV_PLANO.toUpperCase():'auto')+'</i>';$('bPlano').classList.toggle('on',!!TRAV_PLANO)};
 $('bGrade').onclick=()=>{GRADE=cicl(GRADE,[10,100,1,5]);$('bGrade').innerHTML='#<i>grade '+GRADE+'</i>'};
 document.addEventListener('keydown',e=>{if($('palco').hidden||K)return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();(e.shiftKey?$('bRef'):$('bDesf')).click()}else if(e.key==='Escape')$('bFim').click();else if(e.key==='Delete'||e.key==='Backspace')$('bApaga').click()});
 
@@ -938,8 +1012,8 @@ function material(){if(!P){$('matSub').textContent='Abra ou comece um rascunho.'
     txt+=`${nm}: ${pl.bars.length} varas de 6 m (${fmt(m)} m, ${fmt(kg)} kg)\n`}
   h+='</table>';
   if(P.chapas.length){h+='<h2 style="margin-top:16px">Chapas</h2><table><tr><th>Chapa</th><th class="n">Medida</th><th class="n">m²</th><th class="n">kg</th></tr>';txt+='\nCHAPAS\n';
-    for(const ch of P.chapas){const g=geomChapa(ch);if(!g)continue;const pl=DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])),nc=(ch.cortes||[]).length;if(nc)pl.area=areaPolys(chapaPlana(ch,g).polys);const kg=pl.area/1e6*ch.esp*MATS[ch.mat||'aco'][1];tk+=kg;const esp=(BITOLAS.find(b=>Math.abs(b[1]-ch.esp)<.03)||[vg(ch.esp)+' mm'])[0];
-      h+=`<tr><td>${DC.esc(/^chapa/i.test(esp)?esp:'Chapa '+esp)} (${v2(ch.esp)} mm)</td><td class="n">${pl.larg} × ${pl.alt}${nc?' · '+nc+' recorte(s)':''}</td><td class="n">${vg(pl.area/1e6)}</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`${/^chapa/i.test(esp)?esp:'Chapa '+esp} (${v2(ch.esp)} mm) ${pl.larg} × ${pl.alt} mm${nc?' com '+nc+' recorte(s)':''} — ${fmt(kg)} kg\n`}h+='</table>'}
+    for(const ch of P.chapas){const g=geomChapa(ch);if(!g)continue;const pl=DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])),nc=(ch.cortes||[]).length;if(nc)pl.area=areaPolys(chapaPlana(ch,g).polys);const kg=pl.area/1e6*ch.esp*MATS[ch.mat||'aco'][1];tk+=kg;const metal=['aco','galv','inox'].includes(ch.mat||'aco'),esp=metal?(BITOLAS.find(b=>Math.abs(b[1]-ch.esp)<.03)||[vg(ch.esp)+' mm'])[0]:MATS[ch.mat][0]+' '+vg(ch.esp)+' mm';
+      h+=`<tr><td>${DC.esc(!metal?esp:/^chapa/i.test(esp)?esp:'Chapa '+esp)}${metal?' ('+v2(ch.esp)+' mm)':''}</td><td class="n">${pl.larg} × ${pl.alt}${nc?' · '+nc+' recorte(s)':''}</td><td class="n">${vg(pl.area/1e6)}</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`${!metal?esp:(/^chapa/i.test(esp)?esp:'Chapa '+esp)+' ('+v2(ch.esp)+' mm)'} ${pl.larg} × ${pl.alt} mm${nc?' com '+nc+' recorte(s)':''} — ${fmt(kg)} kg\n`}h+='</table>'}
   if((P.solidos||[]).length){h+='<h2 style="margin-top:16px">Blocos (sólidos)</h2><table><tr><th>Bloco</th><th class="n">Base × altura</th><th class="n">Volume</th><th class="n">kg</th></tr>';txt+='\nBLOCOS\n';
     for(const sd of P.solidos){const cp=solidoPlano(sd),A=areaPolys(cp.polys),vol=A*Math.abs(sd.h),kg=vol/1e6*MATS[sd.mat||'aco'][1];tk+=kg;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const pl of cp.polys)for(const[x,y]of pl[0]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
       const md=Math.round(x1-x0)+' × '+Math.round(y1-y0)+' × '+Math.round(Math.abs(sd.h));h+=`<tr><td>${DC.esc(MATS[sd.mat||'aco'][0])}${sd.cortes&&sd.cortes.length?' · '+sd.cortes.length+' furo(s)':''}</td><td class="n">${md}</td><td class="n">${vg(vol/1e6)} dm³</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`Bloco ${MATS[sd.mat||'aco'][0]} ${md} mm — ${fmt(kg)} kg\n`}h+='</table>'}
