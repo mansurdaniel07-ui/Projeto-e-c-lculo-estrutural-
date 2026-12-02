@@ -39,7 +39,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .pal .bt.on{background:var(--or);border-color:var(--or);color:#1b1b1b}
 #tb{position:absolute;left:8px;right:128px;top:calc(58px + env(safe-area-inset-top));z-index:5;display:flex;gap:12px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
 #tb .g{display:flex;gap:4px;flex:0 0 auto;position:relative;padding-top:13px}#tb .g small{position:absolute;top:0;left:2px;font:600 9px 'IBM Plex Sans';letter-spacing:.1em;color:#5b6168}
-.bt.ic{flex-direction:column;gap:0;min-width:62px;padding:4px 6px;font-size:18px;line-height:1.1}.bt.ic i{font-style:normal;font-size:10px;margin-top:2px;white-space:nowrap}
+.bt.ic{flex-direction:column;gap:0;min-width:54px;padding:4px 4px;font-size:18px;line-height:1.1}.bt.ic i{font-style:normal;font-size:10px;margin-top:2px;white-space:nowrap}
 #mao{position:absolute;left:8px;top:50%;transform:translateY(-38%);z-index:5;display:flex;flex-direction:column;gap:10px}
 .bt.gr{flex-direction:column;width:70px;min-height:62px;font-size:24px;line-height:1;gap:2px}.bt.gr i{font-style:normal;font-size:10px}
 #palco.limpo #tb,#palco.limpo #vistas,#palco.limpo #cubo,#palco.limpo #painel,#palco.limpo #dica{display:none!important}
@@ -84,7 +84,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     <div class="g"><small>&nbsp;</small><div class="bt ic on" id="tSel">↖<i>Selecionar</i></div></div>
     <div class="g"><small>ESBOÇO</small><div class="bt ic" id="tLin">╱<i>Linha</i></div><div class="bt ic" id="tRet">▭<i>Retângulo</i></div><div class="bt ic" id="tCirc">◯<i>Círculo</i></div><div class="bt ic" id="tLivre">〰<i>Livre</i></div></div>
     <div class="g"><small>MODIFICAR</small><div class="bt ic" id="tMov">✥<i>Mover</i></div><div class="bt ic" id="bApaga">⌫<i>Apagar</i></div><div class="bt ic" id="bVirar">⇅<i>Virar</i></div><div class="bt ic" id="bEsp">⇋<i>Espelhar</i></div><div class="bt ic" id="bReforco">⫼<i>Reforços</i></div></div>
-    <div class="g"><small>CORPO</small><div class="bt ic" id="tPerf">▦<i>Perfil</i></div><div class="bt ic" id="tChapa">▰<i>Chapa</i></div><div class="bt ic" id="bCorpo">▣<i>Ver corpo</i></div></div>
+    <div class="g"><small>CORPO</small><div class="bt ic" id="tPerf">▦<i>Perfil</i></div><div class="bt ic" id="tChapa">▰<i>Chapa</i></div><div class="bt ic" id="tRec">✂<i>Recortar</i></div><div class="bt ic" id="bCorpo">▣<i>Ver corpo</i></div></div>
     <div class="g"><small>AJUDA</small><div class="bt ic" id="bEixo">⊥<i>eixo auto</i></div><div class="bt ic" id="bPlano">▱<i>plano auto</i></div><div class="bt ic" id="bGrade">#<i>grade 10</i></div></div>
   </div>
   <div id="mao" class="pal"><div class="bt gr" id="bDesf" title="Desfazer">↶<i>Desfazer</i></div><div class="bt gr" id="bRef" title="Refazer">↷<i>Refazer</i></div><div class="bt gr" id="mSel">↖<i>Selecionar</i></div><div class="bt gr" id="mLimpa">✕<i>Desmarcar</i></div><div class="bt gr" id="mApaga">⌫<i>Apagar</i></div></div>
@@ -98,7 +98,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     <div class="pl cab"><b id="pnTit">Perfil</b><span id="pnAtual" class="inf"></span><span class="bt" id="pFecha" title="Esconder / mostrar">▾</span></div>
     <div class="corpoP">
       <div class="pl" id="pnPerf"><select id="pfTipo"></select><input id="pfA" inputmode="decimal" size="4"><span>×</span><input id="pfB" inputmode="decimal" size="4"><select id="pfT"></select><select id="pfMat"></select><span class="bt" id="pfRot">girar 90°</span></div>
-      <div class="pl" id="pnAcoes"><span class="inf" id="pnSel"></span><span class="bt" id="pTudo">Tudo</span><span class="bt" id="pCon">Conectadas</span><span class="bt" id="pLimpa">Limpar</span><span class="bt on" id="pfAplica">Aplicar nas marcadas</span><span class="bt" id="pfLinha">Voltar a linha</span></div>
+      <div class="pl" id="pnAcoes"><span class="inf" id="pnSel"></span><span class="bt" id="pTudo">Tudo</span><span class="bt" id="pCon">Conectadas</span><span class="bt" id="pLimpa">Limpar</span><span class="bt on" id="pfAplica">Aplicar nas marcadas</span><span class="bt" id="pfLinha">Voltar a linha</span><span class="bt" id="chTiraCorte" hidden>Tirar recortes da chapa</span></div>
       <div class="pl" id="pnPontas" hidden><span>Ponta A</span><select id="ctA"></select><span>Ponta B</span><select id="ctB"></select><span id="pnInfo" class="inf"></span></div>
       <div class="pl" id="pnVirar" hidden><span class="bt on" data-vira="x">Virar de cabeça para baixo</span><span class="bt" data-vira="y">Virar de lado</span><span class="bt" data-vira="z">Girar 90° no chão</span><span class="bt" data-vira="z3">Girar −90°</span></div>
       <div class="pl" id="pnEsp" hidden><span>Espelho</span><select id="espEixo"><option value="x">esquerda ↔ direita (X)</option><option value="y">frente ↔ fundo (Y)</option><option value="z">em cima ↔ embaixo (Z)</option></select><select id="espPos"><option value="max">na ponta de cá (maior)</option><option value="min">na ponta de lá (menor)</option><option value="meio">no meio</option><option value="val">na medida…</option></select><input id="espVal" inputmode="decimal" size="5" placeholder="mm" hidden><select id="espCopia"><option value="1">copiar (fica os dois)</option><option value="0">só inverter</option></select><span class="bt on" id="espFaz">Espelhar</span></div>
@@ -118,6 +118,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -236,7 +237,20 @@ function geomChapa(ch){const ps=ch.nos.map(noId).filter(Boolean).map(n=>V(n.x,n.
     const q=P.barras.find(x=>x.perfil&&CORT[x.id]&&((x.a===ch.nos[i]&&x.b===ch.nos[(i+1)%m])||(x.b===ch.nos[i]&&x.a===ch.nos[(i+1)%m])));nrm.push(o);off.push(q?alcance(q,CORT[q.id].f,o):0)}
   const fora=ps.map((p,i)=>{const j=(i-1+m)%m;return p.clone().add(nrm[j].clone().multiplyScalar(off[j])).add(nrm[i].clone().multiplyScalar(off[i]))});
   return{ps:fora,n,base}}
-function desenhaChapa(ch){const g=geomChapa(ch);if(!g)return;const{ps,n,base}=g,e=ch.esp,b0=ps.map(p=>p.clone().add(n.clone().multiplyScalar(base))),b1=b0.map(p=>p.clone().add(n.clone().multiplyScalar(e))),pos=[],ad=p=>pos.push(p.x/1000,p.y/1000,p.z/1000);
+/* chapa no plano: base (u,v,n) e o polígono que sobra depois dos recortes (furos e pedaços tirados da borda) */
+function chapaPlana(ch,g){g=g||geomChapa(ch);if(!g)return null;const{ps,n,base}=g,u=ps[1].clone().sub(ps[0]).normalize(),v=n.clone().cross(u).normalize(),o=ps[0].clone().add(n.clone().multiplyScalar(base));
+  const p2=p=>{const d=V(p.x-o.x,p.y-o.y,p.z-o.z);return[d.dot(u),d.dot(v)]},ext=ps.map(p2);let polys=[[ext]];
+  if(ch.cortes&&ch.cortes.length&&window.polygonClipping){try{polys=polygonClipping.difference([ext],...ch.cortes.map(c=>[c.map(q=>p2({x:q[0],y:q[1],z:q[2]}))]))}catch(e){}}
+  return{u,v,n,o,polys,p2}}
+const areaAnel=a=>{let s=0;for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length];s+=p[0]*q[1]-q[0]*p[1]}return Math.abs(s)/2};
+const areaPolys=ps=>ps.reduce((t,pl)=>t+areaAnel(pl[0])-pl.slice(1).reduce((h,a)=>h+areaAnel(a),0),0);
+function desenhaChapa(ch){const g=geomChapa(ch);if(!g)return;
+  if(ch.cortes&&ch.cortes.length){const cp=chapaPlana(ch,g);if(!cp)return;const M=new THREE.Matrix4().makeBasis(cp.u,cp.v,cp.n).setPosition(cp.o.x/1000,cp.o.y/1000,cp.o.z/1000);
+    for(const pl of cp.polys){const anel=a=>{a=a.slice();if(a.length>1&&a[0][0]===a[a.length-1][0]&&a[0][1]===a[a.length-1][1])a.pop();return a.map(p=>new THREE.Vector2(p[0]/1000,p[1]/1000))};
+      const sh=new THREE.Shape(anel(pl[0]));for(const hh of pl.slice(1))sh.holes.push(new THREE.Path(anel(hh)));
+      const gg=new THREE.ExtrudeGeometry(sh,{depth:ch.esp/1000,bevelEnabled:false,curveSegments:1});gg.applyMatrix4(M);
+      const m=new THREE.Mesh(gg,SEL.chapas.has(ch.id)?matChapaSel:matChapa);m.userData.chapa=ch.id;grupo.add(m);PICK.push(m);grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}
+    return}const{ps,n,base}=g,e=ch.esp,b0=ps.map(p=>p.clone().add(n.clone().multiplyScalar(base))),b1=b0.map(p=>p.clone().add(n.clone().multiplyScalar(e))),pos=[],ad=p=>pos.push(p.x/1000,p.y/1000,p.z/1000);
   for(let i=1;i<ps.length-1;i++){ad(b0[0]);ad(b0[i+1]);ad(b0[i]);ad(b1[0]);ad(b1[i]);ad(b1[i+1])}
   for(let i=0;i<ps.length;i++){const j=(i+1)%ps.length;ad(b0[i]);ad(b0[j]);ad(b1[j]);ad(b0[i]);ad(b1[j]);ad(b1[i])}
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.computeVertexNormals();const m=new THREE.Mesh(gg,SEL.chapas.has(ch.id)?matChapaSel:matChapa);m.userData.chapa=ch.id;grupo.add(m);PICK.push(m);grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}
@@ -481,9 +495,18 @@ const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(MODO
 const DEDOS=new Map();
 palco.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.target!==renderer.domElement)return;DEDOS.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),n:DEDOS.size+1})},true);
 palco.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;const d=DEDOS.get(e.pointerId);const varios=DEDOS.size>1;DEDOS.delete(e.pointerId);if(!d||varios||d.n>1)return;
-  if(performance.now()-d.t<350&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<10&&['sel','perf','chapa'].includes(MODO)){const r=renderer.domElement.getBoundingClientRect();toque(e.clientX-r.left,e.clientY-r.top)}},true);
+  if(performance.now()-d.t<350&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<10&&['sel','perf','chapa','rec'].includes(MODO)){const r=renderer.domElement.getBoundingClientRect();toque(e.clientX-r.left,e.clientY-r.top)}},true);
 palco.addEventListener('pointercancel',e=>DEDOS.delete(e.pointerId),true);
-function toque(sx,sy){if(MODO==='perf')pinta(sx,sy);else if(MODO==='chapa')cantoChapa(sx,sy);else marca(sx,sy)}
+/* recortar: a forma fechada tocada tira o pedaço da chapa onde ela está desenhada */
+function recorta(sx,sy){const q=pegaBarra(sx,sy);if(!q||!q.forma){DC.aviso('Toque na linha da forma do corte (desenhe antes com Retângulo, Círculo ou Livre).','err');return}
+  const L=lacoForma(q.forma);if(!L){DC.aviso('A forma precisa estar fechada.','err');return}const pts=L.map(noId);
+  let alvo=null,melhor=1e9;for(const ch of P.chapas||[]){const cp=chapaPlana(ch);if(!cp)continue;const lim=(geomChapa(ch).base||0)+ch.esp+60;let dm=0;for(const p of pts)dm=Math.max(dm,Math.abs(V(p.x-cp.o.x,p.y-cp.o.y,p.z-cp.o.z).dot(cp.n)));if(dm>lim)continue;
+    let inter=[];try{inter=polygonClipping.intersection(cp.polys,[pts.map(cp.p2)])}catch(e){}if(!inter.length)continue;if(dm<melhor){melhor=dm;alvo=ch}}
+  if(!alvo){DC.aviso('Essa forma não está em cima de nenhuma chapa.','err');return}
+  guarda();const cp0=chapaPlana(alvo),a0=areaPolys(cp0.polys);(alvo.cortes=alvo.cortes||[]).push(pts.map(p=>[p.x,p.y,p.z]));
+  P.barras=P.barras.filter(x=>x.forma!==q.forma);limpaNos();const a1=areaPolys(chapaPlana(alvo).polys);
+  if(Math.abs(a1-a0)<1){alvo.cortes.pop();DESF.pop();DC.aviso('Não tirou nada da chapa.','err');return}desenha();DC.aviso('Recorte feito: tirou '+vg((a0-a1)/1e6)+' m² da chapa.')}
+function toque(sx,sy){if(MODO==='rec')recorta(sx,sy);else if(MODO==='perf')pinta(sx,sy);else if(MODO==='chapa')cantoChapa(sx,sy);else marca(sx,sy)}
 /* perfil como pincel: cada peça tocada recebe o perfil escolhido */
 function perfilAtual(){const t=$('pfTipo').value,a=num($('pfA').value),b=['quad','red','macico'].includes(t)?a:num($('pfB').value);return{tipo:t,a,b,t:num($('pfT').value),mat:$('pfMat').value,rot:PFROT}}
 function pinta(sx,sy){const q=pegaBarra(sx,sy);if(!q)return;guarda();if(q.curva){for(const x of P.barras)if(x.curva===q.curva)x.perfil=perfilAtual()}else q.perfil=perfilAtual();P.perfil=Object.assign({},q.perfil);SEL={nos:new Set(),barras:new Set([q.id]),chapas:new Set()};desenha();setTimeout(()=>{if(MODO==='perf'){SEL.barras.delete(q.id);desenha()}},350)}
@@ -581,6 +604,7 @@ function atualizaPainel(){const pn=$('painel');if(!pn||!P)return;const temSel=SE
   $('pnPerf').hidden=MODO==='chapa'||(EXTRA&&EXTRA!=='ref');$('pnAcoes').hidden=MODO!=='sel'||(EXTRA&&EXTRA!=='ref');$('pnChapa').hidden=!!EXTRA||!(MODO==='chapa'||(MODO==='sel'&&SEL.nos.size>=3));
   if(EXTRA==='virar'||EXTRA==='esp')$('pnAtual').textContent=nosAlvo().length===P.nos.length?'o desenho todo (ou marque uma parte)':'a parte marcada';
   const nb=barrasAlvo().length;$('pnSel').textContent=(nb?nb+' barra(s)':'')+(SEL.nos.size?(nb?' · ':'')+SEL.nos.size+' nó(s)':'')+(SEL.chapas.size?' · '+SEL.chapas.size+' chapa(s)':'')||'nada marcado';
+  $('chTiraCorte').hidden=!(P.chapas||[]).some(x=>SEL.chapas.has(x.id)&&x.cortes&&x.cortes.length);
   const um=MODO==='sel'&&!EXTRA&&SEL.barras.size===1?P.barras.find(x=>x.id===[...SEL.barras][0]):null;$('pnPontas').hidden=!um;
   if(um){$('ctA').value=um.corteA||'auto';$('ctB').value=um.corteB||'auto';const c=CORT[um.id];$('pnInfo').textContent=Math.round(comp(um))+' mm de centro'+(c?' · '+nomePerfil(um.perfil)+' · corte '+c.corte+' mm ('+c.txtA+' / '+c.txtB+')':' · só linha');}
   const ids=MODO==='chapa'?CH:[...SEL.nos],g=ids.length>=3?geomChapa({nos:ids,esp:1}):null;$('chInfo').textContent=g?'área '+vg(DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])).area/1e6)+' m²':''}
@@ -608,10 +632,10 @@ cuboS.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1
 $('cubo').addEventListener('pointerup',e=>{const r=e.target.getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(nd,cuboC);const h=rc.intersectObjects(cubo.children,false)[0];if(h)vista(VISTAS[h.object.userData.vista].clone())});
 
 /* ===== ferramentas ===== */
-const DICAS={sel:'Selecionar: toque (Pencil ou dedo) nas linhas, nós ou chapas · nada sai do lugar',lin:'Linha: arraste com a Pencil (trava no eixo) · toque num nó para começar dali · Fim encerra',ret:'Retângulo: toque num canto e arraste até o outro (no plano mais de frente) · depois digite os lados',livre:'Livre: desenhe à mão (reta, curva, meia-lua, bola) · o app endireita as retas, alisa as curvas e fecha a forma · forma fechada vira chapa na ferramenta Chapa',circ:'Círculo: toque no centro e arraste o raio · depois digite o diâmetro (vira peça calandrada)',mov:'Mover: arraste um nó ou uma linha inteira (estica as barras ligadas) · toque nos nós para mover vários juntos',perf:'Perfil: escolha o perfil embaixo e vá tocando nas peças (Pencil ou dedo) · esconda a barra com ▾',chapa:'Chapa: toque nos cantos na ordem da volta · toque no primeiro de novo (ou Criar chapa) para fechar'};
-function modo(m){const ant=MODO;MODO=m;if(m!=='sel')EXTRA=null;if(!['sel','mov'].includes(ant))SEL={nos:new Set(),barras:new Set(),chapas:new Set()};for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa']])$(id).classList.toggle('on',m===k);
+const DICAS={rec:'Recortar: desenhe a forma do corte em cima da chapa (Retângulo, Círculo ou Livre) e toque na linha dela · dentro da chapa vira furo, na borda tira o pedaço',sel:'Selecionar: toque (Pencil ou dedo) nas linhas, nós ou chapas · nada sai do lugar',lin:'Linha: arraste com a Pencil (trava no eixo) · toque num nó para começar dali · Fim encerra',ret:'Retângulo: toque num canto e arraste até o outro (no plano mais de frente) · depois digite os lados',livre:'Livre: desenhe à mão (reta, curva, meia-lua, bola) · o app endireita as retas, alisa as curvas e fecha a forma · forma fechada vira chapa na ferramenta Chapa',circ:'Círculo: toque no centro e arraste o raio · depois digite o diâmetro (vira peça calandrada)',mov:'Mover: arraste um nó ou uma linha inteira (estica as barras ligadas) · toque nos nós para mover vários juntos',perf:'Perfil: escolha o perfil embaixo e vá tocando nas peças (Pencil ou dedo) · esconda a barra com ▾',chapa:'Chapa: toque nos cantos na ordem da volta · toque no primeiro de novo (ou Criar chapa) para fechar'};
+function modo(m){const ant=MODO;MODO=m;if(m!=='sel')EXTRA=null;if(!['sel','mov'].includes(ant))SEL={nos:new Set(),barras:new Set(),chapas:new Set()};for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa'],['rec','tRec']])$(id).classList.toggle('on',m===k);
   CADEIA=null;CH=[];fechaTeclado();$('bFim').hidden=m!=='lin';prevLimpa();if(m!=='sel'&&m!=='mov')SEL={nos:new Set(),barras:new Set(),chapas:new Set()};$('dica').textContent=DICAS[m];desenha()}
-for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa']])$(id).onclick=()=>modo(MODO===k&&k!=='sel'?'sel':k);
+for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa'],['rec','tRec']])$(id).onclick=()=>modo(MODO===k&&k!=='sel'?'sel':k);
 $('bLimpo').onclick=()=>{const l=$('palco').classList.toggle('limpo');$('bLimpo').classList.toggle('on',l);$('bLimpo').textContent=l?'⤡ Barras':'⤢ Só a tela'};
 $('bCorpo').onclick=()=>{VERCORPO=!VERCORPO;$('bCorpo').classList.toggle('on',!VERCORPO);$('bCorpo').innerHTML=VERCORPO?'▣<i>Ver corpo</i>':'╱<i>Só linhas</i>';desenha()};
 $('bFim').onclick=()=>{CADEIA=null;fechaTeclado();DC.aviso&&DC.aviso('Polilinha encerrada.')};
@@ -626,6 +650,7 @@ $('refFaz').onclick=()=>{const gid=grupoSel(),cfg={modo:$('refModo').value,n:num
   const pr=P.barras.find(q=>q.ref===g2);SEL={nos:new Set(),barras:new Set([pr.id]),chapas:new Set()};desenha();DC.aviso(n+' reforço(s) colocado(s). Toque num reforço para mudar ou remover.')};
 $('refTira').onclick=()=>{const gid=grupoSel();if(!gid)return;guarda();tiraReforcos(gid);SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha();DC.aviso('Reforços removidos.')};
 $('refPf').onclick=()=>{const gid=grupoSel();if(!gid)return;guarda();const pf=perfilAtual();for(const q of P.barras)if(q.ref===gid)q.perfil=JSON.parse(JSON.stringify(pf));desenha();DC.aviso('Perfil dos reforços: '+nomePerfil(pf))};
+$('chTiraCorte').onclick=()=>{const c=(P.chapas||[]).filter(x=>SEL.chapas.has(x.id)&&x.cortes&&x.cortes.length);if(!c.length)return;guarda();for(const x of c)delete x.cortes;desenha();DC.aviso('Recortes tirados.')};
 $('mSel').onclick=()=>{EXTRA=null;modo('sel')};$('mLimpa').onclick=()=>{SEL={nos:new Set(),barras:new Set(),chapas:new Set()};CH=[];desenha()};$('mApaga').onclick=()=>$('bApaga').click();
 $('bDesf').onclick=()=>{if(!DESF.length)return;REF.push(JSON.stringify(P));P=JSON.parse(DESF.pop());CADEIA=null;fechaTeclado();desenha()};
 $('bRef').onclick=()=>{if(!REF.length)return;DESF.push(JSON.stringify(P));P=JSON.parse(REF.pop());desenha()};
@@ -678,8 +703,8 @@ function material(){if(!P){$('matSub').textContent='Abra ou comece um rascunho.'
     txt+=`${nm}: ${pl.bars.length} varas de 6 m (${fmt(m)} m, ${fmt(kg)} kg)\n`}
   h+='</table>';
   if(P.chapas.length){h+='<h2 style="margin-top:16px">Chapas</h2><table><tr><th>Chapa</th><th class="n">Medida</th><th class="n">m²</th><th class="n">kg</th></tr>';txt+='\nCHAPAS\n';
-    for(const ch of P.chapas){const g=geomChapa(ch);if(!g)continue;const pl=DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])),kg=pl.area/1e6*ch.esp*MATS[ch.mat||'aco'][1];tk+=kg;const esp=(BITOLAS.find(b=>Math.abs(b[1]-ch.esp)<.03)||[vg(ch.esp)+' mm'])[0];
-      h+=`<tr><td>${DC.esc(/^chapa/i.test(esp)?esp:'Chapa '+esp)} (${v2(ch.esp)} mm)</td><td class="n">${pl.larg} × ${pl.alt}</td><td class="n">${vg(pl.area/1e6)}</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`${/^chapa/i.test(esp)?esp:'Chapa '+esp} (${v2(ch.esp)} mm) ${pl.larg} × ${pl.alt} mm — ${fmt(kg)} kg\n`}h+='</table>'}
+    for(const ch of P.chapas){const g=geomChapa(ch);if(!g)continue;const pl=DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])),nc=(ch.cortes||[]).length;if(nc)pl.area=areaPolys(chapaPlana(ch,g).polys);const kg=pl.area/1e6*ch.esp*MATS[ch.mat||'aco'][1];tk+=kg;const esp=(BITOLAS.find(b=>Math.abs(b[1]-ch.esp)<.03)||[vg(ch.esp)+' mm'])[0];
+      h+=`<tr><td>${DC.esc(/^chapa/i.test(esp)?esp:'Chapa '+esp)} (${v2(ch.esp)} mm)</td><td class="n">${pl.larg} × ${pl.alt}${nc?' · '+nc+' recorte(s)':''}</td><td class="n">${vg(pl.area/1e6)}</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`${/^chapa/i.test(esp)?esp:'Chapa '+esp} (${v2(ch.esp)} mm) ${pl.larg} × ${pl.alt} mm${nc?' com '+nc+' recorte(s)':''} — ${fmt(kg)} kg\n`}h+='</table>'}
   $('matTab').innerHTML=h;$('matSub').textContent=P.nome+' · '+P.barras.length+' barras'+(semPf?' ('+semPf+' ainda só linha, sem perfil)':'')+' · total ≈ '+fmt(tk)+' kg (solda, pintura e custo: próxima fase)';
   $('bCopiaMat').onclick=()=>{try{navigator.clipboard.writeText(txt+'\n\nPeso total ≈ '+fmt(tk)+' kg');DC.aviso('Lista copiada.')}catch(e){}}}
 /* abrir pelo link (?abrir=id) ou voltar ao último */
