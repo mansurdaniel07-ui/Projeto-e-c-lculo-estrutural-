@@ -44,6 +44,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 #cubo{position:absolute;right:8px;top:calc(60px + env(safe-area-inset-top));width:110px;height:110px;z-index:5;touch-action:none;cursor:pointer}
 #dica{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;background:rgba(32,35,38,.9);color:#e8e9ea;padding:8px 14px;border-radius:9px;font-size:13px;max-width:92%;text-align:center;pointer-events:none}
 #rot{position:absolute;z-index:6;pointer-events:none;padding:5px 9px;border-radius:7px;background:rgba(20,21,23,.9);color:#fff;font:600 14px 'IBM Plex Mono',monospace;white-space:nowrap;transform:translate(14px,-130%)}
+#painel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:min(760px,96%);background:rgba(32,35,38,.96);border:1px solid #444;border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;color:#e8e9ea}
+#painel .pl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#painel b{flex:1;font-size:14px}#painel .bt{min-height:38px;padding:4px 10px}#painel select,#painel input{padding:7px 8px;font-size:14px}#painel .inf{font-size:12px;color:#c9ccd0}
+#painel.min>:not(:first-child){display:none}
 #teclado{position:absolute;z-index:7;width:260px;background:rgba(32,35,38,.97);border:1px solid #444;border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #teclado label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#c9ccd0;margin-bottom:6px}
 #teclado input{width:120px;text-align:right;font:600 18px 'IBM Plex Mono',monospace}#teclado input.ativo{border-color:var(--or)}
@@ -76,8 +79,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
   <div class="barraTopo pal"><div class="bt" id="bSair">⟵ Abas</div><div class="nome" id="pNome"></div><div class="bt" id="bFim">Fim</div></div>
   <div id="ferr" class="pal">
     <div class="bt" id="bFerr" title="Ferramentas">☰</div>
-    <div class="bt on" id="tDes" title="Desenhar">✏️</div><small>desenhar</small>
-    <div class="bt" id="tSel" title="Selecionar e mover">↖</div><small>mover</small>
+    <div class="bt on" id="tDes" title="Riscar linhas">✏️</div><small>linhas</small>
+    <div class="bt" id="tSel" title="Marcar (não mexe em nada)">↖</div><small>marcar</small>
+    <div class="bt" id="tMov" title="Mover / esticar">✥</div><small>mover</small>
+    <div class="bt" id="bCorpo" title="Ver linhas ou corpo">▣</div><small>corpo</small>
     <div class="bt" id="bApaga" title="Apagar seleção">⌫</div><small>apagar</small>
     <div class="bt" id="bDesf" title="Desfazer">↶</div><div class="bt" id="bRef" title="Refazer">↷</div>
     <div class="bt" id="bEixo" title="Travar eixo">eixo<br>auto</div>
@@ -90,6 +95,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
   </div>
   <div id="rot" hidden></div>
   <div id="dica">Pencil: desenhe · dedo: gira (1), arrasta e aproxima (2), toque duplo com 2 dedos enquadra</div>
+  <div id="painel" class="pal" hidden>
+    <div class="pl"><b id="pnSel">Nada marcado</b><span class="bt" id="pTudo">Tudo</span><span class="bt" id="pCon">Conectadas</span><span class="bt" id="pLimpa">Limpar</span><span class="bt" id="pFecha">▾</span></div>
+    <div class="pl" id="pnPerf"><select id="pfTipo"></select><input id="pfA" inputmode="decimal" size="4"><span>×</span><input id="pfB" inputmode="decimal" size="4"><select id="pfT"></select><select id="pfMat"></select><span class="bt" id="pfRot">girar 90°</span><span class="bt on" id="pfAplica">Aplicar perfil</span><span class="bt" id="pfLinha">Voltar a linha</span></div>
+    <div class="pl" id="pnPontas" hidden><span>Ponta A</span><select id="ctA"></select><span>Ponta B</span><select id="ctB"></select><span id="pnInfo" class="inf"></span></div>
+    <div class="pl" id="pnChapa"><span>Chapa</span><select id="chEsp"></select><span class="bt" id="chCria">Criar chapa nos nós marcados</span><span class="inf" id="chInfo"></span></div>
+  </div>
   <div id="teclado" hidden>
     <label>Comprimento (mm)<input id="kComp" inputmode="none" readonly></label>
     <label id="lAng">Ângulo (°)<input id="kAng" inputmode="none" readonly></label>
@@ -140,25 +151,96 @@ const gMaior=linhasGrade(.1,5,0x8a9199,.55),gMenor=linhasGrade(.01,1,0xa9b0b7,.3
 const eixo=(d,cor)=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(...d)]);return new THREE.Line(g,new THREE.LineBasicMaterial({color:cor,linewidth:2}))};
 scene.add(eixo([1.2,0,0],0xe5484d),eixo([0,1.2,0],0x46a758),eixo([0,0,1.2],0x3e8ed0));
 let GRADE=10;
-/* desenho das barras */
-const grupo=new THREE.Group();scene.add(grupo);const UB=new THREE.BoxGeometry(1,1,1),EUB=new THREE.EdgesGeometry(UB);
-const matB=new THREE.MeshStandardMaterial({color:0x8d939b,roughness:.55,metalness:.35}),matSel=new THREE.MeshStandardMaterial({color:0xF98202,roughness:.5,emissive:0x5a2a00}),matLin=new THREE.LineBasicMaterial({color:0x2b2e31});
+/* ===== perfis, paredes por bitola e materiais ===== */
+const BITOLAS=[['Chapa 20',.90],['Chapa 18',1.20],['Chapa 16',1.50],['Chapa 14',1.90],['Chapa 13',2.25],['Chapa 12',2.65],['Chapa 11',3.00],['3/16"',4.75],['1/4"',6.35]];
+const MATS={aco:['Aço carbono',7.85],galv:['Galvanizado',7.85],inox:['Inox 304',7.93],alu:['Alumínio',2.70],prfv:['PRFV',1.85],mad:['Madeira',.60]};
+const TIPOS_PF={quad:'Tubo quadrado',ret:'Metalon (retangular)',red:'Tubo redondo',cant:'Cantoneira',u:'Perfil U',chata:'Barra chata',alu:'Alumínio estrutural',macico:'Ferro redondo maciço'};
+const vg=v=>String(Math.round(v*100)/100).replace('.',','),v2=v=>(+v).toFixed(2).replace('.',',');
+const parede=t=>{const b=BITOLAS.find(x=>Math.abs(x[1]-t)<.03);return b?(b[0].startsWith('Chapa')?b[0].toLowerCase():b[0])+' ('+v2(b[1])+' mm)':'parede '+v2(t)+' mm'};
+/* perfil vindo dos modelos do app: ret/red/cant/chapa/macico/placa */
+const normPf=p=>{if(!p)return null;const o=Object.assign({mat:'aco',rot:0},p);if(o.tipo==='ret'&&+o.a===+(o.b||o.a))o.tipo='quad';if(o.tipo==='chapa'||o.tipo==='placa')o.tipo='chata';o.b=o.b||o.a;return o};
+function nomePerfil(p){p=normPf(p);const a=vg(p.a),b=vg(p.b),m=p.mat&&p.mat!=='aco'?' · '+MATS[p.mat][0]:'';
+  return ({quad:`Tubo quadrado ${a}×${a} ${parede(p.t)}`,ret:`Metalon ${a}×${b} ${parede(p.t)}`,red:`Tubo redondo Ø${a} ${parede(p.t)}`,cant:`Cantoneira ${a}×${b} × ${vg(p.t)} mm`,u:`Perfil U ${a}×${b} ${parede(p.t)}`,chata:`Barra chata ${a}×${vg(p.t)} mm`,alu:`Alumínio estrutural ${a}×${b}`,macico:`Ferro redondo maciço Ø${a}`}[p.tipo]||`Perfil ${a}×${b}`)+m}
+function areaPf(p){p=normPf(p);const{a,b,t}=p;return({quad:2*t*(a+b)-4*t*t,ret:2*t*(a+b)-4*t*t,red:Math.PI*(a-t)*t,cant:t*(a+b-t),u:t*(a+2*b)-2*t*t,chata:a*t,alu:a*b*.33,macico:Math.PI*a*a/4}[p.tipo]||a*t)}
+const kgmPf=p=>areaPf(p)*MATS[normPf(p).mat||'aco'][1]/1000;
+/* seção: largura w (de lado, na horizontal) e altura h (em pé); girar 90° troca */
+function secao(p){p=normPf(p);let w=p.a,h=({chata:p.t,red:p.a,macico:p.a,quad:p.a}[p.tipo])??p.b;if(p.rot)[w,h]=[h,w];return{w,h,redondo:p.tipo==='red'||p.tipo==='macico'}}
+/* referencial da barra: d ao longo; e1 de lado (horizontal); e2 "para cima" */
+function quadro(q){const a=noId(q.a),b=noId(q.b),A=V(a.x,a.y,a.z),B=V(b.x,b.y,b.z),d=B.clone().sub(A),L=d.length();d.normalize();
+  let e1=Math.abs(d.z)>.99?V(1,0,0):V(0,0,1).cross(d).normalize();const e2=d.clone().cross(e1).normalize();return{A,B,d,L,e1,e2}}
+/* quanto a seção de uma barra ocupa numa direção (para descontar quem encosta nela) */
+function alcance(q,F,u){const s=secao(q.perfil);return Math.abs(u.dot(F.e1))*s.w/2+Math.abs(u.dot(F.e2))*s.h/2}
+/* ===== cortes automáticos nos encontros ===== */
+const CORTES={auto:'Automático',r90:'Reto 90° (encosta)',m45:'Meia-esquadria',reto:'Reto sem desconto',boca:'Boca de lobo'};
+function calcCortes(){const C={},F={},porNo={};const com=P.barras.filter(q=>q.perfil&&noId(q.a)&&noId(q.b));
+  for(const q of com){F[q.id]=quadro(q);C[q.id]={a:{tipo:'reto',r:0},b:{tipo:'reto',r:0}};
+    for(const k of['a','b'])(porNo[q[k]]=porNo[q[k]]||[]).push({q,k,u:k==='a'?F[q.id].d.clone():F[q.id].d.clone().negate()})}
+  const meia=(e1,e2,N)=>{const n=e1.u.clone().sub(e2.u).normalize();for(const e of[e1,e2])C[e.q.id][e.k]={tipo:'m45',n,N}};
+  for(const nid in porNo){const L=porNo[nid],nn=noId(nid),N=V(nn.x,nn.y,nn.z);if(L.length<2)continue;
+    const passa=new Set();for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(L[i].u.dot(L[j].u)<-.999){passa.add(L[i]);passa.add(L[j])}
+    const E=L.filter(e=>!passa.has(e));
+    if(passa.size){for(const e of E){const r=Math.max(...[...passa].map(p=>alcance(p.q,F[p.q.id],e.u)));C[e.q.id][e.k]={tipo:'r90',r}}}
+    else if(E.length===2){if(Math.abs(E[0].u.dot(E[1].u))<.999)meia(E[0],E[1],N)}
+    else if(E.length===3&&E.some(e=>Math.abs(e.u.z)>.9)){const k=E.find(e=>Math.abs(e.u.z)>.9),par=E.filter(e=>e!==k);meia(par[0],par[1],N);C[k.q.id][k.k]={tipo:'r90',r:Math.max(...par.map(p=>alcance(p.q,F[p.q.id],k.u)))}}
+    else if(E.length>=3){const pas=E.slice().sort((x,y)=>(Math.abs(y.u.z)-Math.abs(x.u.z))||(F[y.q.id].L-F[x.q.id].L))[0];
+      for(const e of E)if(e!==pas)C[e.q.id][e.k]={tipo:'r90',r:alcance(pas.q,F[pas.q.id],e.u)}}
+    /* pontas escolhidas à mão */
+    for(const e of L){const f=e.q['corte'+e.k.toUpperCase()];if(!f||f==='auto')continue;const out=L.filter(o=>o!==e);
+      if(f==='reto')C[e.q.id][e.k]={tipo:'reto',r:0};
+      else if(f==='r90'||f==='boca')C[e.q.id][e.k]={tipo:f,r:Math.max(0,...out.map(o=>alcance(o.q,F[o.q.id],e.u)))};
+      else if(f==='m45'&&out.length){const o=out.sort((x,y)=>Math.abs(x.u.dot(e.u))-Math.abs(y.u.dot(e.u)))[0];C[e.q.id][e.k]={tipo:'m45',n:e.u.clone().sub(o.u).normalize(),N}}}}
+  /* vértices das pontas, medida de corte (ponta longa) e ângulo de cada ponta */
+  for(const q of com){const f=F[q.id],s=secao(q.perfil),cs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>f.e1.clone().multiplyScalar(i*s.w/2).add(f.e2.clone().multiplyScalar(j*s.h/2)));
+    const ponta=(k)=>{const c=C[q.id][k],N=k==='a'?f.A:f.B,u=k==='a'?f.d:f.d.clone().negate();
+      if(c.tipo==='m45'&&!s.redondo){const dn=u.dot(c.n);return{vs:cs.map(o=>N.clone().add(o).add(u.clone().multiplyScalar(Math.abs(dn)<1e-6?0:-o.dot(c.n)/dn))),ang:Math.round(Math.acos(Math.min(1,Math.abs(dn)))*180/Math.PI)}}
+      const r=c.r||0;return{vs:cs.map(o=>N.clone().add(o).add(u.clone().multiplyScalar(r))),ang:90}};
+    const pa=ponta('a'),pb=ponta('b');let Lc=0;for(let i=0;i<4;i++)Lc=Math.max(Lc,pa.vs[i].distanceTo(pb.vs[i]));
+    const rot=c=>c.tipo==='m45'?'45':c.tipo==='boca'?'boca':'90';
+    Object.assign(C[q.id],{va:pa.vs,vb:pb.vs,corte:Math.round(Lc),angA:pa.ang,angB:pb.ang,txtA:C[q.id].a.tipo==='boca'?'boca de lobo':pa.ang+'°',txtB:C[q.id].b.tipo==='boca'?'boca de lobo':pb.ang+'°',s,f})}
+  return C}
+/* ===== desenho: linhas (rascunho) e corpo (perfis) ===== */
+const grupo=new THREE.Group();scene.add(grupo);const EUB=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1));
+const matB=new THREE.MeshStandardMaterial({color:0x8d939b,roughness:.55,metalness:.35,side:THREE.DoubleSide}),matSel=new THREE.MeshStandardMaterial({color:0xF98202,roughness:.5,emissive:0x5a2a00,side:THREE.DoubleSide}),matLin=new THREE.LineBasicMaterial({color:0x2b2e31});
+const matChapa=new THREE.MeshStandardMaterial({color:0xb8bdc2,roughness:.6,metalness:.3,side:THREE.DoubleSide}),matChapaSel=new THREE.MeshStandardMaterial({color:0xF98202,roughness:.6,side:THREE.DoubleSide,transparent:true,opacity:.8});
 const matNo=new THREE.MeshBasicMaterial({color:0x2b2e31}),matNoSel=new THREE.MeshBasicMaterial({color:0xF98202}),geoNo=new THREE.SphereGeometry(1,12,8);
-let SEL={nos:new Set(),barras:new Set()},PICK=[];
+let SEL={nos:new Set(),barras:new Set(),chapas:new Set()},PICK=[],VERCORPO=true,CORT={};
+const FACES8=[[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7],[0,3,2],[0,2,1],[4,5,6],[4,6,7]];
+function corpoBarra(q,c,sel){const pos=[],V8=[...c.va,...c.vb].map(v=>v.clone().multiplyScalar(.001));for(const fc of FACES8)for(const i of fc)pos.push(V8[i].x,V8[i].y,V8[i].z);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();const m=new THREE.Mesh(g,sel?matSel:matB);m.userData.barra=q.id;grupo.add(m);PICK.push(m);
+  grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),matLin))}
+function corpoRedondo(q,c,sel){const A=c.va.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25/1000),B=c.vb.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25/1000),d=B.clone().sub(A),L=d.length();if(L<1e-6)return;
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1,24),sel?matSel:matB);m.scale.set(mm(c.s.w),L,mm(c.s.w));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.userData.barra=q.id;grupo.add(m);PICK.push(m)}
 function desenha(){
-  while(grupo.children.length)grupo.remove(grupo.children[0]);PICK=[];const up=new THREE.Vector3(0,1,0);
-  for(const q of P.barras){const a=noId(q.a),b=noId(q.b);if(!a||!b)continue;const A=new THREE.Vector3(mm(a.x),mm(a.y),mm(a.z)),B=new THREE.Vector3(mm(b.x),mm(b.y),mm(b.z)),d=B.clone().sub(A),L=d.length();if(L<1e-6)continue;
-    const pf=q.perfil||P.perfil,w=mm(pf.a),h=mm(pf.tipo==='ret'?pf.b:pf.a),sel=SEL.barras.has(q.id);
-    const m=new THREE.Mesh(UB,sel?matSel:matB);m.scale.set(w,L,h);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,d.normalize());m.userData.barra=q.id;grupo.add(m);PICK.push(m);
-    const e=new THREE.LineSegments(EUB,matLin);e.position.copy(m.position);e.scale.copy(m.scale);e.quaternion.copy(m.quaternion);grupo.add(e)}
+  while(grupo.children.length){const o=grupo.children.pop();if(o.geometry&&o.geometry!==geoNo)o.geometry.dispose()}PICK=[];P.chapas=P.chapas||[];CORT=calcCortes();
+  const lin=[],linSel=[];
+  for(const q of P.barras){const a=noId(q.a),b=noId(q.b);if(!a||!b)continue;const sel=SEL.barras.has(q.id);
+    if(q.perfil&&VERCORPO&&CORT[q.id]){(CORT[q.id].s.redondo?corpoRedondo:corpoBarra)(q,CORT[q.id],sel);continue}
+    (sel?linSel:lin).push(mm(a.x),mm(a.y),mm(a.z),mm(b.x),mm(b.y),mm(b.z))}
+  const seg=(arr,cor,lw)=>{if(!arr.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:cor}));l.renderOrder=2;grupo.add(l)};
+  seg(lin,0x1f2226);seg(linSel,0xF98202);
+  for(const ch of P.chapas)desenhaChapa(ch);
   const r=raioNo();for(const n of P.nos){const s=new THREE.Mesh(geoNo,SEL.nos.has(n.id)?matNoSel:matNo);s.scale.setScalar(r);s.position.set(mm(n.x),mm(n.y),mm(n.z));s.userData.no=n.id;grupo.add(s)}
-  $('pNome').textContent=P.nome+' · '+P.barras.length+' barra(s)';salvaLista()}
+  const semPf=P.barras.filter(q=>!q.perfil).length;$('pNome').textContent=P.nome+' · '+P.barras.length+' barra(s)'+(semPf?' · '+semPf+' só linha':'')+(P.chapas.length?' · '+P.chapas.length+' chapa(s)':'');
+  salvaLista();atualizaPainel()}
+/* chapa por cima dos nós marcados (ou do lado de fora do plano deles), na espessura escolhida */
+function geomChapa(ch){const ps=ch.nos.map(noId).filter(Boolean).map(n=>V(n.x,n.y,n.z));if(ps.length<3)return null;let n=V(0,0,0);
+  for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)}n.normalize();if(n.z<-.1||(Math.abs(n.z)<.1&&n.x+n.y<0))n.negate();
+  let base=0;const ids=new Set(ch.nos);for(const q of P.barras)if(q.perfil&&(ids.has(q.a)||ids.has(q.b))&&CORT[q.id])base=Math.max(base,alcance(q,CORT[q.id].f,n));
+  const cen=ps.reduce((s,p)=>s.add(p),V(0,0,0)).multiplyScalar(1/ps.length),m=ps.length,off=[],nrm=[];
+  for(let i=0;i<m;i++){const a=ps[i],b=ps[(i+1)%m],e=b.clone().sub(a).normalize();let o=n.clone().cross(e).normalize();if(o.dot(a.clone().add(b).multiplyScalar(.5).sub(cen))<0)o.negate();
+    const q=P.barras.find(x=>x.perfil&&CORT[x.id]&&((x.a===ch.nos[i]&&x.b===ch.nos[(i+1)%m])||(x.b===ch.nos[i]&&x.a===ch.nos[(i+1)%m])));nrm.push(o);off.push(q?alcance(q,CORT[q.id].f,o):0)}
+  const fora=ps.map((p,i)=>{const j=(i-1+m)%m;return p.clone().add(nrm[j].clone().multiplyScalar(off[j])).add(nrm[i].clone().multiplyScalar(off[i]))});
+  return{ps:fora,n,base}}
+function desenhaChapa(ch){const g=geomChapa(ch);if(!g)return;const{ps,n,base}=g,e=ch.esp,b0=ps.map(p=>p.clone().add(n.clone().multiplyScalar(base))),b1=b0.map(p=>p.clone().add(n.clone().multiplyScalar(e))),pos=[],ad=p=>pos.push(p.x/1000,p.y/1000,p.z/1000);
+  for(let i=1;i<ps.length-1;i++){ad(b0[0]);ad(b0[i+1]);ad(b0[i]);ad(b1[0]);ad(b1[i]);ad(b1[i+1])}
+  for(let i=0;i<ps.length;i++){const j=(i+1)%ps.length;ad(b0[i]);ad(b0[j]);ad(b1[j]);ad(b0[i]);ad(b1[j]);ad(b1[i])}
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.computeVertexNormals();const m=new THREE.Mesh(gg,SEL.chapas.has(ch.id)?matChapaSel:matChapa);m.userData.chapa=ch.id;grupo.add(m);PICK.push(m);grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}
 const raioNo=()=>Math.max(.004,distCam()*.0022);
 const distCam=()=>cam.position.distanceTo(ctrl.target);
 /* ===== guias do traço ===== */
 const guia=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xe5484d,depthTest:false}));guia.renderOrder=9;scene.add(guia);
 const alinh=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0x555b62,dashSize:.03,gapSize:.02,depthTest:false}));alinh.renderOrder=9;scene.add(alinh);
-const fantasma=new THREE.Mesh(UB,new THREE.MeshStandardMaterial({color:0xF98202,transparent:true,opacity:.55}));scene.add(fantasma);fantasma.visible=false;
+const fantasma=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xF98202,transparent:true,opacity:.55}));scene.add(fantasma);fantasma.visible=false;
 const CORE={x:0xe5484d,y:0x46a758,z:0x3e8ed0,livre:0x2b2e31};
 /* ===== utilidades de tela ===== */
 function tam(){const w=palco.clientWidth||innerWidth,h=palco.clientHeight||innerHeight;renderer.setSize(w,h,false);camP.aspect=w/h;camP.updateProjectionMatrix();ajustaOrto()}
@@ -225,7 +307,6 @@ function moveTraco(sx,sy){
   const L=Math.hypot(fim.x-T.ini.x,fim.y-T.ini.y,fim.z-T.ini.z);
   guia.geometry.setFromPoints([P0,VM(fim)]);guia.material.color.setHex(CORE[eixoT||'livre']);guia.visible=true;
   if(alinhamento){alinh.geometry.setFromPoints([VM(fim),VM(alinhamento)]);alinh.computeLineDistances();alinh.visible=true}else alinh.visible=false;
-  fantasmaBarra(T.ini,fim);
   mostraRot(sx,sy,fmt(L)+' mm'+(eixoT?' · '+eixoT.toUpperCase():' · '+fmt(ang)+'° no '+plano.toUpperCase())+(snapFim?' · nó':alinhamento?' · alinhado':''),eixoT)}
 function fantasmaBarra(a,b){const A=VM(a),B=VM(b),d=B.clone().sub(A),L=d.length();if(L<1e-4){fantasma.visible=false;return}const pf=P.perfil;fantasma.scale.set(mm(pf.a),L,mm(pf.tipo==='ret'?pf.b:pf.a));fantasma.position.copy(A).add(B).multiplyScalar(.5);fantasma.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());fantasma.visible=true}
 function terminaTraco(){guia.visible=false;alinh.visible=false;fantasma.visible=false;$('rot').hidden=true;
@@ -243,7 +324,7 @@ function iniciaMove(sx,sy){const sp=snapPonto(sx,sy);
   if(sp&&sp.no){const n=sp.no;if(!SEL.nos.has(n.id)&&!SEL.nos.size)SEL.barras=new Set();const grupoMv=SEL.nos.has(n.id)?[...SEL.nos].map(noId).filter(Boolean):[n];
     MV={no:n,grupo:grupoMv,orig:grupoMv.map(q=>({q,x:q.x,y:q.y,z:q.z})),o0:{x:n.x,y:n.y,z:n.z},p0:tela(VM(n)),movido:false,tocou:n.id};guarda();desenha();return}
   const r=raio(sx,sy),rc=new THREE.Raycaster();rc.ray.copy(r);const h=rc.intersectObjects(PICK,false)[0];
-  if(h){const id=h.object.userData.barra;if(SEL.barras.has(id))SEL.barras.delete(id);else SEL.barras.add(id)}else SEL={nos:new Set(),barras:new Set()};desenha();MV=null}
+  if(h){const id=h.object.userData.barra;if(SEL.barras.has(id))SEL.barras.delete(id);else SEL.barras.add(id)}else SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha();MV=null}
 function moveNo(sx,sy){if(!MV)return;const P0=VM(MV.o0),p0=MV.p0,dv={x:sx-p0.x,y:sy-p0.y},dl=Math.hypot(dv.x,dv.y);if(dl<6)return;
   let eixoT=TRAV_EIXO,melhor=0;if(!eixoT)for(const k of['x','y','z']){const p1=tela(P0.clone().add(EIXOS[k].clone().multiplyScalar(distCam()*.2))),ax={x:p1.x-p0.x,y:p1.y-p0.y},al=Math.hypot(ax.x,ax.y);if(al<4)continue;const c=Math.abs((ax.x*dv.x+ax.y*dv.y)/(al*dl));if(c>melhor){melhor=c;eixoT=k}}
   const u=EIXOS[eixoT],t=Math.round(emM(paramReta(P0,u,raio(sx,sy)))/GRADE)*GRADE;desloca(u,t);MV.eixo=eixoT;MV.t=t;MV.movido=true;desenha();
@@ -283,13 +364,13 @@ addEventListener('keydown',e=>{if($('palco').hidden||!K)return;const inp=$(KCamp
 function mostraRot(sx,sy,t,eixoT){const el=$('rot');if(!t){el.hidden=true;return}el.hidden=false;el.textContent=t;el.style.left=sx+'px';el.style.top=sy+'px';el.style.borderLeft='4px solid '+(eixoT?'#'+CORE[eixoT].toString(16).padStart(6,'0'):'#999')}
 
 /* ===== Pencil desenha · dedo navega (OrbitControls só recebe o dedo e os botões do meio/direito) ===== */
-let PEN=null;const ehDesenho=e=>e.pointerType==='pen'||(e.pointerType==='mouse'&&e.button===0);
+let PEN=null,MARC=null;const ehDesenho=e=>e.pointerType==='pen'||(e.pointerType==='mouse'&&e.button===0);
 palco.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)return;if(!ehDesenho(e))return;e.stopPropagation();e.preventDefault();
   if(K){if(K.mover)aplicaTeclado();else aplicaTeclado()}
   PEN=e.pointerId;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
-  if(MODO==='des')iniciaTraco(sx,sy);else iniciaMove(sx,sy)},true);
-palco.addEventListener('pointermove',e=>{if(e.pointerId!==PEN)return;e.stopPropagation();const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;if(MODO==='des'){if(T)moveTraco(sx,sy)}else moveNo(sx,sy)},true);
-const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(MODO==='des')terminaTraco();else terminaMove()};
+  if(MODO==='des')iniciaTraco(sx,sy);else if(MODO==='mov')iniciaMove(sx,sy);else MARC={sx,sy}},true);
+palco.addEventListener('pointermove',e=>{if(e.pointerId!==PEN)return;e.stopPropagation();const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;if(MODO==='des'){if(T)moveTraco(sx,sy)}else if(MODO==='mov')moveNo(sx,sy)},true);
+const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(MODO==='des')terminaTraco();else if(MODO==='mov')terminaMove();else if(MARC){const r=renderer.domElement.getBoundingClientRect();marca(e.clientX-r.left,e.clientY-r.top);MARC=null}};
 palco.addEventListener('pointerup',solta,true);palco.addEventListener('pointercancel',solta,true);
 /* a Pencil no Safari também gera eventos de toque: não deixa virar giro da vista */
 const estilo=e=>[...e.changedTouches].some(t=>t.touchType==='stylus');
@@ -297,6 +378,39 @@ for(const ev of['touchstart','touchmove','touchend'])palco.addEventListener(ev,e
 /* toque duplo com 2 dedos enquadra tudo */
 let ult2=0;palco.addEventListener('touchstart',e=>{if(e.touches.length===2&&!estilo(e)){const t=performance.now();if(t-ult2<380){enquadrar();ult2=0}else ult2=t}},{capture:true,passive:true});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ===== marcar (não mexe em nada) ===== */
+function pegaBarra(sx,sy){let best=null;for(const q of P.barras){const a=noId(q.a),b=noId(q.b);if(!a||!b)continue;const A=tela(VM(a)),B=tela(VM(b)),dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy||1;let t=Math.max(0,Math.min(1,((sx-A.x)*dx+(sy-A.y)*dy)/L2));const d=Math.hypot(A.x+dx*t-sx,A.y+dy*t-sy);if(d<TOL&&(!best||d<best.d))best={d,q}}return best&&best.q}
+function marca(sx,sy){const sp=snapPonto(sx,sy);let feito=false;
+  if(sp&&sp.no){const id=sp.no.id;SEL.nos.has(id)?SEL.nos.delete(id):SEL.nos.add(id);feito=true}
+  else{const q=pegaBarra(sx,sy);if(q){SEL.barras.has(q.id)?SEL.barras.delete(q.id):SEL.barras.add(q.id);feito=true}
+    else{const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const h=rc.intersectObjects(PICK.filter(o=>o.userData.chapa),false)[0];if(h){const id=h.object.userData.chapa;SEL.chapas.has(id)?SEL.chapas.delete(id):SEL.chapas.add(id);feito=true}}}
+  if(!feito)SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha()}
+/* ===== painel: aplicar perfil, pontas, chapa ===== */
+const opt=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
+$('pfTipo').innerHTML=opt(TIPOS_PF,'quad');$('pfT').innerHTML=BITOLAS.map(([n,t])=>`<option value="${t}">${n} (${v2(t)} mm)</option>`).join('')+'<option value="outro">outra parede…</option>';$('pfT').value='1.9';
+$('pfMat').innerHTML=Object.entries(MATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('ctA').innerHTML=$('ctB').innerHTML=opt(CORTES,'auto');
+$('chEsp').innerHTML=BITOLAS.map(([n,t])=>`<option value="${t}">${n} (${v2(t)} mm)</option>`).join('')+[8,9.5,12.7].map(t=>`<option value="${t}">${vg(t)} mm</option>`).join('');$('chEsp').value='1.9';
+$('pfA').value=40;$('pfB').value=40;let PFROT=0;
+$('pfTipo').onchange=()=>{const t=$('pfTipo').value;$('pfB').disabled=['quad','red','macico'].includes(t);if(t==='chata'){$('pfA').value=50}};
+$('pfRot').onclick=()=>{PFROT=PFROT?0:1;$('pfRot').classList.toggle('on',!!PFROT)};
+$('pfT').onchange=()=>{if($('pfT').value==='outro'){const v=num(prompt('Parede (mm):','2,00')||'');if(isFinite(v)&&v>0){const o=document.createElement('option');o.value=v;o.textContent='parede '+vg(v)+' mm';$('pfT').insertBefore(o,$('pfT').lastChild);$('pfT').value=v}else $('pfT').value='1.9'}};
+function barrasAlvo(){const ids=new Set(SEL.barras);for(const q of P.barras)if(SEL.nos.has(q.a)&&SEL.nos.has(q.b))ids.add(q.id);return P.barras.filter(q=>ids.has(q.id))}
+$('pfAplica').onclick=()=>{const L=barrasAlvo();if(!L.length){DC.aviso('Marque as linhas (ou toque em Tudo) antes de aplicar o perfil.','err');return}guarda();const t=$('pfTipo').value,a=num($('pfA').value),b=['quad','red','macico'].includes(t)?a:num($('pfB').value),tt=num($('pfT').value);
+  for(const q of L)q.perfil={tipo:t,a,b,t:t==='chata'?tt:tt,mat:$('pfMat').value,rot:PFROT};P.perfil=Object.assign({},L[0].perfil);desenha();DC.aviso(L.length+' barra(s): '+nomePerfil(L[0].perfil))};
+$('pfLinha').onclick=()=>{const L=barrasAlvo();if(!L.length)return;guarda();for(const q of L)q.perfil=null;desenha()};
+$('pTudo').onclick=()=>{SEL.barras=new Set(P.barras.map(q=>q.id));desenha()};
+$('pCon').onclick=()=>{const nos=new Set(SEL.nos);for(const q of P.barras)if(SEL.barras.has(q.id)){nos.add(q.a);nos.add(q.b)}let mud=true;while(mud){mud=false;for(const q of P.barras)if(nos.has(q.a)!==nos.has(q.b)){nos.add(q.a);nos.add(q.b);mud=true}}
+  SEL.barras=new Set(P.barras.filter(q=>nos.has(q.a)).map(q=>q.id));desenha()};
+$('pLimpa').onclick=()=>{SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha()};
+$('pFecha').onclick=()=>{const m=$('painel').classList.toggle('min');$('pFecha').textContent=m?'▴':'▾'};
+for(const k of['A','B'])$('ct'+k).onchange=()=>{const L=[...SEL.barras];if(L.length!==1)return;guarda();const q=P.barras.find(x=>x.id===L[0]);q['corte'+k]=$('ct'+k).value;desenha()};
+$('chCria').onclick=()=>{const ids=[...SEL.nos];if(ids.length<3){DC.aviso('Marque os cantos da chapa (3 ou mais nós, na ordem da volta).','err');return}guarda();P.chapas=P.chapas||[];P.chapas.push({id:'c'+(P.seq++),nos:ids,esp:num($('chEsp').value),mat:$('pfMat').value});SEL.nos=new Set();desenha()};
+function atualizaPainel(){const pn=$('painel');if(!pn||!P)return;pn.hidden=MODO==='des'&&!SEL.barras.size&&!SEL.nos.size&&!SEL.chapas.size;$('dica').hidden=!pn.hidden;
+  const nb=barrasAlvo().length;$('pnSel').textContent=(nb?nb+' barra(s)':'')+(SEL.nos.size?(nb?' · ':'')+SEL.nos.size+' nó(s)':'')+(SEL.chapas.size?' · '+SEL.chapas.size+' chapa(s)':'')||'Nada marcado: toque nas linhas';
+  const um=SEL.barras.size===1?P.barras.find(x=>x.id===[...SEL.barras][0]):null;$('pnPontas').hidden=!um;
+  if(um){$('ctA').value=um.corteA||'auto';$('ctB').value=um.corteB||'auto';const c=CORT[um.id];$('pnInfo').textContent=Math.round(comp(um))+' mm de centro'+(c?' · '+nomePerfil(um.perfil)+' · corte '+c.corte+' mm ('+c.txtA+' / '+c.txtB+')':' · só linha');}
+  const g=SEL.nos.size>=3?geomChapa({nos:[...SEL.nos],esp:1}):null;$('chInfo').textContent=g?'área '+vg(DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])).area/1e6)+' m²':''}
 
 /* ===== vistas, enquadrar, perspectiva/ortográfica ===== */
 function caixa(){if(!P.nos.length)return{c:V(.35,.15,.35),r:1};const b=new THREE.Box3();for(const n of P.nos)b.expandByPoint(VM(n));const c=b.getCenter(V(0,0,0)),r=Math.max(.3,b.getSize(V(0,0,0)).length()/2);return{c,r}}
@@ -321,12 +435,13 @@ cuboS.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1
 $('cubo').addEventListener('pointerup',e=>{const r=e.target.getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(nd,cuboC);const h=rc.intersectObjects(cubo.children,false)[0];if(h)vista(VISTAS[h.object.userData.vista].clone())});
 
 /* ===== ferramentas ===== */
-function modo(m){MODO=m;$('tDes').classList.toggle('on',m==='des');$('tSel').classList.toggle('on',m==='sel');CADEIA=null;fechaTeclado();
-  $('dica').textContent=m==='des'?'Pencil: arraste para desenhar (trava no eixo) · toque num nó para começar dali · Fim encerra a polilinha':'Pencil: toque nos nós para marcar (um lado inteiro) e arraste um deles: move todos e estica as barras · toque numa barra para marcar · ⌫ apaga'}
-$('tDes').onclick=()=>modo('des');$('tSel').onclick=()=>modo('sel');
+function modo(m){MODO=m;$('tDes').classList.toggle('on',m==='des');$('tSel').classList.toggle('on',m==='sel');$('tMov').classList.toggle('on',m==='mov');CADEIA=null;fechaTeclado();atualizaPainel();
+  $('dica').textContent=m==='des'?'Pencil: risque as linhas (trava no eixo) · toque num nó para começar dali · Fim encerra · depois marque e aplique o perfil':m==='sel'?'Pencil: toque nas linhas, nós ou chapas para marcar (nada sai do lugar) · aplique perfil ou crie chapa no painel':'Mover: toque nos nós para marcar e arraste um deles (estica as barras) · digite o deslocamento'}
+$('tDes').onclick=()=>modo('des');$('tSel').onclick=()=>modo('sel');$('tMov').onclick=()=>modo('mov');
+$('bCorpo').onclick=()=>{VERCORPO=!VERCORPO;$('bCorpo').classList.toggle('on',!VERCORPO);$('bCorpo').textContent=VERCORPO?'▣':'╱';desenha()};
 $('bFim').onclick=()=>{CADEIA=null;fechaTeclado();DC.aviso&&DC.aviso('Polilinha encerrada.')};
 $('bFerr').onclick=()=>$('ferr').classList.toggle('fechado');
-$('bApaga').onclick=()=>{if(!SEL.barras.size&&!SEL.nos.size)return;guarda();P.barras=P.barras.filter(q=>!SEL.barras.has(q.id)&&!SEL.nos.has(q.a)&&!SEL.nos.has(q.b));limpaNos();SEL={nos:new Set(),barras:new Set()};CADEIA=null;desenha()};
+$('bApaga').onclick=()=>{if(!SEL.barras.size&&!SEL.nos.size&&!SEL.chapas.size)return;guarda();P.chapas=(P.chapas||[]).filter(c=>!SEL.chapas.has(c.id)&&!c.nos.some(n=>SEL.nos.has(n)));P.barras=P.barras.filter(q=>!SEL.barras.has(q.id)&&!SEL.nos.has(q.a)&&!SEL.nos.has(q.b));limpaNos();SEL={nos:new Set(),barras:new Set(),chapas:new Set()};CADEIA=null;desenha()};
 $('bDesf').onclick=()=>{if(!DESF.length)return;REF.push(JSON.stringify(P));P=JSON.parse(DESF.pop());CADEIA=null;fechaTeclado();desenha()};
 $('bRef').onclick=()=>{if(!REF.length)return;DESF.push(JSON.stringify(P));P=JSON.parse(REF.pop());desenha()};
 const cicl=(v,l)=>l[(l.indexOf(v)+1)%l.length];
@@ -356,13 +471,25 @@ function listaMeus(){let L=[];try{L=JSON.parse(localStorage.getItem('dc-rasc-lis
 function listaImport(){let L=[];try{L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]').filter(x=>/^imp/.test(x.id))}catch(e){}
   $('importados').innerHTML=L.length?L.map(x=>`<div><span data-id="${x.id}">${DC.esc(x.nome)}<br><small class="sub">${x.n} barra(s) · ${DC.esc(x.quando)}</small></span></div>`).join(''):'<div class="sub">Nenhum projeto trazido ainda.</div>';
   $('importados').querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>{if(abre(e.dataset.id)){aba('mod');enquadrar()}})}
-/* material (simples, fase 1): barras por perfil, metros, kg e varas de 6 m */
+/* material: lista de corte (perfil + parede + medida de corte + pontas), varas de 6 m, chapas e peso */
 function material(){if(!P){$('matSub').textContent='Abra ou comece um rascunho.';$('matTab').innerHTML='';return}
-  const g={};for(const q of P.barras){const pf=q.perfil||P.perfil,k=DC.perfNome(pf);(g[k]=g[k]||{pf,l:[]}).l.push(Math.round(comp(q)))}
-  let h='<table><tr><th>Perfil</th><th class="n">Peças</th><th class="n">Metros</th><th class="n">Varas 6 m</th><th class="n">kg</th></tr>',txt='LISTA DE MATERIAL · '+P.nome+'\n',tk=0;
-  for(const k in g){const s=g[k],m=s.l.reduce((a,b)=>a+b,0)/1000,kg=m*DC.kgm(s.pf),v=DC.cortar(s.l,6000,3).bars.length;tk+=kg;h+=`<tr><td>${DC.esc(k)}</td><td class="n">${s.l.length}</td><td class="n">${fmt(m)}</td><td class="n">${v}</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`${k}: ${v} varas de 6 m (${s.l.length} peças, ${fmt(m)} m, ${fmt(kg)} kg)\n`;
-    const c={};s.l.forEach(l=>c[l]=(c[l]||0)+1);Object.keys(c).sort((a,b)=>b-a).forEach(l=>{h+=`<tr><td class="sub" colspan="5">· ${c[l]} pç de ${l} mm</td></tr>`;txt+=`  ${c[l]} pç × ${l} mm\n`})}
-  h+=`</table>`;$('matTab').innerHTML=h;$('matSub').textContent=P.nome+' · '+P.barras.length+' barras · '+fmt(tk)+' kg (cortes de ponta, solda e custo: fase 4)';$('bCopiaMat').onclick=()=>{try{navigator.clipboard.writeText(txt+'Total: '+fmt(tk)+' kg');DC.aviso('Lista copiada.')}catch(e){}}}
+  P.chapas=P.chapas||[];CORT=calcCortes();const grupos={},semPf=P.barras.filter(q=>!q.perfil).length;let txt='LISTA DE MATERIAL · '+P.nome+(P.cliente?' · '+P.cliente:'')+'\n\nLISTA DE CORTE\n',h='',tk=0;
+  for(const q of P.barras){const c=CORT[q.id];if(!c)continue;const nm=nomePerfil(q.perfil),pt=[c.txtA,c.txtB].sort().join(' / '),k=nm+'|'+c.corte+'|'+pt;(grupos[k]=grupos[k]||{nm,L:c.corte,pt,q:0,pf:q.perfil}).q++}
+  const linhas=Object.values(grupos).sort((a,b)=>a.nm.localeCompare(b.nm)||b.L-a.L);
+  h+='<h2 style="margin-top:6px">Lista de corte</h2><table><tr><th class="n">Qtd</th><th>Perfil</th><th class="n">Medida</th><th>Cortes</th></tr>'+linhas.map(g=>`<tr><td class="n"><b>${g.q} pç</b></td><td>${DC.esc(g.nm)}</td><td class="n"><b>${g.L} mm</b></td><td>${g.pt}</td></tr>`).join('')+'</table>';
+  txt+=linhas.map(g=>`${g.q} pç — ${g.nm} — ${g.L} mm — corte ${g.pt}`).join('\n');
+  /* compra: varas de 6 m com plano de corte (disco 3 mm) */
+  const porPf={};for(const g of linhas)(porPf[g.nm]=porPf[g.nm]||{pf:g.pf,l:[]}).l.push(...Array(g.q).fill(g.L));
+  h+='<h2 style="margin-top:16px">Lista de compra</h2><table><tr><th>Perfil</th><th class="n">Varas 6 m</th><th class="n">Metros</th><th class="n">kg</th></tr>';txt+='\n\nCOMPRA\n';
+  for(const nm in porPf){const s=porPf[nm],pl=DC.cortar(s.l,6000,3),m=s.l.reduce((a,b)=>a+b,0)/1000,kg=m*kgmPf(s.pf);tk+=kg;
+    h+=`<tr><td>${DC.esc(nm)}</td><td class="n"><b>${pl.bars.length}</b></td><td class="n">${fmt(m)}</td><td class="n">${fmt(kg)}</td></tr><tr><td colspan="4" class="sub">${pl.bars.map((b,i)=>'vara '+(i+1)+': '+b.pcs.join(' + ')+' (sobra '+Math.round(b.livre)+')').join(' · ')}</td></tr>`;
+    txt+=`${nm}: ${pl.bars.length} varas de 6 m (${fmt(m)} m, ${fmt(kg)} kg)\n`}
+  h+='</table>';
+  if(P.chapas.length){h+='<h2 style="margin-top:16px">Chapas</h2><table><tr><th>Chapa</th><th class="n">Medida</th><th class="n">m²</th><th class="n">kg</th></tr>';txt+='\nCHAPAS\n';
+    for(const ch of P.chapas){const g=geomChapa(ch);if(!g)continue;const pl=DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])),kg=pl.area/1e6*ch.esp*MATS[ch.mat||'aco'][1];tk+=kg;const esp=(BITOLAS.find(b=>Math.abs(b[1]-ch.esp)<.03)||[vg(ch.esp)+' mm'])[0];
+      h+=`<tr><td>${DC.esc(/^chapa/i.test(esp)?esp:'Chapa '+esp)} (${v2(ch.esp)} mm)</td><td class="n">${pl.larg} × ${pl.alt}</td><td class="n">${vg(pl.area/1e6)}</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`${/^chapa/i.test(esp)?esp:'Chapa '+esp} (${v2(ch.esp)} mm) ${pl.larg} × ${pl.alt} mm — ${fmt(kg)} kg\n`}h+='</table>'}
+  $('matTab').innerHTML=h;$('matSub').textContent=P.nome+' · '+P.barras.length+' barras'+(semPf?' ('+semPf+' ainda só linha, sem perfil)':'')+' · total ≈ '+fmt(tk)+' kg (solda, pintura e custo: próxima fase)';
+  $('bCopiaMat').onclick=()=>{try{navigator.clipboard.writeText(txt+'\n\nPeso total ≈ '+fmt(tk)+' kg');DC.aviso('Lista copiada.')}catch(e){}}}
 /* abrir pelo link (?abrir=id) ou voltar ao último */
 const qs=new URLSearchParams(location.search);
 if(qs.get('abrir')&&abre(qs.get('abrir'))){aba('mod');setTimeout(enquadrar,60)}
