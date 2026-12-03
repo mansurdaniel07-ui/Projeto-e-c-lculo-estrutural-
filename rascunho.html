@@ -164,6 +164,14 @@ const comp=q=>{const a=noId(q.a),b=noId(q.b);return Math.hypot(b.x-a.x,b.y-a.y,b
 /* divide uma barra num ponto (para ligar uma barra nova no meio de outra) */
 function dividir(q,pt){const a=noId(q.a),b=noId(q.b),n=no(pt.x,pt.y,pt.z);if(n.id===a.id||n.id===b.id)return n;
   const q2=Object.assign({},q,{id:'b'+(P.seq++),a:n.id,b:q.b});q.b=n.id;P.barras.push(q2);return n}
+/* linhas que se CRUZAM ganham um ponto no cruzamento (as duas se dividem ali), como no SketchUp: riscando um # fecha o quadrado do meio */
+function cruzaNovas(antes){const novas=P.barras.filter(q=>!antes.has(q.id)&&!q.curva);let n=0;
+  const corta=(q,r)=>{const a=noId(q.a),b=noId(q.b),c=noId(r.a),d=noId(r.b);if(!a||!b||!c||!d)return null;const A=v3(a),u=v3(b).sub(A),C=v3(c),w=v3(d).sub(C),r0=A.clone().sub(C);
+    const aa=u.dot(u),bb=u.dot(w),cc=w.dot(w),dd=u.dot(r0),ee=w.dot(r0),den=aa*cc-bb*bb;if(aa<1||cc<1||den<1e-6*aa*cc)return null;
+    const s_=(bb*ee-cc*dd)/den,t=(aa*ee-bb*dd)/den;if(s_<=.001||s_>=.999||t<=.001||t>=.999)return null;const P1=A.clone().add(u.multiplyScalar(s_)),P2=C.clone().add(w.multiplyScalar(t));return P1.distanceTo(P2)<1?P1.add(P2).multiplyScalar(.5):null};
+  for(let i=0;i<novas.length;i++){const q=novas[i];for(const r of P.barras.slice()){if(r===q||r.curva||[r.a,r.b].some(x=>x===q.a||x===q.b))continue;const pt=corta(q,r);if(!pt)continue;
+    const m=dividir(r,pt);const tam=P.barras.length;dividir(q,{x:m.x,y:m.y,z:m.z});if(P.barras.length>tam)novas.push(P.barras[P.barras.length-1]);n++}}
+  return n}
 function limpaNos(){const usados=new Set(P.barras.flatMap(q=>[q.a,q.b]));for(const c of P.chapas||[])for(const x of c.nos||[])usados.add(x);P.nos=P.nos.filter(n=>usados.has(n.id)||n.ref)}
 
 /* ===== 3D ===== */
@@ -505,10 +513,10 @@ function moveTraco(sx,sy){
 function fantasmaBarra(a,b){const A=VM(a),B=VM(b),d=B.clone().sub(A),L=d.length();if(L<1e-4){fantasma.visible=false;return}const pf=P.perfil;fantasma.scale.set(mm(pf.a),L,mm(pf.tipo==='ret'?pf.b:pf.a));fantasma.position.copy(A).add(B).multiplyScalar(.5);fantasma.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());fantasma.visible=true}
 function terminaTraco(){apagaAcende();rotMeio();guia.visible=false;alinh.visible=false;fantasma.visible=false;$('rot').hidden=true;
   if(!T||!T.fim){T=null;return}const L=Math.hypot(T.fim.x-T.ini.x,T.fim.y-T.ini.y,T.fim.z-T.ini.z);if(L<5){T=null;return}
-  guarda();let a=T.noIni||null;if(!a&&T.divIni)a=dividir(T.divIni,T.ini);if(!a)a=no(T.ini.x,T.ini.y,T.ini.z);
+  guarda();const antesB=new Set(P.barras.map(q=>q.id));let a=T.noIni||null;if(!a&&T.divIni)a=dividir(T.divIni,T.ini);if(!a)a=no(T.ini.x,T.ini.y,T.ini.z);
   let b;if(T.snapFim&&T.snapFim.no)b=T.snapFim.no;else{const sp=null;b=no(T.fim.x,T.fim.y,T.fim.z);
     /* terminou em cima de outra barra: divide para ligar */for(const q of P.barras.slice()){const A=noId(q.a),B=noId(q.b);if(q.a===b.id||q.b===b.id)continue;const ab=V(B.x-A.x,B.y-A.y,B.z-A.z),ap=V(b.x-A.x,b.y-A.y,b.z-A.z),Lq=ab.length();const t=ap.dot(ab)/(Lq*Lq);if(t>0.001&&t<0.999&&ap.clone().sub(ab.clone().multiplyScalar(t)).length()<1){dividir(q,b);break}}}
-  const q=barra(a,b);CADEIA=b.id;if(q)ULTL={a:a.id,b:b.id};if(q&&PLANO_CH)fechaNaParede([a,b]);const novoFim=!T.snapFim;const tr=T;T=null;desenha();
+  const q=barra(a,b);CADEIA=b.id;if(q)ULTL={a:a.id,b:b.id};if(q&&PLANO_CH)fechaNaParede([a,b]);if(q)cruzaNovas(antesB);const novoFim=!T.snapFim;const tr=T;T=null;desenha();
   if(q&&TEC_AUTO)abreTeclado({barra:q,a,b,plano:tr.plano,eixo:tr.eixo,ang:tr.ang,len:L,podeMudar:novoFim})}
 
 /* ===== ponto de partida comum (nó, meio, sobre barra ou chão na grade) ===== */
@@ -540,7 +548,7 @@ function planoDoRumo(O,S){const a=S[0],c=S[S.length-1],dx=c[0]-a[0],dy=c[1]-a[1]
 function cantosRet(o,pl,du,dv){const[bu,bv]=BASE[pl],A=V(o.x,o.y,o.z),pt=v=>({x:v.x,y:v.y,z:v.z});return[pt(A),pt(A.clone().add(bu.clone().multiplyScalar(du))),pt(A.clone().add(bu.clone().multiplyScalar(du)).add(bv.clone().multiplyScalar(dv))),pt(A.clone().add(bv.clone().multiplyScalar(dv)))]}
 function moveRet(sx,sy){if(!RT)return;if(RT.auto){RT.scr.push([sx,sy]);const pr=planoDoRumo(RT.ini,RT.scr);if(pr)RT.pl=pr}const[bu,bv,bn]=BASE[RT.pl],P0=VM(RT.ini),p=noPlano(raio(sx,sy),P0,bn);if(!p)return;const d=p.clone().sub(P0);RT.du=Math.round(emM(d.dot(bu))/GRADE)*GRADE;RT.dv=Math.round(emM(d.dot(bv))/GRADE)*GRADE;
   const cs=cantosRet(RT.ini,RT.pl,RT.du,RT.dv),me=(a,b)=>VM({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2});prevLinhas(cs,true);rotMeio([[me(cs[0],cs[1]),fmt(Math.abs(RT.du))],[me(cs[1],cs[2]),fmt(Math.abs(RT.dv))],[me(cs[0],cs[2]),{xy:'Chão',xz:'Frente',yz:'Lado'}[RT.pl]||'']])}
-function terminaRet(){const rt=RT;RT=null;prevLimpa();if(!rt||Math.abs(rt.du)<5||Math.abs(rt.dv)<5)return;guarda();const ns=cantosRet(rt.ini,rt.pl,rt.du,rt.dv).map(c=>no(c.x,c.y,c.z));const fid='f'+(P.seq++);for(let i=0;i<4;i++)barra(ns[i],ns[(i+1)%4],{forma:fid});desenha();
+function terminaRet(){const rt=RT;RT=null;prevLimpa();if(!rt||Math.abs(rt.du)<5||Math.abs(rt.dv)<5)return;guarda();const antesB=new Set(P.barras.map(q=>q.id));const ns=cantosRet(rt.ini,rt.pl,rt.du,rt.dv).map(c=>no(c.x,c.y,c.z));const fid='f'+(P.seq++);for(let i=0;i<4;i++)barra(ns[i],ns[(i+1)%4],{forma:fid});cruzaNovas(antesB);desenha();
   if(TEC_AUTO)abreTeclado({ret:rt,ns,pos:VM(ns[2])})}
 /* círculo: centro e raio no plano → anel calandrado (24 trechos, uma peça só) */
 let CI=null;const NSEG=24;
@@ -954,8 +962,20 @@ function furaReg(tipo){const ch=alvoNoPonto(REG);if(!ch){DC.aviso('Não achei ch
   const pl_=x=>x.pts?solidoPlano(x):chapaPlana(x),a0=areaPolys(pl_(ch).polys);guarda();(ch.cortes=ch.cortes||[]).push(pts);const a1=areaPolys(pl_(ch).polys);if(Math.abs(a1-a0)<1){ch.cortes.pop();DESF.pop();DC.aviso('Não furou: o ponto está fora da chapa.','err');return}
   AR_P='menu';desenha();DC.aviso((tipo==='furo'?'Furo Ø'+fmt(num($('arD').value)):'Rasgo '+fmt(num($('arRC').value))+' × '+fmt(num($('arRW').value)))+' mm feito. Toque de novo para outro.')}
 /* linhas marcadas que fecham uma volta no mesmo plano viram área (chapear tudo aquilo) */
-function lacoMarcado(){const B=P.barras.filter(q=>SEL.barras.has(q.id));if(B.length<3)return null;const adj={};for(const q of B){(adj[q.a]=adj[q.a]||[]).push(q.b);(adj[q.b]=adj[q.b]||[]).push(q.a)}if(Object.values(adj).some(v=>v.length!==2))return null;
-  const ini=B[0].a,o=[ini];let ant=null,at=ini;for(;;){const nx=adj[at].find(x=>x!==ant);if(nx===ini)break;if(o.includes(nx))return null;o.push(nx);ant=at;at=nx}if(o.length!==Object.keys(adj).length)return null;
+/* volta fechada nas linhas marcadas: tira as pontas soltas (linha que passa do canto, ex. riscada de parede a parede em #)
+   e, se sobrar mais de uma volta, fica a menor (menos perímetro) que está num plano só */
+function cicloDe(B){const adj={};for(const q of B){(adj[q.a]=adj[q.a]||new Set()).add(q.b);(adj[q.b]=adj[q.b]||new Set()).add(q.a)}
+  let mud=true;while(mud){mud=false;for(const k in adj)if(adj[k].size<2){for(const x of adj[k])adj[x]&&adj[x].delete(k);delete adj[k];mud=true}}
+  const ks=Object.keys(adj);if(ks.length<3)return null;
+  if(ks.every(k=>adj[k].size===2)){const ini=ks[0],o=[ini];let ant=null,at=ini;for(;;){const nx=[...adj[at]].find(x=>x!==ant);if(nx===ini)break;if(o.includes(nx))break;o.push(nx);ant=at;at=nx}if(o.length===ks.length)return o}
+  const plano=o=>{if(o.length<3)return false;const ps=o.map(noId),a=v3(ps[0]);let n=null;for(let i=1;i<ps.length-1&&!n;i++){const c=v3(ps[i]).sub(a).cross(v3(ps[i+1]).sub(a));if(c.length()>1e-3)n=c.normalize()}return n&&ps.every(p=>Math.abs(v3(p).sub(a).dot(n))<1)};
+  const comp=o=>o.reduce((s_,k,i)=>s_+v3(noId(k)).distanceTo(v3(noId(o[(i+1)%o.length]))),0);
+  let best=null,bl=Infinity;const vis=new Set();
+  for(const u of ks)for(const v of adj[u]){const e=u<v?u+'|'+v:v+'|'+u;if(vis.has(e))continue;vis.add(e);
+    const pr={[u]:null},fila=[u];while(fila.length&&!(v in pr)){const x=fila.shift();for(const y of adj[x]){if(x===u&&y===v)continue;if(!(y in pr)){pr[y]=x;fila.push(y)}}}
+    if(!(v in pr))continue;const o=[];for(let x=v;x!==null;x=pr[x])o.push(x);if(!plano(o))continue;const L=comp(o);if(L<bl){bl=L;best=o}}
+  return best}
+function lacoMarcado(){const B=P.barras.filter(q=>SEL.barras.has(q.id));if(B.length<3)return null;const o=cicloDe(B);if(!o)return null;
   const ps=o.map(noId);let n=V(0,0,0);for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)}if(n.length()<1e-6)return null;n.normalize();if(n.z<-1e-6)n.negate();
   const d=n.x*ps[0].x+n.y*ps[0].y+n.z*ps[0].z;if(ps.some(p=>Math.abs(n.x*p.x+n.y*p.y+n.z*p.z-d)>1))return null;const c=ps.reduce((s,p)=>({x:s.x+p.x/ps.length,y:s.y+p.y/ps.length,z:s.z+p.z/ps.length}),{x:0,y:0,z:0});
   return{vao:o,todo:o,furos:[],n,d,pt:c,porLinhas:true}}
