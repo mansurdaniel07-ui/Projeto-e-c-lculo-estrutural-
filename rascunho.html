@@ -820,8 +820,10 @@ function aperfeicoar(){const L=P.papel||[];if(!L.length)return;guarda();
     if(Math.abs(d[ix])/Lq<Math.cos(8*Math.PI/180))continue;K.forEach((k,j)=>{if(j!==ix){const m=(a[k]+b[k])/2;a[k]=m;b[k]=m}})}
   const g=GRADE;for(const x of nv)K.forEach(k=>x[k]=Math.round(x[k]/g)*g);
   P.papel=[];LV=null;desenha();DC.aviso(n+' traço(s) aperfeiçoado(s). Use ＋/− Ponto e a Trena para ajustar.')}
-/* ===== CURVA AJUSTÁVEL (spline): segue o desenho, só alisa. Pontos de controle laranja arrastáveis + suavidade (boleada ↔ apertada) ===== */
-let SPLD=null;
+/* ===== CURVA AJUSTÁVEL / ARAME: qualquer linha (reta, quadrado, curva) vira um arame com pontos.
+   s = {id, ctrl:[[x,y,z]], k:[1=canto vivo], tg:[[tangente] ou null], fech, tens, tol, a, b, forma, pf}
+   Trecho entre 2 pontos com tangentes na direção da corda sai RETO (1 barra só). ===== */
+let SPLD=null,ARAME_R=(()=>{try{return +localStorage.getItem('dc-arame')||.2}catch(e){return .2}})();
 function rdp(pts,tol){if(pts.length<3)return pts.slice();let im=0,dm=-1;const a=pts[0],b=pts[pts.length-1],ab=b.clone().sub(a),L2=ab.lengthSq();
   for(let i=1;i<pts.length-1;i++){const ap=pts[i].clone().sub(a);const d=L2<1e-9?ap.length():ap.sub(ab.clone().multiplyScalar(Math.max(0,Math.min(1,pts[i].clone().sub(a).dot(ab)/L2)))).length();if(d>dm){dm=d;im=i}}
   if(dm<=tol)return[a,b];const e=rdp(pts.slice(0,im+1),tol),f=rdp(pts.slice(im),tol);return e.slice(0,-1).concat(f)}
@@ -833,44 +835,87 @@ function splAlisa(pts,fech,vezes,w){let a=pts.map(p=>p.clone());const n=a.length
   for(let j=-w;j<=w;j++){let t=i+j;if(fech)t=(t+n)%n;else if(t<0||t>=n)continue;s_.add(a[t]);c++}b[i]=s_.multiplyScalar(1/c)}a=b}return a}
 function ctrlDe(dense,fech,tol){if(!fech)return rdp(dense,tol);let f=0,dm=0;for(let i=1;i<dense.length;i++){const d=dense[i].distanceTo(dense[0]);if(d>dm){dm=d;f=i}}
   const A=rdp(dense.slice(0,f+1),tol),B=rdp(dense.slice(f).concat([dense[0]]),tol);return A.slice(0,-1).concat(B.slice(0,-1))}
-function splPts(s,fino){const c=s.ctrl.map(p=>V(p[0],p[1],p[2])),N=c.length,f=s.fech,tau=s.tens||0,out=[],seg=[];if(N<2)return{pts:c,seg};
-  const pt=i=>f?c[(i%N+N)%N]:c[Math.max(0,Math.min(N-1,i))];const ns_=f?N:N-1;
-  const tg=(a,b,c,d)=>{/* tangente no ponto b, proporcional ao tamanho do trecho (sem laço nos trechos curtos) */const u=b.clone().sub(a),w=c.clone().sub(b),lu=u.length(),lw=w.length();if(lu<1e-6||lw<1e-6)return c.clone().sub(a).normalize().multiplyScalar(d*(1-tau));return c.clone().sub(a).normalize().multiplyScalar(d*(1-tau))};
-  for(let i=0;i<ns_;i++){const p0=pt(i-1),p1=pt(i),p2=pt(i+1),p3=pt(i+2),dd=p1.distanceTo(p2);const m1=tg(p0,p1,p2,dd),m2=tg(p1,p2,p3,dd);
-    if(!f&&i===0)m1.copy(p2.clone().sub(p1).multiplyScalar(1-tau));if(!f&&i===ns_-1)m2.copy(p2.clone().sub(p1).multiplyScalar(1-tau));
-    const n=fino?40:Math.max(4,Math.min(16,Math.ceil(p1.distanceTo(p2)/40)));
-    for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2,h11=t3-t2;out.push(p1.clone().multiplyScalar(h00).add(m1.clone().multiplyScalar(h10)).add(p2.clone().multiplyScalar(h01)).add(m2.clone().multiplyScalar(h11)));seg.push(i)}}
-  if(!f)out.push(c[N-1].clone());return{pts:out,seg}}
+function splPts(s,fino){const c=s.ctrl.map(p=>V(p[0],p[1],p[2])),N=c.length,f=s.fech,tau=s.tens||0,out=[],seg=[],reto=[];if(N<2)return{pts:c,seg,reto};
+  const ix=i=>f?((i%N)+N)%N:Math.max(0,Math.min(N-1,i)),pt=i=>c[ix(i)];const ns_=f?N:N-1;
+  /* tangente (direção) no ponto i: canto = 0; tangente guardada; ponta solta = direção do trecho; senão direção vizinho→vizinho */
+  const dir=i=>{const j=ix(i);if(s.k&&s.k[j])return V(0,0,0);if(s.tg&&s.tg[j])return V(...s.tg[j]).normalize();if(!f&&j===0)return c[1].clone().sub(c[0]).normalize();if(!f&&j===N-1)return c[N-1].clone().sub(c[N-2]).normalize();
+    const v=pt(i+1).clone().sub(pt(i-1));return v.length()<1e-9?V(0,0,0):v.normalize()};
+  for(let i=0;i<ns_;i++){const p1=pt(i),p2=pt(i+1),dd=p1.distanceTo(p2),u=p2.clone().sub(p1).normalize(),t1=dir(i),t2=dir(i+1);
+    const ehReto=(t1.length()<1e-9||t1.dot(u)>.9999)&&(t2.length()<1e-9||t2.dot(u)>.9999);
+    const temTg=j=>s.tg&&s.tg[ix(j)],m1=t1.multiplyScalar(dd*(temTg(i)?1:1-tau)),m2=t2.multiplyScalar(dd*(temTg(i+1)?1:1-tau));
+    const n=ehReto?1:fino?40:Math.max(4,Math.min(16,Math.ceil(dd/40)));
+    for(let k=0;k<n;k++){const t=k/n,t2_=t*t,t3=t2_*t,h00=2*t3-3*t2_+1,h10=t3-2*t2_+t,h01=-2*t3+3*t2_,h11=t3-t2_;out.push(p1.clone().multiplyScalar(h00).add(m1.clone().multiplyScalar(h10)).add(p2.clone().multiplyScalar(h01)).add(m2.clone().multiplyScalar(h11)));seg.push(i);reto.push(ehReto)}}
+  if(!f)out.push(c[N-1].clone());return{pts:out,seg,reto}}
 function splNormal(s){const c=s.ctrl.map(p=>V(p[0],p[1],p[2]));const m=c.reduce((a,p)=>a.add(p),V(0,0,0)).multiplyScalar(1/c.length);const n=V(0,0,0);
   for(let i=0;i<c.length;i++){const a=c[i].clone().sub(m),b=c[(i+1)%c.length].clone().sub(m);n.add(a.cross(b))}return n.length()>1e-6?n.normalize():null}
-function refazSpl(s){P.barras=P.barras.filter(q=>q.spl!==s.id);const{pts,seg}=splPts(s),r=v=>Math.round(v*10)/10;const ns=pts.map((p,i)=>{if(!s.fech&&i===0&&noId(s.a)){const n=noId(s.a);n.x=r(p.x);n.y=r(p.y);n.z=r(p.z);return n}
+function refazSpl(s){P.barras=P.barras.filter(q=>q.spl!==s.id);const{pts,seg,reto}=splPts(s),r=v=>Math.round(v*10)/10;const ns=pts.map((p,i)=>{if(!s.fech&&i===0&&noId(s.a)){const n=noId(s.a);n.x=r(p.x);n.y=r(p.y);n.z=r(p.z);return n}
     if(!s.fech&&i===pts.length-1&&noId(s.b)){const n=noId(s.b);n.x=r(p.x);n.y=r(p.y);n.z=r(p.z);return n}return no(p.x,p.y,p.z)});
-  for(let i=0;i<ns.length-(s.fech?0:1);i++){const q=barra(ns[i],ns[(i+1)%ns.length],{curva:s.id,curvaR:0,spl:s.id,forma:s.forma||s.id});if(q)q.seg=seg[i]}limpaNos()}
+  for(let i=0;i<ns.length-(s.fech?0:1);i++){const ex={spl:s.id,forma:s.forma||s.id,seg:seg[i]};if(!reto[i]){ex.curva=s.id;ex.curvaR=0}if(s.pf)ex.perfil=JSON.parse(JSON.stringify(s.pf));const q=barra(ns[i],ns[(i+1)%ns.length],ex);if(q)q.seg=seg[i]}limpaNos()}
 function novaSpl(dense,fech,tol,extra){const c=ctrlDe(dense,fech,tol);if(c.length<(fech?3:2))return null;const s=Object.assign({id:'s'+(P.seq++),ctrl:c.map(p=>[p.x,p.y,p.z]),fech,tens:0,tol},extra||{});
   if(!fech){const a=acharNo(c[0].x,c[0].y,c[0].z,8)||no(c[0].x,c[0].y,c[0].z),b=acharNo(c[c.length-1].x,c[c.length-1].y,c[c.length-1].z,8)||no(c[c.length-1].x,c[c.length-1].y,c[c.length-1].z);s.a=a.id;s.b=b.id;s.ctrl[0]=[a.x,a.y,a.z];s.ctrl[s.ctrl.length-1]=[b.x,b.y,b.z]}
   (P.splines=P.splines||[]).push(s);refazSpl(s);return s}
 /* Papel → curvas que acompanham o desenho (só tira o tremido da mão) */
-function suavizaPapel(){const L=P.papel||[];if(!L.length)return;guarda();let n=0,ult=null;
+function suavizaPapel(){const L=P.papel||[];if(!L.length)return;guarda();let n=0;
   for(const t of L){LV={o:t.o,pl:t.pl};let pts=t.pts.map(p=>{const w=lv3(p[0],p[1]);return V(w.x,w.y,w.z)});LV=null;if(pts.length<3)continue;
     let tot=compPts(pts,false);if(tot<20)continue;const fech=pts[0].distanceTo(pts[pts.length-1])<Math.max(15,tot*.08)&&tot>80;if(fech)pts.pop();tot=compPts(pts,fech);
     const box=new THREE.Box3().setFromPoints(pts),diag=box.getSize(V(0,0,0)).length();
-    const dense=splAlisa(splReam(pts,fech,Math.max(1.5,tot/220)),fech,3,3);const s=novaSpl(dense,fech,Math.max(2,diag*.008));if(s){n++;ult=s}}
-  P.papel=[];desenha();DC.aviso(n+' traço(s) suavizado(s), seguindo o desenho. Toque na curva (Selecionar) → 〰 Ajustar curva para mexer nos pontos.')}
-/* curva já existente (livre, arco, círculo) → curva ajustável */
-function splDaCurva(cid){const ex=(P.splines||[]).find(x=>x.id===cid&&P.barras.some(q=>q.spl===x.id));if(ex)return ex;const B=P.barras.filter(q=>q.curva===cid);if(B.length<2)return null;
-  const adj={};for(const q of B){(adj[q.a]=adj[q.a]||[]).push(q.b);(adj[q.b]=adj[q.b]||[]).push(q.a)}const pontas=Object.keys(adj).filter(k=>adj[k].length===1);const fech=!pontas.length;
-  const ini=fech?B[0].a:pontas[0],o=[ini];let ant=null,at=ini;for(;;){const nx=adj[at].find(x=>x!==ant);if(!nx||nx===ini||o.includes(nx))break;o.push(nx);ant=at;at=nx}
-  const pts=o.map(k=>v3(noId(k))),box=new THREE.Box3().setFromPoints(pts),diag=box.getSize(V(0,0,0)).length();const forma=B[0].forma;
-  guarda();P.barras=P.barras.filter(q=>q.curva!==cid);const dense=splReam(pts,fech,Math.max(1.5,compPts(pts,fech)/220));return novaSpl(dense,fech,Math.max(2,diag*.012),{forma})}
-function splAjusta(s,f){const d=splPts(s,true).pts;if(s.fech)d.pop();const tol=Math.max(.5,(s.tol||5)*f),c=ctrlDe(d,s.fech,tol);if(c.length<(s.fech?3:2))return DC.aviso('Já está no mínimo de pontos.');
-  if(!s.fech){c[0]=V(...s.ctrl[0]);c[c.length-1]=V(...s.ctrl[s.ctrl.length-1])}guarda();s.tol=tol;s.ctrl=c.map(p=>[Math.round(p.x*10)/10,Math.round(p.y*10)/10,Math.round(p.z*10)/10]);refazSpl(s);desenha()}
+    const dense=splAlisa(splReam(pts,fech,Math.max(1.5,tot/220)),fech,3,3);if(novaSpl(dense,fech,Math.max(2,diag*.008)))n++}
+  P.papel=[];desenha();DC.aviso(n+' traço(s) suavizado(s), seguindo o desenho. Toque na curva (Selecionar) → 〰 Curvar / pontos para mexer.')}
+/* linhas marcadas (retas, quadrado, curvas) → arame. Cantos das retas ficam vivos; curvas viram pontos suaves. */
+function splDeSel(B){const ids=new Set(B.map(q=>q.spl).filter(Boolean));if(ids.size===1){const sid=[...ids][0],ex=(P.splines||[]).find(x=>x.id===sid);if(ex&&B.every(q=>q.spl===sid))return ex}
+  if(!B.length)return null;const adj={};for(const q of B){(adj[q.a]=adj[q.a]||[]).push(q);(adj[q.b]=adj[q.b]||[]).push(q)}if(Object.values(adj).some(v=>v.length>2))return null;
+  const pontas=Object.keys(adj).filter(k=>adj[k].length===1);const fech=!pontas.length;if(!fech&&pontas.length!==2)return null;
+  const ini=fech?B[0].a:pontas[0],o=[ini],ar=[];let at=ini,ant=null;for(;;){const q=adj[at].find(x=>x!==ant);if(!q)break;const nx=q.a===at?q.b:q.a;ar.push(q);if(nx===ini)break;if(o.includes(nx))return null;o.push(nx);ant=q;at=nx}
+  if(o.length!==Object.keys(adj).length)return null;
+  /* ponto suave = meio de uma curva (as 2 barras da mesma curva); canto = o resto */
+  const nO=o.length,suave=o.map((k,i)=>{const q1=fech?ar[(i-1+nO)%nO]:ar[i-1],q2=ar[i];return!!(q1&&q2&&q1.curva&&q1.curva===q2.curva)});
+  const ps=o.map(k=>v3(noId(k))),box=new THREE.Box3().setFromPoints(ps),tol=Math.max(2,box.getSize(V(0,0,0)).length()*.008);
+  /* corridas de pontos suaves: RDP para não ficar com pontos demais */
+  const fica=new Array(nO).fill(true);let i0=0;if(fech){const c0=suave.indexOf(false);i0=c0<0?0:c0}
+  for(let s_=0;s_<nO;){const i=(i0+s_)%nO;if(!suave[i]){s_++;continue}let e=s_;while(e<nO&&suave[(i0+e)%nO])e++;const run=[];for(let t=s_-1;t<=e;t++)run.push((i0+((t%nO)+nO))%nO);
+    const R=rdp(run.map(j=>ps[j]),tol),keep=new Set(R.map(p=>ps.indexOf(p)));for(let t=s_;t<e;t++){const j=(i0+t)%nO;if(!keep.has(j))fica[j]=false}s_=e}
+  const pf=B.find(q=>q.perfil)?JSON.parse(JSON.stringify(B.find(q=>q.perfil).perfil)):null,forma=B[0].forma;
+  guarda();const sel=new Set(B.map(q=>q.id));P.barras=P.barras.filter(q=>!sel.has(q.id));
+  const J=o.map((k,i)=>i).filter(i=>fica[i]);const s={id:'s'+(P.seq++),ctrl:J.map(i=>[ps[i].x,ps[i].y,ps[i].z]),k:J.map(i=>suave[i]?0:1),fech,tens:0,tol,forma,pf};
+  if(!fech){s.a=o[0];s.b=o[nO-1]}(P.splines=P.splines||[]).push(s);refazSpl(s);return s}
+function splDaCurva(cid){return splDeSel(P.barras.filter(q=>q.curva===cid||q.spl===cid))}
+/* posição (comprimento) de cada ponto de controle ao longo da curva */
+function splArcos(s){const{pts,seg}=splPts(s,true),N=s.ctrl.length,pos=new Array(N).fill(0);let L=0,vis=-1;
+  for(let i=0;i<pts.length;i++){if(i)L+=pts[i].distanceTo(pts[i-1]);if(seg[i]!==vis&&seg[i]!==undefined){vis=seg[i];pos[seg[i]]=L}}
+  if(s.fech)L+=pts[pts.length-1].distanceTo(pts[0]);else pos[N-1]=L;return{pos,L,pts,seg}}
+/* quantos pontos: cantos ficam; N pontos suaves espalhados por igual ao longo da linha */
+function splQuantos(s,N){const{L,pts}=splArcos(s);const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));const ate=t=>{let j=cum.findIndex(c=>c>=t);if(j<0)return pts[pts.length-1].clone();if(j===0)return pts[0].clone();const f=(t-cum[j-1])/((cum[j]-cum[j-1])||1);return pts[j-1].clone().lerp(pts[j],f)};
+  const{pos}=splArcos(s),fixos=s.ctrl.map((p,i)=>({t:pos[i],p:V(...p),k:1})).filter((x,i)=>(s.k&&s.k[i])||(!s.fech&&(i===0||i===s.ctrl.length-1)));
+  const novos=[];for(let j=1;j<=N;j++){const t=s.fech?L*(j-.5)/N:L*j/(N+1);if(fixos.some(x=>Math.abs(x.t-t)<L*.02))continue;novos.push({t,p:ate(t),k:0})}
+  const tudo=fixos.concat(novos).sort((a,b)=>a.t-b.t);if(tudo.length<(s.fech?3:2))return DC.aviso('Poucos pontos para esta linha.');
+  guarda();s.ctrl=tudo.map(x=>[x.p.x,x.p.y,x.p.z].map(v=>Math.round(v*10)/10));s.k=tudo.map(x=>x.k);s.tg=null;refazSpl(s);desenha();DC.aviso(N+' ponto(s) para curvar: arraste com a caneta.')}
+/* retângulo → pontas em meia-lua (tipo corrente), do mesmo tamanho por fora */
+function ehRet(s){if(!s.fech||s.ctrl.length!==4||!(s.k||[]).every(Boolean))return false;const c=s.ctrl.map(p=>V(...p));for(let i=0;i<4;i++){const a=c[(i+3)%4].clone().sub(c[i]).normalize(),b=c[(i+1)%4].clone().sub(c[i]).normalize();if(Math.abs(a.dot(b))>.03)return false}return true}
+function splPontasRedondas(s){if(!ehRet(s))return;let c=s.ctrl.map(p=>V(...p));if(c[0].distanceTo(c[1])<c[1].distanceTo(c[2]))c=[c[1],c[2],c[3],c[0]];
+  const A=c[0],u=c[1].clone().sub(A),L=u.length();u.normalize();const v=c[3].clone().sub(A),w=v.length();v.normalize();const r=w/2,Q=(x,y)=>A.clone().add(u.clone().multiplyScalar(x)).add(v.clone().multiplyScalar(y));
+  const ct=[],tg=[],pt=(x,y,t)=>{ct.push(Q(x,y));tg.push(t?[t.x,t.y,t.z]:null)};const du=u,dv=v,neg=x=>x.clone().negate();
+  pt(r,0,du);pt(L-r,0,du);for(const a of[-45,0,45]){const g=a*Math.PI/180;pt(L-r+r*Math.cos(g),r+r*Math.sin(g),dv.clone().multiplyScalar(Math.cos(g)).sub(du.clone().multiplyScalar(Math.sin(g))))}
+  pt(L-r,w,neg(du));pt(r,w,neg(du));for(const a of[135,180,225]){const g=a*Math.PI/180;pt(r+r*Math.cos(g),r+r*Math.sin(g),dv.clone().multiplyScalar(Math.cos(g)).sub(du.clone().multiplyScalar(Math.sin(g))))}
+  guarda();s.ctrl=ct.map(p=>[p.x,p.y,p.z].map(x=>Math.round(x*10)/10));s.k=ct.map(()=>0);s.tg=tg;refazSpl(s);desenha();DC.aviso('Pontas redondas: '+fmt(Math.round(L))+' × '+fmt(Math.round(w))+' mm (meia-lua R'+fmt(Math.round(r))+').')}
 function splAtual(){return AS&&AS.ctx==='spl'?(P.splines||[]).find(x=>x.id===AS.sid):null}
+function splPlano(s){return splNormal(s)||cam.getWorldDirection(V(0,0,0)).negate()}
 function splToque(sx,sy){const s=splAtual();if(!s)return false;let bi=-1,bd=28;s.ctrl.forEach((p,i)=>{const t=tela(VM({x:p[0],y:p[1],z:p[2]})),d=Math.hypot(t.x-sx,t.y-sy);if(d<bd){bd=d;bi=i}});
-  if(bi>=0){guarda();SPLD={s,i:bi,n:splNormal(s)||cam.getWorldDirection(V(0,0,0)).negate()};return true}
-  const q=pegaBarra(sx,sy);if(q&&q.spl===s.id&&q.seg!==undefined){const a=noId(q.a),b=noId(q.b);guarda();s.ctrl.splice(q.seg+1,0,[(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2].map(v=>Math.round(v*10)/10));refazSpl(s);desenha();DC.aviso('Ponto novo na curva: arraste para ajustar.');return true}
+  if(bi>=0){guarda();SPLD={s,i:bi,n:splPlano(s)};return true}
+  const q=pegaBarra(sx,sy);if(q&&q.spl===s.id&&q.seg!==undefined){const a=noId(q.a),b=noId(q.b);SPLD={s,arame:true,q,sx,sy,mid:V((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2),n:splPlano(s)};return true}
   return false}
-function splArrasta(sx,sy){const d=SPLD;if(!d)return;const p=d.s.ctrl[d.i],h=noPlano(raio(sx,sy),VM({x:p[0],y:p[1],z:p[2]}),d.n)||noPlano(raio(sx,sy),VM({x:p[0],y:p[1],z:p[2]}),d.n.clone().negate());if(!h)return;
-  d.s.ctrl[d.i]=[emM(h.x),emM(h.y),emM(h.z)].map(v=>Math.round(v*10)/10);refazSpl(d.s);desenha()}
+function splNoPlano(sx,sy,p,n){return noPlano(raio(sx,sy),VM(p),n)||noPlano(raio(sx,sy),VM(p),n.clone().negate())}
+function splArrasta(sx,sy){const d=SPLD;if(!d)return;const s=d.s;
+  if(d.arame&&!d.ok){if(Math.hypot(sx-d.sx,sy-d.sy)<6)return;/* pegou a linha: põe um ponto ali e puxa como arame (os vizinhos acompanham devagar) */
+    guarda();const{pos,L}=splArcos(s),i=d.q.seg,N=s.ctrl.length,t0=pos[i],t1=i+1<N?pos[i+1]:L,tm=(t0+t1)/2;s.ctrl.splice(i+1,0,[d.mid.x,d.mid.y,d.mid.z]);if(s.k)s.k.splice(i+1,0,0);if(s.tg)s.tg.splice(i+1,0,null);
+    const P0=pos.slice(0,i+1).concat([tm],pos.slice(i+1)),R=Math.max(30,L*ARAME_R);d.base=s.ctrl.map(p=>p.slice());d.i=i+1;
+    d.w=P0.map((t,j)=>{if(j===d.i)return 1;if((s.k&&s.k[j])||(!s.fech&&(j===0||j===s.ctrl.length-1)))return 0;let dt=Math.abs(t-tm);if(s.fech)dt=Math.min(dt,L-dt);return Math.exp(-(dt/R)*(dt/R)*2)});
+    d.h0=splNoPlano(d.sx,d.sy,d.mid,d.n);d.ok=true}
+  if(d.arame){const h=splNoPlano(sx,sy,d.mid,d.n);if(!h||!d.h0)return;const dl=h.clone().sub(d.h0).multiplyScalar(1000);
+    s.ctrl=d.base.map((p,j)=>[p[0]+dl.x*d.w[j],p[1]+dl.y*d.w[j],p[2]+dl.z*d.w[j]].map(v=>Math.round(v*10)/10));if(s.tg)s.tg=s.tg.map((t,j)=>d.w[j]>.05?null:t);refazSpl(s);desenha();return}
+  const p=s.ctrl[d.i],h=splNoPlano(sx,sy,{x:p[0],y:p[1],z:p[2]},d.n);if(!h)return;
+  s.ctrl[d.i]=[emM(h.x),emM(h.y),emM(h.z)].map(v=>Math.round(v*10)/10);if(s.tg)s.tg[d.i]=null;refazSpl(s);desenha()}
+/* soltou: se pegou a linha sem arrastar, só põe um ponto ali */
+function splSolta(){const d=SPLD;SPLD=null;if(d&&d.arame&&!d.ok){const s=d.s,i=d.q.seg;guarda();s.ctrl.splice(i+1,0,[d.mid.x,d.mid.y,d.mid.z].map(v=>Math.round(v*10)/10));if(s.k)s.k.splice(i+1,0,0);if(s.tg)s.tg.splice(i+1,0,null);refazSpl(s);desenha();DC.aviso('Ponto novo na linha: arraste para curvar.')}asMostra()}
 /* nós de uma forma fechada, na ordem da volta */
 function lacoForma(fid){const L=P.barras.filter(q=>q.forma===fid);if(L.length<3)return null;const adj={};for(const q of L){(adj[q.a]=adj[q.a]||[]).push(q.b);(adj[q.b]=adj[q.b]||[]).push(q.a)}
   if(Object.values(adj).some(v=>v.length!==2))return null;const ini=L[0].a,o=[ini];let ant=null,at=ini;for(;;){const nx=adj[at].find(x=>x!==ant);if(nx===ini)break;if(o.includes(nx))return null;o.push(nx);ant=at;at=nx}return o.length>=3?o:null}
@@ -956,7 +1001,7 @@ palco.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)retur
   if(MODO==='lin')iniciaTraco(sx,sy);else if(MODO==='ret')iniciaRet(sx,sy);else if(MODO==='circ')iniciaCirc(sx,sy);else if(MODO==='livre'||MODO==='papel')iniciaLivre(sx,sy);else if(MODO==='trena')iniciaTrena(sx,sy);else if(MODO==='marca')iniciaMarca(sx,sy);else if(MODO==='mov')iniciaMove(sx,sy);else if(MODO==='borr'){BORR=false;borracha(sx,sy)}else MARC={sx,sy}},true);
 palco.addEventListener('pointermove',e=>{if(e.pointerId!==PEN)return;e.stopPropagation();const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;if(SPLD){splArrasta(sx,sy);return}
   if(MARC&&MARC.face&&MODO==='sel'&&REG&&Math.hypot(sx-MARC.sx,sy-MARC.sy)>8){const m=MARC;MARC=null;AS=null;asMostra();esbocaReg({calado:true});DC.aviso('Desenhando em cima da face');iniciaLivre(m.sx,m.sy)}if(MODO==='lin'){if(T)moveTraco(sx,sy)}else if(MODO==='ret')moveRet(sx,sy);else if(MODO==='circ')moveCirc(sx,sy);else if(MODO==='livre'||MODO==='papel')moveLivre(sx,sy);else if(MODO==='trena'||MODO==='marca')moveTrena(sx,sy);else if(MODO==='mov')moveNo(sx,sy);else if(MODO==='borr')borracha(sx,sy)},true);
-const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(SPLD){SPLD=null;asMostra();return}if(MODO==='lin')terminaTraco();else if(MODO==='ret')terminaRet();else if(MODO==='circ')terminaCirc();else if(MODO==='livre')terminaLivre(e);else if(MODO==='papel'){if(PAPEL3D)terminaPapel3D(e);else terminaPapel()}else if(MODO==='trena'||MODO==='marca')terminaTrena();else if(MODO==='mov')terminaMove();else if(MARC){const r=renderer.domElement.getBoundingClientRect();toque(e.clientX-r.left,e.clientY-r.top);MARC=null}
+const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(SPLD){splSolta();return}if(MODO==='lin')terminaTraco();else if(MODO==='ret')terminaRet();else if(MODO==='circ')terminaCirc();else if(MODO==='livre')terminaLivre(e);else if(MODO==='papel'){if(PAPEL3D)terminaPapel3D(e);else terminaPapel()}else if(MODO==='trena'||MODO==='marca')terminaTrena();else if(MODO==='mov')terminaMove();else if(MARC){const r=renderer.domElement.getBoundingClientRect();toque(e.clientX-r.left,e.clientY-r.top);MARC=null}
   if(P&&P.iguais&&['lin','ret','mov','livre','papel','borr','pmais','pmenos'].includes(MODO))autoIguais()};
 /* toque curto do dedo (sem arrastar, um dedo só) também seleciona, aplica perfil e marca cantos; arrastar continua girando a vista */
 const DEDOS=new Map();
@@ -1180,9 +1225,12 @@ function asMostra(){const el=$('assist');if(!el)return;
   if(MODO==='chapa'){if(!AS||AS.ctx!=='pch')AS={ctx:'pch',p:PINCEL?'pchok':'pchm',hist:[]}}else if(AS&&AS.ctx==='pch')AS=null;
   if(AS&&AS.ctx==='spl'&&(MODO!=='sel'||!splAtual()))AS=null;if(!AS||(MODO!=='sel'&&AS.ctx!=='pf'&&AS.ctx!=='pch')||(MODO==='sel'&&!REG&&AS.ctx!=='lin'&&AS.ctx!=='pos'&&AS.ctx!=='nos'&&AS.ctx!=='ch'&&AS.ctx!=='spl')){el.hidden=true;return}el.hidden=false;const pos=VM(REG?REG.pt||{x:0,y:0,z:0}:AS.ctx==='pos'?{x:0,y:0,z:0}:centroSel()),B=(t,f,on)=>({t,f,on});let tit='',bs=[];
   switch(AS.p){
-    case'spl':{const sp=splAtual();const tx=sp.tens||0;tit='〰 Curva · '+sp.ctrl.length+' pontos · '+(tx<-.05?'bem boleada':tx>.45?'apertada':'suave');
-      const tn=d=>()=>{guarda();sp.tens=Math.max(-.6,Math.min(.9,Math.round(((sp.tens||0)+d)*10)/10));refazSpl(sp);desenha()};
-      bs=[B('◠ Mais boleada (mais solta)',tn(-.2),1),B('◣ Mais apertada (mais justa)',tn(.2)),B('＋ Mais pontos (mais detalhe)',()=>splAjusta(sp,.55)),B('− Menos pontos (mais lisa)',()=>splAjusta(sp,1.8)),B('✔ Pronto',()=>{AS=null;desenha()})];break}
+    case'spl':{const sp=splAtual();const tx=sp.tens||0,nk=(sp.k||[]).filter((v,i)=>v&&(sp.fech||(i>0&&i<sp.ctrl.length-1))).length;tit='〰 Arame · '+sp.ctrl.length+' pontos'+(nk?' ('+nk+' canto'+(nk>1?'s':'')+')':'')+' · '+(tx<-.05?'bem boleada':tx>.45?'apertada':'suave');
+      const tn=d=>()=>{guarda();sp.tens=Math.max(-.6,Math.min(.9,Math.round(((sp.tens||0)+d)*10)/10));refazSpl(sp);desenha()};const RN={.1:'curta',.2:'média',.35:'larga'};
+      bs=[B('🔢 Quantos pontos para curvar?',()=>asIr('splN'),1)];if(ehRet(sp))bs.push(B('◖◗ Pontas redondas (tipo corrente)',()=>splPontasRedondas(sp)));
+      if(nk)bs.push(B('◜ Arredondar os cantos',()=>{guarda();sp.k=sp.k.map((v,i)=>!sp.fech&&(i===0||i===sp.ctrl.length-1)?v:0);refazSpl(sp);desenha()}));
+      bs.push(B('◠ Mais boleada (mais solta)',tn(-.2)),B('◣ Mais apertada (mais justa)',tn(.2)),B('↔ Dobra do arame: '+(RN[ARAME_R]||'média')+' · trocar',()=>{ARAME_R=ARAME_R<.15?.2:ARAME_R<.3?.35:.1;try{localStorage.setItem('dc-arame',ARAME_R)}catch(e){}asMostra()}),B('✔ Pronto',()=>{AS=null;desenha()}));break}
+    case'splN':{const sp=splAtual();tit='Quantos pontos para curvar? (os cantos ficam)';bs=[1,2,3,4,5,6,8,10,12,16].map(n=>B(String(n),()=>{AS.p='spl';AS.hist=[];splQuantos(sp,n)},n===3));break}
     case'pto':{const o=AS.pto,np=nomesPontas(noId(o.a),noId(o.b));tit='Marcar um ponto na linha · medir a partir de onde?';const ir=de=>()=>abreTeclado({pto:Object.assign({},o,{de}),L:o.L});bs=[B('Da ponta '+np[0].replace(/^d[aeo] /,''),ir('a'),1),B('Da ponta '+np[1].replace(/^d[aeo] /,''),ir('b'))];break}
     case'ppos':{const L=P.barras.filter(q=>AS.ids.includes(q.id));tit='A linha é a medida…';const pp=v=>()=>{guarda();poeLado(L);for(const q of L)q.pos=v;desenha();asIr('pcant')};
       bs=[B('⬚ Por FORA (perfil fica para dentro)',pp('fora'),1),B('▣ Por DENTRO (perfil fica para fora)',pp('dentro')),B('┼ No MEIO do perfil',pp('meio'))];break}
@@ -1208,7 +1256,7 @@ function asMostra(){const el=$('assist');if(!el)return;
         bs.push(B('↕ Mover esta chapa (medida)',()=>asIr('chmv',{chIds:C.map(x=>x.id)})));
         if(C.some(x=>(x.cortes||[]).length))bs.push(B('✂ Tirar recortes',()=>{guarda();for(const x of C)delete x.cortes;desenha()}));
         bs.push(...pecaBts(B),B('🗑 Apagar chapa',()=>{guarda();P.chapas=P.chapas.filter(x=>!SEL.chapas.has(x.id));SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS=null;desenha()}),B('⋯ Mais',()=>{MAIS=true;AS=null;desenha()}));break}
-      if(AS.ctx==='lin'){const LS=P.barras.filter(q=>SEL.barras.has(q.id)),comPf=LS.length&&LS.every(q=>q.perfil);const cidS=LS.length&&LS[0].curva&&LS.every(q=>q.curva===LS[0].curva)?LS[0].curva:null;AS.cidS=cidS;
+      if(AS.ctx==='lin'){const LS=P.barras.filter(q=>SEL.barras.has(q.id)),comPf=LS.length&&LS.every(q=>q.perfil);AS.cidS=LS.length?LS.map(q=>q.id):null;
       if(comPf){const pf0=LS[0].perfil,iguais=LS.every(q=>mesmoPf(q.perfil,pf0));tit=iguais?nomePerfil(pf0):'Perfis diferentes';
         bs=[B('▦ Perfil — trocar'+(LS.length>1?' ('+LS.length+')':''),()=>asIr('pmat'),1)];if(LS.length>=2)bs.push(B('⫼ Reforços',()=>{MAIS=true;AS=null;desenha()}));
         if(iguais){const n=P.barras.filter(q=>q.perfil&&mesmoPf(q.perfil,pf0)).length;if(n>LS.length)bs.push(B('▦ Trocar em todas iguais ('+n+')',()=>{SEL.barras=new Set(P.barras.filter(q=>q.perfil&&mesmoPf(q.perfil,pf0)).map(q=>q.id));desenha();asIr('pmat')}))}
@@ -1236,7 +1284,7 @@ function asMostra(){const el=$('assist');if(!el)return;
     case'rasgo':tit='Tamanho do rasgo?';bs=[[100,10],[200,20],[300,30],[500,50]].map(([l,w])=>B(l+' × '+w,()=>{$('arRC').value=l;$('arRW').value=w;asIr('rdir')}));bs.push(B('outro…',()=>abreTeclado({as:'rasgo',pos})));break;
     case'rdir':tit='Deitado ou em pé?';bs=[B('━ Deitado',()=>{$('arRDir').value='u';asFim('rasgo')},1),B('┃ Em pé',()=>{$('arRDir').value='v';asFim('rasgo')})];break;
     case'alt':tit='Altura do bloco?';bs=[10,20,50,100,200,500].map(v=>B(v+' mm',()=>{$('arH').value=v;asFim('ext')}));bs.push(B('outra…',()=>abreTeclado({as:'alt',pos})));break}
-  if(AS.p==='menu'&&AS.ctx==='lin'&&AS.cidS)bs.unshift(B('〰 Ajustar curva (pontos, boleado)',()=>{const sp=splDaCurva(AS.cidS);if(!sp)return DC.aviso('Não deu para ajustar esta curva.','err');SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={ctx:'spl',p:'spl',hist:[],sid:sp.id};desenha();DC.aviso('Arraste os pontos laranja com a caneta. Toque na curva para pôr ponto novo.')},1));
+  if(AS.p==='menu'&&AS.ctx==='lin'&&AS.cidS)bs.unshift(B('〰 Curvar / pontos (arame)',()=>{let BB=P.barras.filter(q=>AS.cidS.includes(q.id));const fo=BB[0]&&BB[0].forma;if(fo&&!BB[0].spl&&BB.every(q=>q.forma===fo))BB=P.barras.filter(q=>q.forma===fo);const sp=splDeSel(BB);if(!sp)return DC.aviso('Marque uma linha seguida (sem galhos) para curvar.','err');SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={ctx:'spl',p:'spl',hist:[],sid:sp.id};desenha();DC.aviso('Arraste um ponto laranja, ou pegue a linha em qualquer lugar e puxe: ela dobra como arame.')},1));
   if(AS.p==='menu'&&AS.ctx==='lin'&&!AS.tudo&&!window.__cartaoTodo&&bs.length>6){const PRI=['〰','▰ Tampo','📌','📐','📏','• Marcar','⚌','▦ Perfil','▰ Chapear','✥ Mover'],pri=bs.filter(b=>PRI.some(p=>b.t.startsWith(p))).slice(0,6);
     bs=[...pri,B('⋯ Mais opções',()=>{AS.tudo=true;asMostra()})]}
   $('asTit').textContent=tit;$('asVolta').style.visibility=AS.hist.length||AS.tudo?'visible':'hidden';const box=$('asBts');box.innerHTML='';for(const b of bs){const e=document.createElement('span');e.className='bt'+(b.on?' on':'');e.textContent=b.t;e.onclick=b.f;box.appendChild(e)}}
@@ -1274,7 +1322,7 @@ function curvaLinha(){const L=[...SEL.barras].map(id=>P.barras.find(x=>x.id===id
   SEL={nos:new Set(),barras:new Set(P.barras.filter(x=>x.curva&&cad.some(n=>n.id===x.a)&&cad.some(n=>n.id===x.b)).map(x=>x.id)),chapas:new Set()};desenha();DC.aviso('Linha curvada: '+fmt(gr)+'°, raio '+fmt(R)+' mm, flecha '+fmt(R*(1-Math.cos(th/2)))+' mm.')}
 /* perfil como pincel: cada peça tocada recebe o perfil escolhido */
 function perfilAtual(){const t=$('pfTipo').value,a=num($('pfA').value),b=['quad','red','macico'].includes(t)?a:num($('pfB').value);return{tipo:t,a,b,t:num($('pfT').value),mat:$('pfMat').value,rot:PFROT}}
-function pinta(sx,sy){const q=pegaBarra(sx,sy);if(!q)return;guarda();const R=q.curva?P.barras.filter(x=>x.curva===q.curva):retaDe(q);const od=novaOrd();for(const x of R){if(!x.perfil)x.ord=od;x.perfil=perfilAtual()}P.perfil=Object.assign({},q.perfil);SEL={nos:new Set(),barras:new Set(R.map(x=>x.id)),chapas:new Set()};desenha();setTimeout(()=>{if(MODO==='perf'){SEL.barras=new Set();desenha()}},350)}
+function pinta(sx,sy){const q=pegaBarra(sx,sy);if(!q)return;guarda();const R=q.spl?P.barras.filter(x=>x.spl===q.spl):q.curva?P.barras.filter(x=>x.curva===q.curva):retaDe(q);const od=novaOrd();for(const x of R){if(!x.perfil)x.ord=od;x.perfil=perfilAtual()}P.perfil=Object.assign({},q.perfil);SEL={nos:new Set(),barras:new Set(R.map(x=>x.id)),chapas:new Set()};desenha();setTimeout(()=>{if(MODO==='perf'){SEL.barras=new Set();desenha()}},350)}
 /* chapa: cantos tocados em ordem; tocar o primeiro de novo fecha */
 /* vão (face) que contém o ponto tocado: acha os planos dos quadros, o mais perto da câmera, e anda pela borda virando sempre à esquerda */
 function vaoNoToque(sx,sy,op){if(!(op&&op.naSup)){const hs=supToque(sx,sy);if(hs){const f=vaoNoToque(sx,sy,Object.assign({},op||{},{naSup:hs}));if(f)return f}}const comCh=op&&op.livre?new Set((P.chapas||[]).map(c=>[...c.nos].sort().join())):null;const ray=raio(sx,sy),O=ray.origin.clone().multiplyScalar(1000),D=ray.direction.clone(),planos=[];
@@ -1337,9 +1385,9 @@ function pegaBarra(sx,sy){let best=null;for(const q of P.barras){const a=noId(q.
   /* tocou no corpo do perfil (longe da linha do meio) */const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const h=rc.intersectObjects(PICK.filter(o=>o.userData.barra),false)[0];return h?P.barras.find(q=>q.id===h.object.userData.barra)||null:null}
 function marca(sx,sy){const sp=snapPonto(sx,sy);let feito=false;ULTL=null;if(AS)AS.tudo=false;
   /* ponto escondido no meio de uma curva conta como tocar na curva */
-  let spN=sp&&sp.no;if(spN&&!spN.ref&&!spN.marca){const L=P.barras.filter(q=>q.a===spN.id||q.b===spN.id);if(L.length===2&&L[0].curva&&L[0].curva===L[1].curva)spN=null}
+  let spN=sp&&sp.no;if(spN&&!spN.ref&&!spN.marca){const L=P.barras.filter(q=>q.a===spN.id||q.b===spN.id);if(L.length===2&&((L[0].curva&&L[0].curva===L[1].curva)||(L[0].spl&&L[0].spl===L[1].spl&&(L[0].curva||L[1].curva))))spN=null}
   if(spN){const id=spN.id;SEL.nos.has(id)?SEL.nos.delete(id):SEL.nos.add(id);feito=true}
-  else{const q=pegaBarra(sx,sy);if(q){const R=q.curva?P.barras.filter(x=>x.curva===q.curva):retaDe(q),tem=SEL.barras.has(q.id);for(const x of R)tem?SEL.barras.delete(x.id):SEL.barras.add(x.id);feito=true}
+  else{const q=pegaBarra(sx,sy);if(q){const R=q.spl?P.barras.filter(x=>x.spl===q.spl):q.curva?P.barras.filter(x=>x.curva===q.curva):retaDe(q),tem=SEL.barras.has(q.id);for(const x of R)tem?SEL.barras.delete(x.id):SEL.barras.add(x.id);feito=true}
     else{const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const hs=rc.intersectObjects(PICK.filter(o=>o.userData.chapa||o.userData.forma),false);const h=hs[0];if(h&&h.object.userData.chapa){const id=h.object.userData.chapa;SEL.chapas.has(id)?SEL.chapas.delete(id):SEL.chapas.add(id);feito=true}
       else if(h&&h.object.userData.forma){const f=h.object.userData.forma,B=P.barras.filter(q=>q.forma===f),tem=B.every(q=>SEL.barras.has(q.id));for(const q of B)tem?SEL.barras.delete(q.id):SEL.barras.add(q.id);feito=true}}}
   if(!feito)SEL={nos:new Set(),barras:new Set(),chapas:new Set()};
