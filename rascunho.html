@@ -637,15 +637,26 @@ function terminaPapel(){const lv=LV;LV=null;prevLimpa();if(!lv||lv.pts.length<3)
 let PAPEL3D=(()=>{try{return localStorage.getItem('dc-papel3d')!=='0'}catch(e){return true}})();
 function p3Escala(O){return Math.max(1,emM(cam.position.distanceTo(VM(O)))*.1)}
 function eixoTela(O,ax){const k=p3Escala(O),a=tela(VM(O)),b=tela(VM({x:O.x+ax.x*k,y:O.y+ax.y*k,z:O.z+ax.z*k}));const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);return L<3?null:[dx/L,dy/L]}
-function eixoDe(O,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,d=[dx/L,dy/L];let best=null;
+function eixoDe(O,a,b,tol=15){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,d=[dx/L,dy/L];let best=null;
   for(const k of ['x','y','z']){const e=eixoTela(O,EIXOS[k]);if(!e)continue;const c=d[0]*e[0]+d[1]*e[1];if(!best||Math.abs(c)>Math.abs(best.c))best={k,c}}
-  if(!best||Math.abs(best.c)<Math.cos(15*Math.PI/180))return null;return{k:best.k,s:Math.sign(best.c)}}
+  if(!best||Math.abs(best.c)<Math.cos(tol*Math.PI/180))return null;return{k:best.k,s:Math.sign(best.c)}}
 function p3NoPlano(sx,sy,O,pl){const h=noPlano(raio(sx,sy),VM(O),BASE[pl][2]);if(!h)return null;return{x:emM(h.x),y:emM(h.y),z:emM(h.z)}}
 function p3Facing(pls){const dir=cam.getWorldDirection(V(0,0,0));let b=pls[0];for(const c of pls)if(Math.abs(BASE[c][2].dot(dir))>Math.abs(BASE[b][2].dot(dir)))b=c;return b}
 function p3Plano(O,scr,N){/* plano pela origem O: contém o ponto final N, senão o eixo da corda, senão o mais de frente */
   const all=['xy','xz','yz'];if(N){const dd=all.map(pl=>Math.abs(V(N.x-O.x,N.y-O.y,N.z-O.z).dot(BASE[pl][2])));const m=Math.min(...dd);return p3Facing(all.filter((_,i)=>dd[i]<=m+Math.max(5,m*.1)))}
   const ax=eixoDe(O,scr[0],scr[scr.length-1]);return p3Facing(ax?{x:['xy','xz'],y:['xy','yz'],z:['xz','yz']}[ax.k]:all)}
 function p3Pts(scr,O,pl){LV={o:O,pl};const o=[];for(const s of scr){const p=p3NoPlano(s[0],s[1],O,pl);if(p)o.push(lv2(p))}LV=null;return o}
+const nomePl=ks=>['xy','xz','yz'].find(p=>ks.every(k=>p.includes(k)));
+function planoDaFigura(A,S,T,eix){if(T.length<2||!T.every(t=>t.t==='reta')||!eix.some(a=>!a))return null;
+  /* só conta como eixo o lado BEM alinhado (7°); 2 eixos diferentes assim → plano deles */
+  const fortes=T.map(t=>eixoDe(A,t.pts[0],t.pts[1],7)),ks=[...new Set(fortes.filter(Boolean).map(a=>a.k))],cnt=k=>fortes.filter(a=>a&&a.k===k).length;if(ks.length===2&&ks.every(k=>cnt(k)>=2))return nomePl(ks);
+  ks.sort((a,b)=>cnt(b)-cnt(a));
+  /* base = o lado no eixo mais comprido; o MEIO da figura em relação à base diz se ela vai para trás (chão), para cima (em pé) ou para o lado */
+  let bi=-1,bl=0;T.forEach((t,i)=>{const a=fortes[i]||eix[i];if(a&&(!ks.length||ks.includes(a.k))){const l=d2(t.pts[0],t.pts[t.pts.length-1]);if(l>bl){bl=l;bi=i}}});if(bi<0)return null;const kb=(fortes[bi]||eix[bi]).k;
+  const b0=T[bi].pts[0],b1=T[bi].pts[T[bi].pts.length-1],m=[(b0[0]+b1[0])/2,(b0[1]+b1[1])/2],vs=T.map(t=>t.pts[0]),c=[vs.reduce((s_,p)=>s_+p[0],0)/vs.length,vs.reduce((s_,p)=>s_+p[1],0)/vs.length];
+  const v=[c[0]-m[0],c[1]-m[1]],L=Math.hypot(...v);if(L<bl*.05)return null;v[0]/=L;v[1]/=L;let best=null;
+  for(const k of['x','y','z']){if(k===kb)continue;const e=eixoTela(A,EIXOS[k]);if(!e)continue;const cs=Math.abs(v[0]*e[0]+v[1]*e[1]);if(!best||cs>best.c)best={k,c:cs}}
+  return best?nomePl([kb,best.k]):null}
 function terminaPapel3D(e){const lv=LV;LV=null;prevLimpa();apagaAcende();const S=lv&&lv.scr;if(!S||S.length<4)return;
   let tot=0;for(let i=1;i<S.length;i++)tot+=d2(S[i-1],S[i]);if(tot<14)return;
   /* em cima de uma face: plano travado na área (Desenhar aqui / caneta na face azul) ou traço que começa solto dentro de uma área fechada */
@@ -665,7 +676,10 @@ function terminaPapel3D(e){const lv=LV;LV=null;prevLimpa();apagaAcende();const S
   let A=fech?ptIni(T[0].pts[0][0],T[0].pts[0][1]).pt:ptIni(S[0][0],S[0][1]).pt;const spA=snapPonto(...(fech?T[0].pts[0]:S[0]));A=spA?A:R3(A);if(spA&&!spA.no){const n0=noNoPonto(A);A={x:n0.x,y:n0.y,z:n0.z}}
   const fimBar=!fech&&fimSp&&!fimSp.no&&fimSp.barra?fimSp:null;
   /* eixo de cada reta (pela direção na tela) */
-  const eix=T.map(t=>t.t==='reta'?eixoDe(A,t.pts[0],t.pts[1]):null);let cur=A;
+  let eix=T.map(t=>t.t==='reta'?eixoDe(A,t.pts[0],t.pts[1]):null);let cur=A;
+  /* plano da figura pelo próprio jeito de riscar: 2 eixos diferentes → plano deles; 1 eixo (base do triângulo) → a ponta da figura diz se vai
+     para trás (chão), para cima (em pé) ou para o lado; os lados inclinados ficam nesse plano, não no plano de frente da tela */
+  const plT=planoDaFigura(A,S,T,eix);if(plT)eix=eix.map(a=>a&&plT.includes(a.k)?a:null);
   for(let i=0;i<T.length;i++){const t=T[i],ult=i===T.length-1,pen=i===T.length-2;let N=ult?(fech?A:(fimSp&&fimSp.no?fimSp.no:fimBar?fimBar.pt:null)):null;const fs=t.pts[t.pts.length-1];let fim;
     if(t.t==='reta'){const ax=eix[i];
       const cz=ult&&fimBar&&ax?p3Cruza(cur,EIXOS[ax.k],fimBar.barra):null;
@@ -675,7 +689,7 @@ function terminaPapel3D(e){const lv=LV;LV=null;prevLimpa();apagaAcende();const S
         if(pen&&fech&&eix[i+1]&&eix[i+1].k!==ax.k)fim[ax.k]=A[ax.k];
         const sn=snapPonto(fs[0],fs[1]);if(sn&&sn.no&&K3.filter(k=>Math.abs(sn.no[k]-cur[k])>1).length===1&&Math.abs(sn.no[ax.k]-cur[ax.k])>1)fim={x:sn.no.x,y:sn.no.y,z:sn.no.z};feito.push('reta '+ax.k.toUpperCase()+' '+fmt(Math.abs(fim[ax.k]-cur[ax.k])))}
       else if(N)fim={x:N.x,y:N.y,z:N.z};
-      else{const p=p3NoPlano(fs[0],fs[1],cur,p3Facing(['xy','xz','yz']));if(!p)continue;fim=R3(p);feito.push('reta inclinada')}
+      else{const p=p3NoPlano(fs[0],fs[1],cur,plT||p3Facing(['xy','xz','yz']));if(!p)continue;fim=R3(p);feito.push('reta inclinada'+(plT?' ('+plT.toUpperCase()+')':''))}
       barra(noNoPonto(cur),noNoPonto(fim))}
     else{const pl=p3Plano(cur,t.pts,N),q=p3Pts(t.pts,cur,pl);if(q.length<3)continue;LV={o:cur,pl};
       if(!N){const p=p3NoPlano(fs[0],fs[1],cur,pl);N=p?R3(p):null}if(!N){LV=null;continue}if(ult&&fimBar){const nn=noNoPonto(N);N={x:nn.x,y:nn.y,z:nn.z}}const f2=lv2(N);q[0]=[0,0];q[q.length-1]=f2;LV=null;
@@ -1508,7 +1522,7 @@ async function chAddRefs(fs){DC.aviso('Carregando foto…');for(const f of fs){c
 $('chTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chEnvia()}});
 try{DC.ditado($("chTxt"),{mic:$("chMic"),continuo:true,rotulo:["🎤","■ parar"],antes:()=>DC.aviso("Pode falar. Toque em ■ parar quando terminar."),onFim:()=>{if($("chTxt").value.trim())chEnvia()},aviso:t=>DC.aviso(t)})}catch(e){}
 
-window.RASC={snapPonto:(...a)=>snapPonto(...a),vaoNoToque:(...a)=>vaoNoToque(...a),get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v},chAplica,chFoto,get CHAT(){return CHAT},set tecAuto(v){TEC_AUTO=v}};
+window.RASC={snapPonto:(...a)=>snapPonto(...a),eixoTela:(...a)=>eixoTela(...a),EIXOS,vaoNoToque:(...a)=>vaoNoToque(...a),get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v},chAplica,chFoto,get CHAT(){return CHAT},set tecAuto(v){TEC_AUTO=v}};
 })();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
