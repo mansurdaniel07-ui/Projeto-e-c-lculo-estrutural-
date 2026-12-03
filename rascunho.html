@@ -956,7 +956,16 @@ function pecaBts(B){return[B('✥ Mover esta peça',()=>{const pc=pecaSel();marc
 /* 📐 padroniza: linhas paralelas do mesmo plano ficam com espaços IGUAIS entre as duas de fora (e retas, esquadrejadas) */
 function fixoBt(LS,B){if(!P.iguais||!LS.length)return[];const R=[...new Set(LS.flatMap(q=>q.curva?[q]:retaDe(q)))],fx=R.every(q=>q.fixo);
   return[B(fx?'📌 Fixa · soltar (volta a igualar)':'📌 Fixar no lugar (não igualar)',()=>{guarda();for(const q of R)q.fixo=!fx;if(fx)autoIguais();desenha();asMostra();DC.aviso(fx?'Solta: entra na divisão igual.':'Fixada: essa fica no lugar; as outras dividem igual em volta dela.')})]}
+/* esquadro: linha quase no eixo (até 12°) fica no eixo — os pontos ligados por linhas em X têm o mesmo Y e Z, em Y o mesmo X e Z, em Z o mesmo X e Y (média) */
+function esquadro(ids){const AX=['x','y','z'],c12=Math.cos(12*Math.PI/180),uf={x:{},y:{},z:{}},acha=(m,a)=>{while(m[a]!==undefined&&m[a]!==a)a=m[a];return a},une=(m,a,b)=>{a=acha(m,a);b=acha(m,b);if(a!==b)m[a]=b};
+  for(const q of P.barras){if(q.curva||!ids.has(q.a)||!ids.has(q.b))continue;const A=noId(q.a),B=noId(q.b);if(!A||!B)continue;const d=v3(B).sub(v3(A)),L=d.length();if(L<1)continue;d.multiplyScalar(1/L);
+    const i=[Math.abs(d.x),Math.abs(d.y),Math.abs(d.z)].findIndex(v=>v>c12);if(i<0)continue;for(const k of AX)if(k!==AX[i]){uf[k][q.a]=uf[k][q.a]??q.a;uf[k][q.b]=uf[k][q.b]??q.b;une(uf[k],q.a,q.b)}}
+  let n=0;for(const k of AX){const G={};for(const id of Object.keys(uf[k])){const r=acha(uf[k],id);(G[r]=G[r]||[]).push(noId(id))}
+    for(const g of Object.values(G)){if(g.length<2)continue;const m=r1(g.reduce((t,p)=>t+p[k],0)/g.length);for(const p of g)if(Math.abs(p[k]-m)>.05){p[k]=m;n++}}}
+  return n}
 function padroniza(op){op=op||{};const pc=op.ids?{ids:op.ids}:pecaSel(),vis=new Set(),L=[];
+  /* 1º põe tudo no esquadro (pernas em pé, quadro reto), depois divide igual */
+  let guardou=false;{const bk=JSON.stringify(P.nos);const nq=esquadro(pc.ids);if(nq&&!op.quieto){const ag=JSON.stringify(P.nos);P.nos=JSON.parse(bk);guarda();P.nos=JSON.parse(ag);guardou=true}if(nq)op._esq=nq}
   for(const q of P.barras){if(vis.has(q.id)||q.curva||!pc.ids.has(q.a))continue;const R=retaDe(q);R.forEach(x=>vis.add(x.id));const[A,B]=pontasReta(q);if(!A||!B)continue;const a=v3(A),b=v3(B),len=a.distanceTo(b);if(len<5)continue;
     L.push({R,A,B,d:b.clone().sub(a).normalize(),M:a.clone().add(b).multiplyScalar(.5),len,nos:new Set(R.flatMap(x=>[x.a,x.b]))})}
   const grau={};for(const q of P.barras){grau[q.a]=(grau[q.a]||0)+1;grau[q.b]=(grau[q.b]||0)+1}
@@ -980,10 +989,10 @@ function padroniza(op){op=op||{};const pc=op.ids?{ids:op.ids}:pecaSel(),vis=new 
       for(const id of it.l.nos){const nd=noId(id);if(!nd)continue;const dl=alvo-off(v3(nd));
         /* a ponta escorrega em cima da linha onde está presa (lateral do quadro ou reforço cruzado) */
         let h=null,hb=.5;for(const q of P.barras){if(naReta.has(q.id)||(q.a!==id&&q.b!==id))continue;const o=noId(q.a===id?q.b:q.a);if(!o)continue;const u=v3(o).sub(v3(nd)).normalize(),c=Math.abs(u.dot(w));if(c>hb){hb=c;h=u}}
-        const dv=h?h.clone().multiplyScalar(dl/h.dot(w)):w.clone().multiplyScalar(dl);const old=mexe.get(id)||V(0,0,0);mexe.set(id,old.add(dv));mov++}}
+        const dv=h?h.clone().multiplyScalar(dl/h.dot(w)):w.clone().multiplyScalar(dl);const old=mexe.get(id)||V(0,0,0);if(mexe.has(id)&&mexe.get(id).feito&&mexe.get(id).feito.some(x=>Math.abs(x.dot(w))>.9))continue;const nv=old.add(dv);nv.feito=(old.feito||[]).concat([w]);mexe.set(id,nv);mov++}}
     if(mov)nGr++}
-  if(!mexe.size){if(op.quieto)return;return DC.aviso('Não achei reforços para dividir: precisa de pelo menos 3 linhas paralelas no mesmo quadro (as 2 de fora + os reforços).','err')}
-  if(!op.quieto)guarda();for(const[id,dv]of mexe){const n=noId(id);n.x=r1(n.x+dv.x);n.y=r1(n.y+dv.y);n.z=r1(n.z+dv.z)}
+  if(!mexe.size){if(op._esq){desenha();if(!op.quieto)DC.aviso('📐 Tudo no esquadro (linhas quase em pé ficaram em pé, quase deitadas ficaram retas).');return}if(op.quieto)return;return DC.aviso('Não achei reforços para dividir: precisa de pelo menos 3 linhas paralelas no mesmo quadro (as 2 de fora + os reforços).','err')}
+  if(!op.quieto&&!guardou)guarda();for(const[id,dv]of mexe){const n=noId(id);n.x=r1(n.x+dv.x);n.y=r1(n.y+dv.y);n.z=r1(n.z+dv.z)}
   desenha();if(!op.quieto)DC.aviso('📐 Padronizado: '+info.join(' · ')+' (entre eixos, divididos iguais e no esquadro).')}
 /* 📐 Iguais LIGADO: depois de cada mudança os reforços voltam a ficar divididos iguais (📌 fixas ficam no lugar) */
 const todosNos=()=>new Set(P.nos.map(n=>n.id));
