@@ -320,7 +320,7 @@ function desenha(){iguaisSinc();
   desenhaFormas();desenhaPapel();desenhaReg();
   P.cotas=(P.cotas||[]).filter(c=>noId(c.a)&&noId(c.b));COTAS_TELA=[];if(MODO==='trena')for(const c of P.cotas){const g=cotaGeo(v3(noId(c.a)),v3(noId(c.b)),V(...c.off)),l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(g.pos),matCota);l.renderOrder=8;grupo.add(l);COTAS_TELA.push({id:c.id,meio:g.meio,txt:fmt(Math.round(g.L*10)/10)})}montaRotCotas();
   const r=raioNo(),grau={},soCurva={};for(const q of P.barras)for(const k of[q.a,q.b]){grau[k]=(grau[k]||0)+1;if(!q.curva)soCurva[k]=false;else if(soCurva[k]===undefined)soCurva[k]=true}
-  const todos=MODO==='pmenos'||MODO==='pmais';for(const n of P.nos){if(!SEL.nos.has(n.id)&&!todos&&(!PONTOS||(grau[n.id]===2&&soCurva[n.id])||P.esbocoFechado||EXPL>0))continue;const sl=SEL.nos.has(n.id),s=new THREE.Mesh(geoNo,sl?matNoSel:matNo);s.scale.setScalar(sl?r*1.6:r);s.renderOrder=12;s.position.set(mm(n.x),mm(n.y),mm(n.z));s.userData.no=n.id;grupo.add(s)}
+  const todos=MODO==='pmenos'||MODO==='pmais';for(const n of P.nos){if(!SEL.nos.has(n.id)&&!todos&&!((n.ref||n.marca)&&!EXPL)&&(!PONTOS||(grau[n.id]===2&&soCurva[n.id])||P.esbocoFechado||EXPL>0))continue;const sl=SEL.nos.has(n.id),s=new THREE.Mesh(geoNo,sl?matNoSel:matNo);s.scale.setScalar(sl?r*1.6:r);s.renderOrder=12;s.position.set(mm(n.x),mm(n.y),mm(n.z));s.userData.no=n.id;grupo.add(s)}
   const semPf=P.barras.filter(q=>!q.perfil).length;$('pNome').textContent=P.nome+' · '+P.barras.length+' barra(s)'+(semPf?' · '+semPf+' só linha':'')+(P.chapas.length?' · '+P.chapas.length+' chapa(s)':'');
   salvaLista();atualizaPainel();marcaEsboco()}
 /* chapa por cima dos nós marcados (ou do lado de fora do plano deles), na espessura escolhida */
@@ -419,12 +419,17 @@ const TOL=18;
 /* ponto mais perto (em mm) por snap: nó > meio de barra > sobre a barra */
 function snapPonto(sx,sy,excluiNo){const s={x:sx,y:sy};let best=null;
   for(const n of P.nos){if(n.id===excluiNo||!noPlanoCh(n))continue;const p=tela(VM(n));if(p.z>1)continue;const d=dist2(p,s);if(d<TOL&&(!best||d<best.d))best={d,tipo:'nó',pt:{x:n.x,y:n.y,z:n.z},no:n}}
+  const FC=snapChapa()?facesChapa():[];for(const f of FC)for(const p of f){const t=tela(VM(p));if(t.z>1)continue;const d=dist2(t,s);if(d<TOL&&(!best||d<best.d-.5))best={d,tipo:'canto',pt:{x:r1(p.x),y:r1(p.y),z:r1(p.z)}}}/* canto da madeira mais perto ganha do ponto escondido */
   if(best)return best;
   for(const q of P.barras){const a=noId(q.a),b=noId(q.b);if(!noPlanoCh(a)||!noPlanoCh(b))continue;const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2},p=tela(VM(m));const d=dist2(p,s);if(d<TOL*.8&&(!best||d<best.d))best={d,tipo:'meio',pt:m,barra:q}}
   if(best)return best;
   for(const q of P.barras){const a=noId(q.a),b=noId(q.b);if(!noPlanoCh(a)||!noPlanoCh(b))continue;const A=tela(VM(a)),B=tela(VM(b)),dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy;if(L2<4)continue;let t=((s.x-A.x)*dx+(s.y-A.y)*dy)/L2;if(t<=0.02||t>=0.98)continue;
     const d=Math.hypot(A.x+dx*t-s.x,A.y+dy*t-s.y);if(d<TOL*.7&&(!best||d<best.d)){/* t em tela ≈ t no 3D para barra curta; corrige pela reta */const pt=pertoNaBarra(a,b,sx,sy);best={d,tipo:'barra',pt,barra:q}}}
+  if(!best)for(const f of FC)for(let i=0;i<f.length;i++){const a=f[i],b=f[(i+1)%f.length],A=tela(VM(a)),B=tela(VM(b)),dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy;if(L2<4)continue;const t=((s.x-A.x)*dx+(s.y-A.y)*dy)/L2;if(t<=0||t>=1)continue;const d=Math.hypot(A.x+dx*t-s.x,A.y+dy*t-s.y);if(d<TOL*.7&&(!best||d<best.d)){const q=pertoNaBarra(a,b,sx,sy);best={d,tipo:'borda',pt:{x:r1(q.x),y:r1(q.y),z:r1(q.z)}}}}
   return best}
+/* cantos e bordas da madeira: valem quando risca em cima de uma chapa ou com a trena */
+const snapChapa=()=>(PLANO_CH||MODO==='trena')&&(P.chapas||[]).length>0;
+function facesChapa(){const F=[];for(const c of P.chapas||[]){const g=geomChapa(c);if(!g)continue;for(const t of[g.base,g.base+(c.esp||0)]){const f=g.ps.map(p=>p.clone().add(g.n.clone().multiplyScalar(t)));if(f.every(noPlanoCh))F.push(f)}}return F}
 function pertoNaBarra(a,b,sx,sy){const r=raio(sx,sy),A=VM(a),u=VM(b).sub(A);const L=u.length();u.normalize();const t=Math.max(0,Math.min(L,paramReta(A,u,r)));const p=A.clone().add(u.multiplyScalar(t));return{x:emM(p.x),y:emM(p.y),z:emM(p.z)}}
 /* parâmetro t (m) do ponto da reta P0+u·t mais perto do raio da câmera */
 function paramReta(P0,u,r){const w0=P0.clone().sub(r.origin),b=u.dot(r.direction),d=u.dot(w0),e=r.direction.dot(w0),den=1-b*b;if(Math.abs(den)<1e-6)return 0;return(b*e-d)/den}
@@ -493,6 +498,7 @@ let PLANO_CH=false;
 function soltaChapa(){if(PLANO_CH){if(TRAV_PLANO==='reg')TRAV_PLANO=null;PLANO_O=null;PLANO_CH=false}}
 function naChapa(sx,sy){soltaChapa();if(TRAV_PLANO)return;const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const h=rc.intersectObjects(PICK.filter(o=>o.userData.chapa),false)[0];if(!h||!h.face)return;
   h.object.updateMatrixWorld();const N=h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize();if(N.dot(rc.ray.direction)>0)N.negate();
+  {const c=(P.chapas||[]).find(x=>x.id===h.object.userData.chapa),g=c&&geomChapa(c);if(g&&Math.abs(g.n.dot(N))<.9)return}/* tocou na borda (espessura) da chapa: não trava */
   const u=Math.abs(N.z)<.9?V(0,0,1).cross(N).normalize():V(1,0,0).cross(N).normalize(),v=N.clone().cross(u);BASE.reg=[u,v,N];
   PLANO_O={x:r1(emM(h.point.x)),y:r1(emM(h.point.y)),z:r1(emM(h.point.z))};TRAV_PLANO='reg';PLANO_CH=true}
 const noPlanoCh=p=>!PLANO_CH||!PLANO_O||Math.abs((p.x-PLANO_O.x)*BASE.reg[2].x+(p.y-PLANO_O.y)*BASE.reg[2].y+(p.z-PLANO_O.z)*BASE.reg[2].z)<1;
@@ -546,6 +552,7 @@ function pontasReta(q){const R=retaDe(q),ids=[...new Set(R.flatMap(x=>[x.a,x.b])
   for(const n of ids){const t=v3(n).sub(v3(a)).dot(d);if(!mn||t<mn[0])mn=[t,n];if(!mx||t>mx[0])mx=[t,n]}let[A,B]=[mn[1],mx[1]];const k=v=>Math.abs(v)<.5?0:v;if((k(B.x-A.x)||k(B.y-A.y)||k(B.z-A.z))<0)[A,B]=[B,A];return[A,B]}
 function iniciaTrena(sx,sy){const sp=snapPonto(sx,sy);
   if(sp&&sp.no&&sp.d<TOL*.8){TR={tipo:'pts',a:sp.no};acende(sp.no);return}
+  if(sp&&(sp.tipo==='canto'||sp.tipo==='borda')){const n={id:'n'+(P.seq++),...sp.pt,ref:true};P.nos.push(n);TR={tipo:'pts',a:n,novo:n.id};acende(n);return}
   const q=pegaBarra(sx,sy);if(q&&q.curva&&lacoForma(q.curva)){TR={tipo:'circ',id:q.curva};return}
   if(q&&!q.curva){const[a,b]=pontasReta(q);TR={tipo:'lin',a,b,off:V(0,0,0)};return}
   const i=ptIni(sx,sy);TR={tipo:'livre',a:i.pt,pl:TRAV_PLANO||planoDe(null)}}
@@ -560,7 +567,7 @@ function moveTrena(sx,sy){if(!TR)return;
   if(TR.tipo==='circ'){const L=P.barras.filter(x=>x.curva===TR.id),ns=lacoForma(TR.id).map(noId),c=ns.reduce((s_,n)=>s_.add(v3(n)),V(0,0,0)).multiplyScalar(1/ns.length),R=ns.reduce((t,n)=>t+v3(n).distanceTo(c),0)/ns.length;rotTmp(VM(c),'Ø '+fmt(Math.round(2*R)));TR.R=R;return}
   const sp=snapPonto(sx,sy);let b;if(sp&&sp.no){b=sp.pt;acende(sp.no)}else{apagaAcende();const h=noPlano(raio(sx,sy),VM(TR.a),BASE[TR.pl][2]);if(!h)return;b={x:emM(h.x),y:emM(h.y),z:emM(h.z)}}
   TR.b=b;trenaLin.geometry.setFromPoints([VM(TR.a),VM(b)]);trenaLin.visible=true;const dx=b.x-TR.a.x,dy=b.y-TR.a.y,dz=b.z-TR.a.z;mostraRot(sx,sy,'📏 '+fmt(Math.round(Math.hypot(dx,dy,dz)))+' mm · ΔX '+fmt(Math.round(dx))+' · ΔY '+fmt(Math.round(dy))+' · ΔZ '+fmt(Math.round(dz)))}
-function terminaTrena(){apagaAcende();const tr=TR;TR=null;cotaPrev.visible=false;rotTmp(null,'');if(!tr)return;
+function terminaTrena(){apagaAcende();const tr=TR;TR=null;cotaPrev.visible=false;rotTmp(null,'');if(!tr)return;if(tr.novo&&!tr.b&&!tr.lin&&!tr.livre)P.nos=P.nos.filter(n=>n.id!==tr.novo);
   if((tr.tipo==='lin'||tr.tipo==='pts')&&tr.b&&tr.b.id&&tr.b.id!==tr.a.id){P.cotas=P.cotas||[];let[a,b]=[tr.a,tr.b];if(tr.tipo==='pts'){const k=v=>Math.abs(v)<.5?0:v;if((k(b.x-a.x)||k(b.y-a.y)||k(b.z-a.z))<0)[a,b]=[b,a]}
     let c=P.cotas.find(x=>(x.a===a.id&&x.b===b.id)||(x.a===b.id&&x.b===a.id));guarda();if(!c){c={id:'d'+(P.seq++),a:a.id,b:b.id,off:[0,0,0]};P.cotas.push(c)}c.off=[tr.off?tr.off.x:0,tr.off?tr.off.y:0,tr.off?tr.off.z:0];desenha();editaCota(c.id);return}
   if(tr.tipo==='pts'&&tr.lin){abreTeclado({pto:tr.lin,L:tr.lin.L,pre:tr.lin.v});return}
@@ -854,7 +861,7 @@ palco.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)retur
   if(K){if(K.mover)aplicaTeclado();else aplicaTeclado()}
   PEN=e.pointerId;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
   if(MODO==='sel'&&REG&&e.pointerType==='pen'&&!ENC){MARC={sx,sy,face:true};return}
-  if(['lin','ret','circ','livre','papel'].includes(MODO))naChapa(sx,sy);
+  if(['lin','ret','circ','livre','papel','trena'].includes(MODO))naChapa(sx,sy);
   if(MODO==='lin')iniciaTraco(sx,sy);else if(MODO==='ret')iniciaRet(sx,sy);else if(MODO==='circ')iniciaCirc(sx,sy);else if(MODO==='livre'||MODO==='papel')iniciaLivre(sx,sy);else if(MODO==='trena')iniciaTrena(sx,sy);else if(MODO==='mov')iniciaMove(sx,sy);else if(MODO==='borr'){BORR=false;borracha(sx,sy)}else MARC={sx,sy}},true);
 palco.addEventListener('pointermove',e=>{if(e.pointerId!==PEN)return;e.stopPropagation();const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
   if(MARC&&MARC.face&&MODO==='sel'&&REG&&Math.hypot(sx-MARC.sx,sy-MARC.sy)>8){const m=MARC;MARC=null;AS=null;asMostra();esbocaReg({calado:true});DC.aviso('Desenhando em cima da face');iniciaLivre(m.sx,m.sy)}if(MODO==='lin'){if(T)moveTraco(sx,sy)}else if(MODO==='ret')moveRet(sx,sy);else if(MODO==='circ')moveCirc(sx,sy);else if(MODO==='livre'||MODO==='papel')moveLivre(sx,sy);else if(MODO==='trena')moveTrena(sx,sy);else if(MODO==='mov')moveNo(sx,sy);else if(MODO==='borr')borracha(sx,sy)},true);
@@ -1026,7 +1033,7 @@ function pontoLivre(o,v){const A=noId(o.a);if(!A)return;const d=V(...o.dir).norm
   const ax=[['x','para a direita','para a esquerda'],['y','para o fundo','para a frente'],['z','para cima','para baixo']].find(([k])=>Math.abs(d[k])>.999),txt=ax?(d[ax[0]]>0?ax[1]:ax[2]):'na direção puxada';
   SEL={nos:new Set([n.id]),barras:new Set(),chapas:new Set()};AS=null;desenha();DC.aviso('Ponto marcado a '+fmt(v)+' mm '+txt+'. Puxe a linha a partir dele.')}
 function pontoNaMedida(o,v){const A=noId(o.a),Bn=noId(o.b);if(!A||!Bn)return;const L=v3(A).distanceTo(v3(Bn));if(!(v>0&&v<L-.5))return DC.aviso('A medida tem que ser entre 0 e '+fmt(Math.round(L))+' mm.','err');
-  const d=v3(Bn).sub(v3(A)).normalize(),p=o.de==='b'?v3(Bn).sub(d.multiplyScalar(v)):v3(A).add(d.multiplyScalar(v));guarda();const n=noNoPonto({x:r1(p.x),y:r1(p.y),z:r1(p.z)});
+  const d=v3(Bn).sub(v3(A)).normalize(),p=o.de==='b'?v3(Bn).sub(d.multiplyScalar(v)):v3(A).add(d.multiplyScalar(v));guarda();const n=noNoPonto({x:r1(p.x),y:r1(p.y),z:r1(p.z)});if(n)n.marca=true;
   SEL={nos:new Set(n?[n.id]:[]),barras:new Set(),chapas:new Set()};AS=null;desenha();DC.aviso('Ponto marcado a '+fmt(v)+' mm '+nomesPontas(A,Bn)[o.de==='b'?1:0]+'. Puxe a linha a partir dele.')}
 /* pontos marcados (3 ou mais no mesmo plano) → área para tampo/chapa */
 function regDeNos(tampo){const ids=[...SEL.nos],ps=ids.map(noId).filter(Boolean);if(ps.length<3)return;const c=ps.reduce((t,p)=>t.add(v3(p)),V(0,0,0)).multiplyScalar(1/ps.length);
