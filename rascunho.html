@@ -213,8 +213,12 @@ function poeCantos(L,tipo){const ids=new Set(L.map(q=>q.id)),por={};for(const q 
     const comp=q=>{const a=noId(q.a),b=noId(q.b);return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)};const pas=E.slice().sort((x,y)=>comp(y[0])-comp(x[0]))[0];for(const[q,k]of E)q['corte'+k.toUpperCase()]=q===pas[0]&&k===pas[1]?'passa':'r90'}}
 function novaOrd(){P.ordSeq=(P.ordSeq||0)+1;return P.ordSeq}
 function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filter(q=>q.perfil&&noId(q.a)&&noId(q.b));
-  for(const q of com){F[q.id]=quadro(q);F[q.id].D=deslDe(q,F[q.id]);C[q.id]={a:{tipo:'reto',r:0},b:{tipo:'reto',r:0}};
+  for(const q of com){F[q.id]=quadro(q);C[q.id]={a:{tipo:'reto',r:0},b:{tipo:'reto',r:0}};
     for(const k of['a','b'])(porNo[q[k]]=porNo[q[k]]||[]).push({q,k,u:k==='a'?F[q.id].d.clone():F[q.id].d.clone().negate()})}
+  /* seção virada pelo plano do quadro: as peças do mesmo quadro ficam com o mesmo lado no plano (metalon retangular e quadro girado casam na esquadria) */
+  for(const q of com){const f=F[q.id];let n=null,ok=true;for(const k of['a','b'])for(const e of porNo[q[k]]||[]){if(e.q===q)continue;const c=f.d.clone().cross(F[e.q.id].d);if(c.length()<.2)continue;c.normalize();if(!n)n=c;else if(Math.abs(n.dot(c))<.99)ok=false}
+    if(!n||!ok)continue;if(n.z<-1e-6||(Math.abs(n.z)<1e-6&&(n.y<-1e-6||(Math.abs(n.y)<1e-6&&n.x<0))))n.negate();f.e1=n.clone().cross(f.d).normalize();f.e2=f.d.clone().cross(f.e1).normalize()}
+  for(const q of com)F[q.id].D=deslDe(q,F[q.id]);
   const alc=(p,e)=>alcance(p.q,F[p.q.id],e.u)+F[p.q.id].D.dot(e.u);
   const canto=(e1,e2,N)=>{const P1=N.clone().add(F[e1.q.id].D),P2=N.clone().add(F[e2.q.id].D),w=P1.clone().sub(P2),b=e1.u.dot(e2.u),dd=e1.u.dot(w),ee=e2.u.dot(w),den=1-b*b;if(den<1e-6)return N.clone();const t=(b*ee-dd)/den,s2=(ee-b*dd)/den;return P1.add(e1.u.clone().multiplyScalar(t)).add(P2.add(e2.u.clone().multiplyScalar(s2))).multiplyScalar(.5)};
   const meia=(e1,e2,N)=>{const n=e1.u.clone().sub(e2.u).normalize(),Pc=canto(e1,e2,N);for(const e of[e1,e2])C[e.q.id][e.k]={tipo:'m45',n,N,Pc}};
