@@ -553,9 +553,11 @@ function terminaRet(){const rt=RT;RT=null;prevLimpa();if(!rt||Math.abs(rt.du)<5|
   if(TEC_AUTO)abreTeclado({ret:rt,ns,pos:VM(ns[2])})}
 /* círculo: centro e raio no plano → anel calandrado (24 trechos, uma peça só) */
 let CI=null;const NSEG=24;
-function iniciaCirc(sx,sy){const i=ptIni(sx,sy);CI={c:i.pt,pl:TRAV_PLANO||planoDe(null),r:0}}
+/* círculo no Auto: fica no CHÃO, a não ser que você esteja olhando bem de frente/de lado (aí fica em pé, de frente para você) */
+function planoCirc(){const dir=cam.getWorldDirection(V(0,0,0)),N={xy:V(0,0,1),xz:V(0,1,0),yz:V(1,0,0)},d=k=>Math.abs(N[k].dot(dir));const em=d('xz')>d('yz')?'xz':'yz';return d(em)>d('xy')+.3?em:'xy'}
+function iniciaCirc(sx,sy){const i=ptIni(sx,sy);CI={c:i.pt,pl:TRAV_PLANO||planoCirc(),r:0}}
 function pontosCirc(c,pl,r){const[bu,bv]=BASE[pl],C=V(c.x,c.y,c.z);return Array.from({length:NSEG},(_,k)=>{const a=k*2*Math.PI/NSEG,v=C.clone().add(bu.clone().multiplyScalar(r*Math.cos(a))).add(bv.clone().multiplyScalar(r*Math.sin(a)));return{x:Math.round(v.x*10)/10,y:Math.round(v.y*10)/10,z:Math.round(v.z*10)/10}})}
-function moveCirc(sx,sy){if(!CI)return;const bn=BASE[CI.pl][2],P0=VM(CI.c),p=noPlano(raio(sx,sy),P0,bn);if(!p)return;CI.r=Math.round(emM(p.distanceTo(P0))/GRADE)*GRADE;prevLinhas(pontosCirc(CI.c,CI.pl,CI.r),true);rotMeio([[VM(CI.c),'Ø '+fmt(2*CI.r)]])}
+function moveCirc(sx,sy){if(!CI)return;const bn=BASE[CI.pl][2],P0=VM(CI.c),p=noPlano(raio(sx,sy),P0,bn);if(!p)return;CI.r=Math.round(emM(p.distanceTo(P0))/GRADE)*GRADE;prevLinhas(pontosCirc(CI.c,CI.pl,CI.r),true);rotMeio([[VM(CI.c),'Ø '+fmt(2*CI.r)+' · '+({xy:'Chão',xz:'Frente',yz:'Lado'}[CI.pl]||'na face')]])}
 function terminaCirc(){const ci=CI;CI=null;prevLimpa();if(!ci||ci.r<10)return;guarda();const id='k'+(P.seq++),ns=pontosCirc(ci.c,ci.pl,ci.r).map(c=>no(c.x,c.y,c.z));for(let i=0;i<NSEG;i++)barra(ns[i],ns[(i+1)%NSEG],{curva:id,curvaR:ci.r,forma:id});desenha();
   if(TEC_AUTO)abreTeclado({circ:ci,ns,pos:VM(ns[0])})}
 
