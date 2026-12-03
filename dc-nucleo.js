@@ -211,7 +211,7 @@
         if(!novo){DC.aviso(error==='not-allowed'||error==='service-not-allowed'?'Microfone bloqueado: libere o microfone para este site nas configurações do navegador.':error==='network'?'Sem internet para reconhecer a voz.':'Não ouvi nada. Toque no microfone e fale o comando.','err');DC.falar('Não ouvi. Pode repetir?');return;}
         if(op.onFim)op.onFim();}});
     mic.onclick=()=>{if(REC_){dictation.stop().catch(()=>{});return;}op.antes&&op.antes();DC.calar();base=campo.value?campo.value.replace(/\s*$/,' '):'';ini=campo.value;
-      dictation.start().catch(e=>{if(e&&e.code==='not_granted'){mic.onclick=teclado;DC.aviso('Microfone bloqueado: libere o microfone para este site nas configurações do navegador.','err');}teclado();});};
+      (op.continuo?dictation.start({continuous:true}):dictation.start()).catch(e=>{if(e&&e.code==='not_granted'){mic.onclick=teclado;DC.aviso('Microfone bloqueado: libere o microfone para este site nas configurações do navegador.','err');}teclado();});};
     return dictation;
   };
 
