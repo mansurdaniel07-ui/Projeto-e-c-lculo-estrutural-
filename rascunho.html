@@ -926,7 +926,7 @@ function medBt(LS,B){if(!LS.length||LS[0].curva)return[];const R=retaDe(LS[0]);i
 /* várias retas marcadas → todas com a mesma medida (anda só a ponta de cima/maior de cada uma) */
 function iguaisBt(LS,B){if(LS.some(q=>q.curva))return[];const vis=new Set(),R=[];for(const q of LS){if(vis.has(q.id))continue;const r_=retaDe(q);r_.forEach(x=>vis.add(x.id));if(!r_.every(x=>SEL.barras.has(x.id)))return[];const[A,Bn]=pontasReta(q);R.push([A.id,Bn.id,v3(A).distanceTo(v3(Bn))])}
   if(R.length<2)return[];const L=Math.max(...R.map(x=>x[2]));return[B('⚌ Tornar iguais ('+R.length+' linhas)',()=>abreTeclado({iguais:R,L}))]}
-function tornaIguais(R,v){guarda();for(const[a,b]of R){const A=noId(a),Bn=noId(b);if(!A||!Bn)continue;const d=v3(Bn).sub(v3(A)).normalize();Bn.x=r1(A.x+d.x*v);Bn.y=r1(A.y+d.y*v);Bn.z=r1(A.z+d.z*v)}AS=null;desenha();DC.aviso(R.length+' linhas com '+fmt(v)+' mm.')}
+function tornaIguais(R,v){guarda();for(const[a,b]of R){if(!noId(a)||!noId(b))continue;ajustaDist(a,b,v)}AS=null;desenha();DC.aviso(R.length+' linhas com '+fmt(v)+' mm.')}
 /* nomes das pontas pela direção da linha: de baixo/de cima, da esquerda/da direita, da frente/do fundo */
 function nomesPontas(a,b){const d=v3(b).sub(v3(a)),x=Math.abs(d.x),y=Math.abs(d.y),z=Math.abs(d.z);const r=z>=x&&z>=y?['de baixo','de cima',d.z]:x>=y?['da esquerda','da direita',d.x]:['da frente','do fundo',d.y];return r[2]<0?[r[1],r[0]]:[r[0],r[1]]}
 /* ponto na linha a v mm da ponta escolhida (divide a linha; serve de referência para puxar reforço, cantoneira, chapa) */
@@ -961,16 +961,26 @@ function padroniza(op){op=op||{};const pc=op.ids?{ids:op.ids}:pecaSel(),vis=new 
     L.push({R,A,B,d:b.clone().sub(a).normalize(),M:a.clone().add(b).multiplyScalar(.5),len,nos:new Set(R.flatMap(x=>[x.a,x.b]))})}
   const grau={};for(const q of P.barras){grau[q.a]=(grau[q.a]||0)+1;grau[q.b]=(grau[q.b]||0)+1}
   const usado=new Set(),mexe=new Map();let nGr=0,info=[];const cos=Math.cos(15*Math.PI/180);
-  for(const l0 of L){if(usado.has(l0))continue;const G=L.filter(l=>!usado.has(l)&&Math.abs(l.d.dot(l0.d))>cos);if(G.length<3){continue}
-    const d=l0.d,perp=l=>{const p=l.M.clone().sub(l0.M);return p.sub(d.clone().multiplyScalar(p.dot(d)))};
+  const AX=[V(1,0,0),V(0,1,0),V(0,0,1)],eixoL=l=>{let b=-1,c=cos;AX.forEach((a,i)=>{const t=Math.abs(l.d.dot(a));if(t>c){c=t;b=i}});return b};L.forEach(l=>l.ax=eixoL(l));
+  for(const l0 of L){if(usado.has(l0))continue;
+    /* linhas quase no mesmo eixo (até 15°) entram juntas e a referência é o próprio eixo (esquadro) */
+    const G=L.filter(l=>!usado.has(l)&&(l0.ax>=0?l.ax===l0.ax:Math.abs(l.d.dot(l0.d))>cos));if(G.length<3){continue}
+    const d=l0.ax>=0?AX[l0.ax]:l0.d,perp=l=>{const p=l.M.clone().sub(l0.M);return p.sub(d.clone().multiplyScalar(p.dot(d)))};
     /* plano com mais linhas */let best=null;for(const lj of G){const pj=perp(lj);if(pj.length()<20)continue;const w=pj.clone().normalize(),n=d.clone().cross(w).normalize(),mem=G.filter(l=>Math.abs(perp(l).dot(n))<15);if(!best||mem.length>best.mem.length||(mem.length===best.mem.length&&pj.length()>best.pl))best={w,mem,pl:pj.length()}}
-    if(!best||best.mem.length<3){continue}const{w,mem}=best;mem.forEach(l=>usado.add(l));
-    const S=mem.map(l=>({l,s:perp(l).dot(w)})).sort((x,y)=>x.s-y.s),s0=S[0].s,s1=S[S.length-1].s,k=S.length-1;let mov=0;
+    if(!best||best.mem.length<3){continue}const{mem}=best;mem.forEach(l=>usado.add(l));
+    /* direção de referência = a linha mais comprida (a de fora), no esquadro se estiver quase no eixo */
+    const lr=mem.reduce((a,b)=>b.len>a.len?b:a),dr=d.clone();
+    const w=best.w.clone().sub(dr.clone().multiplyScalar(best.w.dot(dr))).normalize(),O=lr.M,off=p=>p.clone().sub(O).dot(w);
+    const S=mem.map(l=>({l,s:off(l.M)})).sort((x,y)=>x.s-y.s),s0=S[0].s,s1=S[S.length-1].s,k=S.length-1;let mov=0;
     /* as de fora e as 📌 fixas ficam; as do meio dividem igual entre elas */
     const fixa=i=>i===0||i===k||S[i].l.R.some(q=>q.fixo)||!(grau[S[i].l.A.id]>1&&grau[S[i].l.B.id]>1),lim=[];for(let i=0;i<=k;i++)if(fixa(i))lim.push(i);
     for(let j=0;j+1<lim.length;j++){const i0=lim[j],i1=lim[j+1];if(i1-i0<2)continue;info.push((i1-i0-1)+' reforço(s) a cada '+fmt(Math.round((S[i1].s-S[i0].s)/(i1-i0)*10)/10)+' mm')}
     for(let i=1;i<k;i++){const it=S[i];if(fixa(i))continue;const j=lim.findIndex(x=>x>i),i0=lim[j-1],i1=lim[j],alvo=S[i0].s+(S[i1].s-S[i0].s)*(i-i0)/(i1-i0);
-      for(const id of it.l.nos){const nd=noId(id);if(!nd)continue;const sn=v3(nd).sub(l0.M).dot(w),dv=w.clone().multiplyScalar(alvo-sn);const old=mexe.get(id)||V(0,0,0);mexe.set(id,old.add(dv));mov++}}
+      const naReta=new Set(it.l.R.map(q=>q.id));
+      for(const id of it.l.nos){const nd=noId(id);if(!nd)continue;const dl=alvo-off(v3(nd));
+        /* a ponta escorrega em cima da linha onde está presa (lateral do quadro ou reforço cruzado) */
+        let h=null,hb=.5;for(const q of P.barras){if(naReta.has(q.id)||(q.a!==id&&q.b!==id))continue;const o=noId(q.a===id?q.b:q.a);if(!o)continue;const u=v3(o).sub(v3(nd)).normalize(),c=Math.abs(u.dot(w));if(c>hb){hb=c;h=u}}
+        const dv=h?h.clone().multiplyScalar(dl/h.dot(w)):w.clone().multiplyScalar(dl);const old=mexe.get(id)||V(0,0,0);mexe.set(id,old.add(dv));mov++}}
     if(mov)nGr++}
   if(!mexe.size){if(op.quieto)return;return DC.aviso('Não achei reforços para dividir: precisa de pelo menos 3 linhas paralelas no mesmo quadro (as 2 de fora + os reforços).','err')}
   if(!op.quieto)guarda();for(const[id,dv]of mexe){const n=noId(id);n.x=r1(n.x+dv.x);n.y=r1(n.y+dv.y);n.z=r1(n.z+dv.z)}
