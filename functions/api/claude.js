@@ -26,6 +26,8 @@ export async function onRequestPost({request,env}){
     output_config:{effort:nivel==='complexo'?'medium':'low'}};
   const cab={'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'};
   if(nivel==='complexo'){corpo.fallbacks='default';cab['anthropic-beta']='server-side-fallback-2026-07-01'}
+  // busca na internet (ferramentas do próprio servidor da Anthropic): só quando o app pede
+  if(b.buscar&&nivel==='complexo')corpo.tools=[{type:'web_search_20260209',name:'web_search',max_uses:5},{type:'web_fetch_20260209',name:'web_fetch',max_uses:3}];
   let r;
   try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:cab,body:JSON.stringify(corpo)})}
   catch(e){return json({code:'erro',message:'Não consegui falar com a Anthropic.'},502)}

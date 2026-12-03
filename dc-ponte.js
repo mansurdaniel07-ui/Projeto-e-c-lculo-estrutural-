@@ -33,7 +33,7 @@
     }
     let r;
     try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify({nivel:op.modelTier==='complex'?'complexo':'simples',messages:msgs})});}
+      body:JSON.stringify({nivel:op.modelTier==='complex'?'complexo':'simples',buscar:!!op.buscar,messages:msgs})});}
     catch(e){throw erro('sem_internet','Sem conexão com a internet.')}
     if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw erro(j.code||'erro',j.message||('Erro '+r.status))}
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='',txt='',fim=null;
