@@ -201,32 +201,45 @@ function alcance(q,F,u){const s=secao(q.perfil);return Math.abs(u.dot(F.e1))*s.w
 const CORTES={auto:'Automático',r90:'Reto 90° (encosta)',m45:'Meia-esquadria',reto:'Reto sem desconto',boca:'Boca de lobo'};
 let JUNTAS=[],PECAS=[],PECA_DE={};
 const mesmoPf=(x,y)=>x&&y&&['tipo','a','b','t','mat','rot'].every(k=>(x[k]||0)==(y[k]||0));
+/* posição do perfil na linha: 'meio' (linha no centro), 'fora' (linha = face de fora, perfil vai para dentro), 'dentro' (linha = face de dentro, perfil vai para fora) */
+function deslDe(q,f){if(!q.pos||q.pos==='meio'||!q.lado)return V(0,0,0);const l=V(...q.lado);l.sub(f.d.clone().multiplyScalar(l.dot(f.d)));if(l.length()<.1)return V(0,0,0);l.normalize();const s=secao(q.perfil),D=V(0,0,0);
+  for(const[e,h]of[[f.e1,s.w/2],[f.e2,s.h/2]]){const c=l.dot(e);if(Math.abs(c)>.25)D.add(e.clone().multiplyScalar(Math.sign(c)*h))}return q.pos==='fora'?D:D.negate()}
+/* lado de dentro de cada barra = para o centro do grupo marcado (ou da peça ligada) */
+function poeLado(L){const ns=[...new Set(L.flatMap(q=>[q.a,q.b]))].map(noId),G=V(0,0,0);for(const n of ns)G.add(V(n.x,n.y,n.z));G.divideScalar(ns.length||1);
+  for(const q of L){const a=noId(q.a),b=noId(q.b),d=V(b.x-a.x,b.y-a.y,b.z-a.z).normalize(),w=G.clone().sub(V((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2));w.sub(d.clone().multiplyScalar(w.dot(d)));if(w.length()>1){w.normalize();q.lado=[w.x,w.y,w.z].map(v=>Math.round(v*1e4)/1e4)}else delete q.lado}}
+/* cantos das barras marcadas: meia-esquadria 45° ou uma topa na outra (a mais comprida passa) */
+function poeCantos(L,tipo){const ids=new Set(L.map(q=>q.id)),por={};for(const q of L)for(const k of['a','b'])(por[q[k]]=por[q[k]]||[]).push([q,k]);
+  for(const nid in por){const E=por[nid];if(E.length<2)continue;if(tipo==='m45'){for(const[q,k]of E)q['corte'+k.toUpperCase()]=E.length===2?'m45':'auto';continue}
+    const comp=q=>{const a=noId(q.a),b=noId(q.b);return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)};const pas=E.slice().sort((x,y)=>comp(y[0])-comp(x[0]))[0];for(const[q,k]of E)q['corte'+k.toUpperCase()]=q===pas[0]&&k===pas[1]?'passa':'r90'}}
 function novaOrd(){P.ordSeq=(P.ordSeq||0)+1;return P.ordSeq}
 function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filter(q=>q.perfil&&noId(q.a)&&noId(q.b));
-  for(const q of com){F[q.id]=quadro(q);C[q.id]={a:{tipo:'reto',r:0},b:{tipo:'reto',r:0}};
+  for(const q of com){F[q.id]=quadro(q);F[q.id].D=deslDe(q,F[q.id]);C[q.id]={a:{tipo:'reto',r:0},b:{tipo:'reto',r:0}};
     for(const k of['a','b'])(porNo[q[k]]=porNo[q[k]]||[]).push({q,k,u:k==='a'?F[q.id].d.clone():F[q.id].d.clone().negate()})}
-  const meia=(e1,e2,N)=>{const n=e1.u.clone().sub(e2.u).normalize();for(const e of[e1,e2])C[e.q.id][e.k]={tipo:'m45',n,N}};
+  const alc=(p,e)=>alcance(p.q,F[p.q.id],e.u)+F[p.q.id].D.dot(e.u);
+  const canto=(e1,e2,N)=>{const P1=N.clone().add(F[e1.q.id].D),P2=N.clone().add(F[e2.q.id].D),w=P1.clone().sub(P2),b=e1.u.dot(e2.u),dd=e1.u.dot(w),ee=e2.u.dot(w),den=1-b*b;if(den<1e-6)return N.clone();const t=(b*ee-dd)/den,s2=(ee-b*dd)/den;return P1.add(e1.u.clone().multiplyScalar(t)).add(P2.add(e2.u.clone().multiplyScalar(s2))).multiplyScalar(.5)};
+  const meia=(e1,e2,N)=>{const n=e1.u.clone().sub(e2.u).normalize(),Pc=canto(e1,e2,N);for(const e of[e1,e2])C[e.q.id][e.k]={tipo:'m45',n,N,Pc}};
   for(const nid in porNo){const LA=porNo[nid],nn=noId(nid),N=V(nn.x,nn.y,nn.z);if(LA.length<2)continue;
     /* ordem: as primeiras peças que receberam perfil casam entre si (meia-esquadria/passante); as que vieram depois topam na lateral delas */
     const o0=Math.min(...LA.map(e=>e.q.ord||0)),L=LA.filter(e=>(e.q.ord||0)===o0),TD=LA.filter(e=>(e.q.ord||0)>o0);
     const passa=new Set();let par=null;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(L[i].u.dot(L[j].u)<-.999){const t=F[L[i].q.id].L+F[L[j].q.id].L+(mesmoPf(L[i].q.perfil,L[j].q.perfil)?1e6:0);if(!par||t>par[2])par=[L[i],L[j],t]}
     if(par){passa.add(par[0]);passa.add(par[1]);if(mesmoPf(par[0].q.perfil,par[1].q.perfil)&&!par[0].q['corte'+par[0].k.toUpperCase()]&&!par[1].q['corte'+par[1].k.toUpperCase()])JUNTAS.push([par[0].q.id,par[1].q.id,nid])}
     const E=L.filter(e=>!passa.has(e));
-    if(passa.size){for(const e of E){const r=Math.max(...[...passa].map(p=>alcance(p.q,F[p.q.id],e.u)));C[e.q.id][e.k]={tipo:'r90',r}}}
+    if(passa.size){for(const e of E){const r=Math.max(...[...passa].map(p=>alc(p,e)));C[e.q.id][e.k]={tipo:'r90',r}}}
     else if(E.length===2){if(Math.abs(E[0].u.dot(E[1].u))<.999)meia(E[0],E[1],N)}
-    else if(E.length===3&&E.some(e=>Math.abs(e.u.z)>.9)){const k=E.find(e=>Math.abs(e.u.z)>.9),par=E.filter(e=>e!==k);meia(par[0],par[1],N);C[k.q.id][k.k]={tipo:'r90',r:Math.max(...par.map(p=>alcance(p.q,F[p.q.id],k.u)))}}
+    else if(E.length===3&&E.some(e=>Math.abs(e.u.z)>.9)){const k=E.find(e=>Math.abs(e.u.z)>.9),par=E.filter(e=>e!==k);meia(par[0],par[1],N);C[k.q.id][k.k]={tipo:'r90',r:Math.max(...par.map(p=>alc(p,k)))}}
     else if(E.length>=3){const pas=E.slice().sort((x,y)=>(Math.abs(y.u.z)-Math.abs(x.u.z))||(F[y.q.id].L-F[x.q.id].L))[0];
-      for(const e of E)if(e!==pas)C[e.q.id][e.k]={tipo:'r90',r:alcance(pas.q,F[pas.q.id],e.u)}}
-    for(const e of TD){const ant=LA.filter(o=>(o.q.ord||0)<(e.q.ord||0));C[e.q.id][e.k]={tipo:'r90',r:Math.max(0,...ant.map(o=>alcance(o.q,F[o.q.id],e.u)))}}
+      for(const e of E)if(e!==pas)C[e.q.id][e.k]={tipo:'r90',r:alc(pas,e)}}
+    for(const e of TD){const ant=LA.filter(o=>(o.q.ord||0)<(e.q.ord||0));C[e.q.id][e.k]={tipo:'r90',r:Math.max(0,...ant.map(o=>alc(o,e)))}}
     /* pontas escolhidas à mão */
     for(const e of LA){const f=e.q['corte'+e.k.toUpperCase()];if(!f||f==='auto')continue;const out=LA.filter(o=>o!==e);
       if(f==='reto')C[e.q.id][e.k]={tipo:'reto',r:0};
-      else if(f==='r90'||f==='boca')C[e.q.id][e.k]={tipo:f,r:Math.max(0,...out.map(o=>alcance(o.q,F[o.q.id],e.u)))};
-      else if(f==='m45'&&out.length){const o=out.sort((x,y)=>Math.abs(x.u.dot(e.u))-Math.abs(y.u.dot(e.u)))[0];C[e.q.id][e.k]={tipo:'m45',n:e.u.clone().sub(o.u).normalize(),N}}}}
+      else if(f==='passa'&&out.length)C[e.q.id][e.k]={tipo:'r90',r:Math.min(...out.map(o=>F[o.q.id].D.dot(e.u)-alcance(o.q,F[o.q.id],e.u)))};
+      else if(f==='r90'||f==='boca')C[e.q.id][e.k]={tipo:f,r:Math.max(0,...out.map(o=>alc(o,e)))};
+      else if(f==='m45'&&out.length){const o=out.sort((x,y)=>Math.abs(x.u.dot(e.u))-Math.abs(y.u.dot(e.u)))[0];C[e.q.id][e.k]={tipo:'m45',n:e.u.clone().sub(o.u).normalize(),N,Pc:canto(e,o,N)}}}}
   /* vértices das pontas, medida de corte (ponta longa) e ângulo de cada ponta */
   for(const q of com){const f=F[q.id],s=secao(q.perfil),cs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>f.e1.clone().multiplyScalar(i*s.w/2).add(f.e2.clone().multiplyScalar(j*s.h/2)));
-    const ponta=(k)=>{const c=C[q.id][k],N=k==='a'?f.A:f.B,u=k==='a'?f.d:f.d.clone().negate();
-      if(c.tipo==='m45'&&!s.redondo){const dn=u.dot(c.n);return{vs:cs.map(o=>N.clone().add(o).add(u.clone().multiplyScalar(Math.abs(dn)<1e-6?0:-o.dot(c.n)/dn))),ang:Math.round(Math.acos(Math.min(1,Math.abs(dn)))*180/Math.PI)}}
+    const ponta=(k)=>{const c=C[q.id][k],N=(k==='a'?f.A:f.B).clone().add(f.D),u=k==='a'?f.d:f.d.clone().negate();
+      if(c.tipo==='m45'&&!s.redondo){const dn=u.dot(c.n);const Pc=c.Pc||N;return{vs:cs.map(o=>{const p=N.clone().add(o);return p.add(u.clone().multiplyScalar(Math.abs(dn)<1e-6?0:-p.clone().sub(Pc).dot(c.n)/dn))}),ang:Math.round(Math.acos(Math.min(1,Math.abs(dn)))*180/Math.PI)}}
       const r=c.r||0;return{vs:cs.map(o=>N.clone().add(o).add(u.clone().multiplyScalar(r))),ang:90}};
     const pa=ponta('a'),pb=ponta('b');let Lc=0;for(let i=0;i<4;i++)Lc=Math.max(Lc,pa.vs[i].distanceTo(pb.vs[i]));
     const rot=c=>c.tipo==='m45'?'45':c.tipo==='boca'?'boca':'90';
@@ -839,18 +852,23 @@ const MAD=[['Sarrafo 25×50',25,50],['Sarrafo 25×70',25,70],['Ripa 15×50',15,5
 const parsDe=(t,m)=>m==='alu'?(t==='chata'?[2,3,4.76,6.35]:[1,1.2,1.5,2,3]).map(v=>[vg(v)+' mm',v]):m==='inox'&&t!=='chata'?[1,1.2,1.5,2,3].map(v=>[vg(v)+' mm',v]):t==='chata'?[['1/8"',3.17],['3/16"',4.75],['1/4"',6.35],['5/16"',7.94]]:t==='alu'?[1,1.5,2,3].map(v=>[vg(v)+' mm',v]):BITOLAS.map(([n,v])=>[n.replace('Chapa ','#')+' ('+v2(v)+')',v]);
 function asPerfil(){const f=AS.pf;$('pfTipo').value=f.tipo;$('pfB').disabled=['quad','red','macico'].includes(f.tipo);$('pfA').value=vg(f.a);$('pfB').value=vg(f.b||f.a);
   if(f.t){const sel=$('pfT'),v=String(f.t);if(![...sel.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent='parede '+vg(f.t)+' mm';sel.insertBefore(o,sel.lastChild)}sel.value=v}
-  $('pfMat').value=f.mat||(f.tipo==='alu'?'alu':'aco');if(AS.ctx==='pf'){P.perfil=perfilAtual();AS={ctx:'pf',p:'pfok',hist:[]};atualizaPainel();asMostra();return}$('pfAplica').onclick();SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS=null;desenha()}
+  $('pfMat').value=f.mat||(f.tipo==='alu'?'alu':'aco');if(AS.ctx==='pf'){P.perfil=perfilAtual();AS={ctx:'pf',p:'pfok',hist:[]};atualizaPainel();asMostra();return}const ids=barrasAlvo().map(q=>q.id);$('pfAplica').onclick();SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={ctx:'pos',p:'ppos',hist:[],ids};desenha();asMostra()}
 let MAIS=false;
 function asMostra(){const el=$('assist');if(!el)return;if(!SEL.barras.size)MAIS=false;if(SEL.barras.size&&grupoSel())MAIS=true;
   if(!REG&&MODO==='sel'&&!EXTRA&&SEL.barras.size&&!MAIS){if(!AS||AS.ctx!=='lin')AS={ctx:'lin',p:'menu',hist:[]}}else if(!REG&&AS&&AS.ctx==='lin')AS=null;
   if(MODO==='perf'){if(!AS||AS.ctx!=='pf')AS={ctx:'pf',p:'pfok',hist:[]}}else if(AS&&AS.ctx==='pf')AS=null;
-  if(!AS||(MODO!=='sel'&&AS.ctx!=='pf')||(MODO==='sel'&&!REG&&AS.ctx!=='lin')){el.hidden=true;return}el.hidden=false;const pos=VM(REG?REG.pt||{x:0,y:0,z:0}:centroSel()),B=(t,f,on)=>({t,f,on});let tit='',bs=[];
+  if(!AS||(MODO!=='sel'&&AS.ctx!=='pf')||(MODO==='sel'&&!REG&&AS.ctx!=='lin'&&AS.ctx!=='pos')){el.hidden=true;return}el.hidden=false;const pos=VM(REG?REG.pt||{x:0,y:0,z:0}:AS.ctx==='pos'?{x:0,y:0,z:0}:centroSel()),B=(t,f,on)=>({t,f,on});let tit='',bs=[];
   switch(AS.p){
+    case'ppos':{const L=P.barras.filter(q=>AS.ids.includes(q.id));tit='A linha é a medida…';const pp=v=>()=>{guarda();poeLado(L);for(const q of L)q.pos=v;desenha();asIr('pcant')};
+      bs=[B('⬚ Por FORA (perfil fica para dentro)',pp('fora'),1),B('▣ Por DENTRO (perfil fica para fora)',pp('dentro')),B('┼ No MEIO do perfil',pp('meio'))];break}
+    case'pcant':{const L=P.barras.filter(q=>AS.ids.includes(q.id));tit='Cantos?';const pc=v=>()=>{guarda();poeCantos(L,v);AS=null;desenha();const C=calcCortes(),t=L.slice(0,4).map(q=>C[q.id]?fmt(C[q.id].corte)+' ('+C[q.id].txtA+'/'+C[q.id].txtB+')':'').filter(Boolean).join(' · ');DC.aviso((v==='m45'?'Meia-esquadria':'Topo 90°')+(t?': '+t:''))};
+      bs=[B('◸ Meia-esquadria 45°',pc('m45'),1),B('┤ Um topa no outro (90°)',pc('r90')),B('✔ Deixar automático',()=>{AS=null;desenha()})];break}
     case'pfok':tit='Toque nas linhas para pôr:';bs=[B(nomePerfil(perfilAtual()),()=>{},1),B('Trocar perfil',()=>asIr('pmat'))];break;
     case'menu':if(AS.ctx==='lin'){const LS=P.barras.filter(q=>SEL.barras.has(q.id)),comPf=LS.length&&LS.every(q=>q.perfil);
       if(comPf){const pf0=LS[0].perfil,iguais=LS.every(q=>mesmoPf(q.perfil,pf0));tit=(iguais?nomePerfil(pf0):'Perfis diferentes')+' — trocar?';
         bs=[B('▦ Perfil — trocar'+(LS.length>1?' ('+LS.length+')':''),()=>asIr('pmat'),1)];if(LS.length>=2)bs.push(B('⫼ Reforços',()=>{MAIS=true;AS=null;desenha()}));
         if(iguais){const n=P.barras.filter(q=>q.perfil&&mesmoPf(q.perfil,pf0)).length;if(n>LS.length)bs.push(B('▦ Trocar em todas iguais ('+n+')',()=>{SEL.barras=new Set(P.barras.filter(q=>q.perfil&&mesmoPf(q.perfil,pf0)).map(q=>q.id));desenha();asIr('pmat')}))}
+        bs.push(B('⬚ Medida por fora / dentro / meio',()=>{AS={ctx:'pos',p:'ppos',hist:[],ids:LS.map(q=>q.id)};SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha();asMostra()}),B('◸ Cantos (meia-esquadria / 90°)',()=>{AS={ctx:'pos',p:'pcant',hist:[],ids:LS.map(q=>q.id)};SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha();asMostra()}));
         bs.push(B('╱ Tirar perfil (volta a linha)',()=>{guarda();for(const q of LS){q.perfil=null;delete q.ord}AS=null;desenha()}),B('⋯ Mais',()=>{MAIS=true;AS=null;desenha()}));break}
       tit='Perfil ou chapear?';bs=[B('▦ Perfil',()=>asIr('pmat'),1),B('▰ Chapear',()=>{const L=lacoMarcado();if(!L)return DC.aviso('Para chapear, marque TODAS as linhas da volta (ou toque 2 vezes dentro da área).','err');
         REG=L;REG.linhas=[...SEL.barras];const pl=planoReg(L);REG.area=areaPolys([[L.vao.map(n=>pl.p2(noId(n)))]]);SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={p:'mat',ac:'chapa',hist:['menu']};desenha()}),B('⋯ Mais',()=>{MAIS=true;AS=null;desenha()})];if(SEL.barras.size>=2)bs.splice(2,0,B('⫼ Reforços',()=>{MAIS=true;AS=null;desenha()}));break}tit='O que fazer aqui?';bs=[B('▰ Chapear',()=>asIr('mat',{ac:'chapa'}),1),B('◯ Furo',()=>{if(chapaSob(REG)){vazaReg();AS=null;return asMostra()}if(!alvoNoPonto(REG))return DC.aviso('Chapeie primeiro; depois toque duas vezes onde vai o furo.','err');asIr('furo')}),
