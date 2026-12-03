@@ -502,7 +502,7 @@ let NIVEL=0,PLANO_NIV=false;function poeNivel(v){NIVEL=v;if(!v){if(PLANO_NIV){TR
 /* traço grosso por cima (a linha aparece andando enquanto risca) */
 function desenhaOv(){const ov=$('ov'),cv=renderer.domElement,w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(ov.width!==Math.round(w*dpr)||ov.height!==Math.round(h*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr);ov.style.width=w+'px';ov.style.height=h+'px'}
   const ox=ov.getContext('2d');ox.setTransform(dpr,0,0,dpr,0,0);ox.clearRect(0,0,w,h);ox.lineCap='round';ox.lineJoin='round';
-  for(const[o,par,lw]of[[guia,false,4],[prev,true,4],[cotaPrev,true,2.5],[trenaLin,false,3],[alinh,false,1.5]]){if(!o.visible)continue;const pa=o.geometry.attributes.position;if(!pa)continue;const a=pa.array,n=pa.count,pt=i=>tela(V(a[3*i],a[3*i+1],a[3*i+2]));
+  for(const[o,par,lw]of[[guia,false,1.5],[prev,true,1.5],[cotaPrev,true,1.2],[trenaLin,false,1.5],[alinh,false,1]]){if(!o.visible)continue;const pa=o.geometry.attributes.position;if(!pa)continue;const a=pa.array,n=pa.count,pt=i=>tela(V(a[3*i],a[3*i+1],a[3*i+2]));
     ox.strokeStyle='#'+o.material.color.getHexString();ox.lineWidth=lw;ox.setLineDash(o===alinh?[8,6]:[]);ox.beginPath();if(par){for(let i=0;i+1<n;i+=2){const p=pt(i),q=pt(i+1);ox.moveTo(p.x,p.y);ox.lineTo(q.x,q.y)}}else{for(let i=0;i<n;i++){const p=pt(i);i?ox.lineTo(p.x,p.y):ox.moveTo(p.x,p.y)}}ox.stroke()}ox.setLineDash([])}
 /* ===== Livre: endireita, alisa curvas, fecha a forma ===== */
 let LV=null;
@@ -617,7 +617,7 @@ function abreTeclado(op){K=op;const tk=$('teclado');tk.hidden=false;
   else if(op.circ){rotulo('lComp','Diâmetro (mm)');$('kComp').value=fmt(2*op.circ.r);$('lAng').hidden=true}
   else if(op.cota){rotulo('lComp','Medida (mm)');$('kComp').value=fmt(Math.round(op.L*10)/10);$('lAng').hidden=true}
   else if(op.circ2){rotulo('lComp','Diâmetro (mm)');$('kComp').value=fmt(Math.round(2*op.R));$('lAng').hidden=true}
-  else if(op.as){const L={esp:'Espessura (mm)',raio:'Raio (mm)',furo:'Diâmetro (mm)',alt:'Altura (mm)',rasgo:'Comprimento (mm)'};rotulo('lComp',L[op.as]);$('kComp').value='';$('lAng').hidden=op.as!=='rasgo';if(op.as==='rasgo'){rotulo('lAng','Largura (mm)');$('kAng').value=''}}
+  else if(op.as){const L={esp:'Espessura (mm)',raio:'Raio (mm)',furo:'Diâmetro (mm)',alt:'Altura (mm)',rasgo:'Comprimento (mm)',pmed:op.dois?'Lado A (mm)':'Medida (mm)',ppar:'Parede (mm)'};rotulo('lComp',L[op.as]);$('kComp').value='';const dois=op.as==='rasgo'||(op.as==='pmed'&&op.dois);$('lAng').hidden=!dois;if(dois){rotulo('lAng',op.as==='rasgo'?'Largura (mm)':'Lado B (mm)');$('kAng').value=''}}
   else if(op.nivel){rotulo('lComp','Altura do plano (mm)');$('kComp').value=fmt(NIVEL);$('lAng').hidden=true}
   else{rotulo('lComp','Comprimento (mm)');rotulo('lAng','Ângulo (°)');$('kComp').value=fmt(op.len);$('kAng').value=fmt(op.ang||0);$('lAng').hidden=!!op.eixo}
   $('kApCota').hidden=!op.cota;KCampo='kComp';marcaCampo();$('kComp').dataset.novo='1';$('kAng').dataset.novo='1';
@@ -628,7 +628,7 @@ const num=s=>parseFloat(String(s).replace(',','.'));
 function aplicaTeclado(){if(!K)return;const op=K;
   if(op.cota){const v=num($('kComp').value),c=(P.cotas||[]).find(x=>x.id===op.cota);fechaTeclado();if(c&&isFinite(v)&&v>0&&Math.abs(v-op.L)>.05){const r0=caixa().r;guarda();ajustaDist(c.a,c.b,v);desenha();const r1_=caixa().r;if(r1_>r0*1.25||r1_<r0*.6)enquadrar();DC.aviso('Medida: '+fmt(v)+' mm.')}else desenha();return}
   if(op.circ2){const d=num($('kComp').value);fechaTeclado();if(isFinite(d)&&d>0){const r0=caixa().r;guarda();escalaCirc(op.circ2,d/2);desenha();const r1_=caixa().r;if(r1_>r0*1.25||r1_<r0*.6)enquadrar();DC.aviso('Círculo Ø'+fmt(d)+' mm.')}return}
-  if(op.as){const v=num($('kComp').value),w=num($('kAng').value);fechaTeclado();if(!(v>0))return;if(op.as==='esp'){$('arEsp').value=vg(v);asIr('canto')}else if(op.as==='raio'){$('arR').value=v;asFim('chapa')}else if(op.as==='furo'){$('arD').value=v;asFim('furo')}else if(op.as==='alt'){$('arH').value=v;asFim('ext')}else if(op.as==='rasgo'){if(!(w>0))return;$('arRC').value=v;$('arRW').value=w;asIr('rdir')}return}
+  if(op.as){const v=num($('kComp').value),w=num($('kAng').value);fechaTeclado();if(!(v>0))return;if(op.as==='esp'){$('arEsp').value=vg(v);asIr('canto')}else if(op.as==='raio'){$('arR').value=v;asFim('chapa')}else if(op.as==='furo'){$('arD').value=v;asFim('furo')}else if(op.as==='alt'){$('arH').value=v;asFim('ext')}else if(op.as==='rasgo'){if(!(w>0))return;$('arRC').value=v;$('arRW').value=w;asIr('rdir')}else if(op.as==='pmed'){AS.pf.a=v;AS.pf.b=op.dois&&w>0?w:v;if(AS.pf.tipo==='macico')return asPerfil();asIr('ppar')}else if(op.as==='ppar'){AS.pf.t=v;asPerfil()}return}
   if(op.nivel){const v=num($('kComp').value);fechaTeclado();if(isFinite(v))poeNivel(v);desenha();return}
   if(op.ret){const l1=num($('kComp').value),l2=num($('kAng').value);if(isFinite(l1)&&isFinite(l2)&&l1>0&&l2>0){const c=cantosRet(op.ret.ini,op.ret.pl,Math.sign(op.ret.du)*l1,Math.sign(op.ret.dv)*l2);op.ns.forEach((n,i)=>{n.x=Math.round(c[i].x*10)/10;n.y=Math.round(c[i].y*10)/10;n.z=Math.round(c[i].z*10)/10})}fechaTeclado();desenha();return}
   if(op.circ){const d=num($('kComp').value);if(isFinite(d)&&d>0){const c=pontosCirc(op.circ.c,op.circ.pl,d/2);op.ns.forEach((n,i)=>Object.assign(n,c[i]));const ids=new Set(op.ns.map(n=>n.id));for(const q of P.barras)if(q.curva&&ids.has(q.a))q.curvaR=d/2}fechaTeclado();desenha();return}
@@ -723,11 +723,26 @@ const ESPS={prfv:[2,3,4,5,6,8],comp:[6,9,12,15,18,25],mdf:[6,9,15,18,25],alu:[1,
 const espsDe=m=>['aco','galv'].includes(m)?BITOLAS.map(([n,t])=>[n.replace('Chapa ','#')+' ('+v2(t)+')',t]):(ESPS[m]||[1,2,3,5]).map(t=>[vg(t)+' mm',t]);
 function asIr(p,x){Object.assign(AS,x||{});AS.hist.push(AS.p);AS.p=p;asMostra()}
 function asFim(ac){if(ac==='chapa')chapearReg();else if(ac==='furo')furaReg('furo');else if(ac==='rasgo')furaReg('rasgo');else if(ac==='ext')extrudaReg();AS=REG?{p:'menu',hist:[]}:null;asMostra()}
-function asMostra(){const el=$('assist');if(!el)return;if(!REG||!AS||MODO!=='sel'){el.hidden=true;return}el.hidden=false;const pos=VM(REG.pt||{x:0,y:0,z:0}),B=(t,f,on)=>({t,f,on});let tit='',bs=[];
+function centroSel(){const ids=new Set();for(const q of P.barras)if(SEL.barras.has(q.id)){ids.add(q.a);ids.add(q.b)}const L=[...ids].map(noId).filter(Boolean);return L.length?L.reduce((s_,n)=>({x:s_.x+n.x/L.length,y:s_.y+n.y/L.length,z:s_.z+n.z/L.length}),{x:0,y:0,z:0}):{x:0,y:0,z:0}}
+const POL=[['3/4"',19.05],['1"',25.4],['1 1/4"',31.75],['1 1/2"',38.1],['2"',50.8],['3"',76.2]];
+const MEDS={quad:[20,25,30,40,50,60,80,100].map(v=>[v+'×'+v,v,v]),ret:[[30,20],[40,20],[50,20],[50,30],[60,40],[80,40],[100,40],[100,50]].map(([a,b])=>[a+'×'+b,a,b]),red:POL.map(([t,v])=>['Ø '+t,v,v]),cant:POL.map(([t,v])=>[t+' × '+t,v,v]),
+  u:[[50,25],[75,40],[100,40],[100,50],[150,50]].map(([a,b])=>[a+'×'+b,a,b]),chata:POL.slice(0,5).map(([t,v])=>[t,v,v]),alu:[20,25,30,40,45,50].map(v=>[v+'×'+v,v,v]),macico:[['1/4"',6.35],['5/16"',7.94],['3/8"',9.53],['1/2"',12.7],['5/8"',15.88],['3/4"',19.05]].map(([t,v])=>['Ø '+t,v,v])};
+const parsDe=t=>t==='chata'?[['1/8"',3.17],['3/16"',4.75],['1/4"',6.35],['5/16"',7.94]]:t==='alu'?[1,1.5,2,3].map(v=>[vg(v)+' mm',v]):BITOLAS.map(([n,v])=>[n.replace('Chapa ','#')+' ('+v2(v)+')',v]);
+function asPerfil(){const f=AS.pf;$('pfTipo').value=f.tipo;$('pfB').disabled=['quad','red','macico'].includes(f.tipo);$('pfA').value=vg(f.a);$('pfB').value=vg(f.b||f.a);
+  if(f.t){const sel=$('pfT'),v=String(f.t);if(![...sel.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent='parede '+vg(f.t)+' mm';sel.insertBefore(o,sel.lastChild)}sel.value=v}
+  $('pfMat').value=f.tipo==='alu'?'alu':($('pfMat').value==='alu'?'aco':$('pfMat').value);$('pfAplica').onclick();SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS=null;desenha()}
+let MAIS=false;
+function asMostra(){const el=$('assist');if(!el)return;if(!SEL.barras.size)MAIS=false;if(SEL.barras.size&&grupoSel())MAIS=true;
+  if(!REG&&MODO==='sel'&&!EXTRA&&SEL.barras.size&&!MAIS){if(!AS||AS.ctx!=='lin')AS={ctx:'lin',p:'menu',hist:[]}}else if(!REG&&AS&&AS.ctx==='lin')AS=null;
+  if(!AS||MODO!=='sel'||(!REG&&AS.ctx!=='lin')){el.hidden=true;return}el.hidden=false;const pos=VM(REG?REG.pt||{x:0,y:0,z:0}:centroSel()),B=(t,f,on)=>({t,f,on});let tit='',bs=[];
   switch(AS.p){
-    case'menu':tit='O que fazer aqui?';bs=[B('▰ Chapear',()=>asIr('mat',{ac:'chapa'}),1),B('◯ Furo',()=>{if(chapaSob(REG)){vazaReg();AS=null;return asMostra()}if(!alvoNoPonto(REG))return DC.aviso('Chapeie primeiro; depois toque duas vezes onde vai o furo.','err');asIr('furo')}),
+    case'menu':if(AS.ctx==='lin'){tit='Perfil ou chapear?';bs=[B('▦ Perfil',()=>asIr('ptipo'),1),B('▰ Chapear',()=>{const L=lacoMarcado();if(!L)return DC.aviso('Para chapear, marque TODAS as linhas da volta (ou toque 2 vezes dentro da área).','err');
+        REG=L;REG.linhas=[...SEL.barras];const pl=planoReg(L);REG.area=areaPolys([[L.vao.map(n=>pl.p2(noId(n)))]]);SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={p:'mat',ac:'chapa',hist:['menu']};desenha()}),B('⋯ Mais',()=>{MAIS=true;AS=null;desenha()})];if(SEL.barras.size>=2)bs.splice(2,0,B('⫼ Reforços',()=>{MAIS=true;AS=null;desenha()}));break}tit='O que fazer aqui?';bs=[B('▰ Chapear',()=>asIr('mat',{ac:'chapa'}),1),B('◯ Furo',()=>{if(chapaSob(REG)){vazaReg();AS=null;return asMostra()}if(!alvoNoPonto(REG))return DC.aviso('Chapeie primeiro; depois toque duas vezes onde vai o furo.','err');asIr('furo')}),
       B('▭ Rasgo',()=>{if(!alvoNoPonto(REG))return DC.aviso('Chapeie primeiro; depois toque duas vezes onde vai o rasgo.','err');asIr('rasgo')}),B('⬆ Extrudar',()=>asIr('mat',{ac:'ext'})),B('✏️ Desenhar aqui',()=>{AS=null;esbocaReg()})];
       if(REG.linhas)bs.push(B('▦ Perfil · ✥ Mover',()=>{SEL.barras=new Set(REG.linhas);REG=null;AS=null;desenha()}));break;
+    case'ptipo':tit='Qual perfil?';bs=Object.entries(TIPOS_PF).map(([k,n])=>B(n,()=>{AS.pf={tipo:k};asIr('pmed')}));break;
+    case'pmed':tit=TIPOS_PF[AS.pf.tipo]+' · medida?';bs=MEDS[AS.pf.tipo].map(([t,a,b])=>B(t,()=>{AS.pf.a=a;AS.pf.b=b;if(AS.pf.tipo==='macico')return asPerfil();asIr('ppar')}));bs.push(B('outra…',()=>abreTeclado({as:'pmed',pos,dois:['ret','u'].includes(AS.pf.tipo)})));break;
+    case'ppar':tit=AS.pf.tipo==='chata'?'Espessura da barra?':'Parede?';bs=parsDe(AS.pf.tipo).map(([t,v])=>B(t,()=>{AS.pf.t=v;asPerfil()}));bs.push(B('outra…',()=>abreTeclado({as:'ppar',pos})));break;
     case'mat':tit=AS.ac==='ext'?'Bloco de quê?':'Chapear com o quê?';bs=MATS_CH.map(k=>B(nomeMat(k),()=>{AR_MAT=k;asIr(AS.ac==='ext'?'alt':'esp')},k===AR_MAT));break;
     case'esp':tit='Espessura · '+nomeMat(AR_MAT).toLowerCase()+'?';bs=espsDe(AR_MAT).map(([t,v])=>B(t,()=>{$('arEsp').value=vg(v);asIr('canto')},Math.abs(v-(ESP_MAT[AR_MAT]||0))<.01));bs.push(B('outra…',()=>abreTeclado({as:'esp',pos})));break;
     case'canto':tit='Os cantos?';bs=[B('Retos',()=>{$('arCanto').value='reto';asFim('chapa')},1),B('Boleados',()=>{$('arCanto').value='bol';asIr('raio')}),B('Côncavos',()=>{$('arCanto').value='conc';asIr('raio')})];break;
@@ -737,7 +752,7 @@ function asMostra(){const el=$('assist');if(!el)return;if(!REG||!AS||MODO!=='sel
     case'rdir':tit='Deitado ou em pé?';bs=[B('━ Deitado',()=>{$('arRDir').value='u';asFim('rasgo')},1),B('┃ Em pé',()=>{$('arRDir').value='v';asFim('rasgo')})];break;
     case'alt':tit='Altura do bloco?';bs=[10,20,50,100,200,500].map(v=>B(v+' mm',()=>{$('arH').value=v;asFim('ext')}));bs.push(B('outra…',()=>abreTeclado({as:'alt',pos})));break}
   $('asTit').textContent=tit;$('asVolta').style.visibility=AS.hist.length?'visible':'hidden';const box=$('asBts');box.innerHTML='';for(const b of bs){const e=document.createElement('span');e.className='bt'+(b.on?' on':'');e.textContent=b.t;e.onclick=b.f;box.appendChild(e)}}
-$('asVolta').onclick=()=>{if(AS&&AS.hist.length){AS.p=AS.hist.pop();asMostra()}};$('asSai').onclick=()=>{REG=null;AS=null;desenha()};
+$('asVolta').onclick=()=>{if(AS&&AS.hist.length){AS.p=AS.hist.pop();asMostra()}};$('asSai').onclick=()=>{if(!REG&&AS&&AS.ctx==='lin')SEL={nos:new Set(),barras:new Set(),chapas:new Set()};REG=null;AS=null;desenha()};
 let PLANO_O=null;
 function esbocaReg(){if(!REG)return;PLANO_NIV=false;const pl=planoReg(REG);BASE.reg=[pl.u,pl.v,pl.n];PLANO_O={x:pl.o.x,y:pl.o.y,z:pl.o.z};TRAV_PLANO='reg';$('bPlano').innerHTML='▱<i>plano da área</i>';$('bPlano').classList.add('on');
   if(P.esbocoFechado){P.esbocoFechado=false}REG=null;modo('circ');DC.aviso('Esboço na área (plano travado nela). Desenhe o círculo, retângulo ou linha; depois Concluir esboço. Para soltar o plano: botão "plano".')}
@@ -819,7 +834,7 @@ function marca(sx,sy){const sp=snapPonto(sx,sy);let feito=false;
     else{const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const hs=rc.intersectObjects(PICK.filter(o=>o.userData.chapa||o.userData.forma),false);const h=hs[0];if(h&&h.object.userData.chapa){const id=h.object.userData.chapa;SEL.chapas.has(id)?SEL.chapas.delete(id):SEL.chapas.add(id);feito=true}
       else if(h&&h.object.userData.forma){const f=h.object.userData.forma,B=P.barras.filter(q=>q.forma===f),tem=B.every(q=>SEL.barras.has(q.id));for(const q of B)tem?SEL.barras.delete(q.id):SEL.barras.add(q.id);feito=true}}}
   if(!feito)SEL={nos:new Set(),barras:new Set(),chapas:new Set()};
-  if(MODO==='sel'){const L=lacoMarcado();if(L){REG=L;REG.linhas=[...SEL.barras];SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={p:'menu',hist:[]};const pl=planoReg(L);REG.area=areaPolys([[L.vao.map(n=>pl.p2(noId(n)))]])}else if(REG&&REG.porLinhas)REG=null}desenha()}
+  if(MODO==='sel'&&REG&&REG.porLinhas)REG=null;desenha()}
 /* ===== painel: aplicar perfil, pontas, chapa ===== */
 const opt=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
 $('pfTipo').innerHTML=opt(TIPOS_PF,'quad');$('pfT').innerHTML=BITOLAS.map(([n,t])=>`<option value="${t}">${n} (${v2(t)} mm)</option>`).join('')+'<option value="outro">outra parede…</option>';$('pfT').value='1.9';
@@ -897,7 +912,7 @@ function atualizaPainel(){const pn=$('painel');if(!pn||!P)return;const temSel=SE
   const boC=bNo&&P.barras.filter(q=>q.a===bNo||q.b===bNo).length===2,boL=bL&&!bL.curva;$('pnBoleia').hidden=!(boC||boL);$('boCanto').hidden=!boC;$('boLinha').hidden=!boL;$('boTit').textContent=boC?'Canto boleado:':'Curvar a linha:';
   if(boL){const o=ladosCurva(bL);for(const op of $('boLado').options)op.hidden=!o[op.value];if(!o[$('boLado').value])$('boLado').value=Object.keys(o)[0]||'cima'}
   const reg=false;$('pnArea').hidden=true;asMostra();if(reg){for(const k of['menu','chapa','furo','rasgo','ext'])$(k==='menu'?'arMenu':'arP'+k).hidden=AR_P!==k;$('arVolta').hidden=AR_P==='menu'}
-  pn.hidden=!(EXTRA||MODO==='perf'||MODO==='chapa'||(MODO==='sel'&&(temSel||reg)));
+  pn.hidden=!(EXTRA||MODO==='perf'||MODO==='chapa'||(MODO==='sel'&&temSel&&(MAIS||!SEL.barras.size)));
   $('pnVirar').hidden=EXTRA!=='virar';$('pnEsp').hidden=EXTRA!=='esp';$('pnRef').hidden=EXTRA?EXTRA!=='ref':!(gid||dois);
   if(!$('pnRef').hidden){const g=gid&&P.refs[gid];$('refTit').textContent=g?'Reforços ('+P.barras.filter(q=>q.ref===gid).length+'):':dois?(LM.length===2?'Reforços entre as 2 linhas:':'Reforços em volta das '+LM.length+' linhas:'):'Reforços: marque 2 ou mais linhas';$('refFaz').textContent=g?'Atualizar':'Colocar';$('refTira').hidden=$('refPf').hidden=!g;
     if(g&&$('pnRef').dataset.g!==gid){$('refModo').value=g.modo;$('refN').value=g.n||4;$('refMed').value=g.med||'';$('pnRef').dataset.g=gid}if(!g)$('pnRef').dataset.g='';$('refQ').hidden=$('refModo').value!=='igual';$('refM').hidden=$('refModo').value==='igual';
