@@ -1014,7 +1014,8 @@ function asMostra(){const el=$('assist');if(!el)return;
   if(!REG&&MODO==='sel'&&!EXTRA&&!SEL.barras.size&&SEL.nos.size&&!MAIS){if(!AS||AS.ctx!=='nos')AS={ctx:'nos',p:'menu',hist:[]}}else if(!REG&&AS&&AS.ctx==='nos')AS=null;
   if(!REG&&MODO==='sel'&&!EXTRA&&!SEL.barras.size&&!SEL.nos.size&&SEL.chapas.size&&!MAIS&&(P.chapas||[]).some(c=>SEL.chapas.has(c.id))){if(!AS||AS.ctx!=='ch')AS={ctx:'ch',p:'menu',hist:[]}}else if(!REG&&AS&&AS.ctx==='ch')AS=null;
   if(MODO==='perf'){if(!AS||AS.ctx!=='pf')AS={ctx:'pf',p:'pfok',hist:[]}}else if(AS&&AS.ctx==='pf')AS=null;
-  if(!AS||(MODO!=='sel'&&AS.ctx!=='pf')||(MODO==='sel'&&!REG&&AS.ctx!=='lin'&&AS.ctx!=='pos'&&AS.ctx!=='nos'&&AS.ctx!=='ch')){el.hidden=true;return}el.hidden=false;const pos=VM(REG?REG.pt||{x:0,y:0,z:0}:AS.ctx==='pos'?{x:0,y:0,z:0}:centroSel()),B=(t,f,on)=>({t,f,on});let tit='',bs=[];
+  if(MODO==='chapa'){if(!AS||AS.ctx!=='pch')AS={ctx:'pch',p:PINCEL?'pchok':'pchm',hist:[]}}else if(AS&&AS.ctx==='pch')AS=null;
+  if(!AS||(MODO!=='sel'&&AS.ctx!=='pf'&&AS.ctx!=='pch')||(MODO==='sel'&&!REG&&AS.ctx!=='lin'&&AS.ctx!=='pos'&&AS.ctx!=='nos'&&AS.ctx!=='ch')){el.hidden=true;return}el.hidden=false;const pos=VM(REG?REG.pt||{x:0,y:0,z:0}:AS.ctx==='pos'?{x:0,y:0,z:0}:centroSel()),B=(t,f,on)=>({t,f,on});let tit='',bs=[];
   switch(AS.p){
     case'pto':{const o=AS.pto,np=nomesPontas(noId(o.a),noId(o.b));tit='Marcar um ponto na linha · medir a partir de onde?';const ir=de=>()=>abreTeclado({pto:Object.assign({},o,{de}),L:o.L});bs=[B('Da ponta '+np[0].replace(/^d[aeo] /,''),ir('a'),1),B('Da ponta '+np[1].replace(/^d[aeo] /,''),ir('b'))];break}
     case'ppos':{const L=P.barras.filter(q=>AS.ids.includes(q.id));tit='A linha é a medida…';const pp=v=>()=>{guarda();poeLado(L);for(const q of L)q.pos=v;desenha();asIr('pcant')};
@@ -1023,6 +1024,9 @@ function asMostra(){const el=$('assist');if(!el)return;
       bs=[B('◸ Meia-esquadria 45°',pc('m45'),1),B('┤ Um topa no outro (90°)',pc('r90')),B('✔ Deixar automático',()=>{AS=null;desenha()})];break}
     case'mover':tit='Mover a peça como?';bs=[B('✋ Arrastar com a caneta',()=>{const pc=AS.pc;AS=null;marcaPeca(pc);modo('mov');DC.aviso('Puxe a peça pela linha ou por um ponto dela. Toque em Selecionar para sair.')},1),
       B('⌨ Digitar quanto (X, Y, Z)',()=>{MAIS=true;AS=null;desenha()}),B('🧲 Encostar em outra peça',()=>{ENC={pc:AS.pc,passo:1};AS=null;desenha()})];break;
+    case'pchm':tit='Chapa de quê? (depois é só tocar nos quadrados)';bs=TAMPO_MAT.map(([k,t])=>B(t,()=>{AS.mat=k;asIr('pche')},PINCEL&&PINCEL.mat===k));break;
+    case'pche':tit='Espessura · '+nomeMat(AS.mat).toLowerCase()+'?';bs=espsDe(AS.mat).map(([t,v])=>B(t,()=>{PINCEL={mat:AS.mat,esp:v};AS={ctx:'pch',p:'pchok',hist:[]};asMostra();DC.aviso('Agora toque nos quadrados fechados: cada um vira '+nomeMat(PINCEL.mat).toLowerCase()+' '+vg(v)+' mm. Tocar numa chapa troca o material dela.')},Math.abs(v-(ESP_MAT[AS.mat]||0))<.01));break;
+    case'pchok':tit='Toque nos quadrados para pôr:';bs=[B(nomeMat(PINCEL.mat)+' '+vg(PINCEL.esp)+' mm',()=>{},1),B('Trocar material',()=>asIr('pchm')),B('Outra espessura',()=>asIr('pche',{mat:PINCEL.mat})),B('✔ Terminar',()=>modo('sel'))];break;
     case'pfok':tit='Toque nas linhas para pôr:';bs=[B(nomePerfil(perfilAtual()),()=>{},1),B('Trocar perfil',()=>asIr('pmat'))];break;
     case'menu':if(AS.ctx==='nos'){tit='O que você quer fazer?';const mais=B('⋯ Mais (mover, arredondar canto…)',()=>{MAIS=true;AS=null;desenha()});
         bs=SEL.nos.size>=3?[B('▰ Tampo',()=>regDeNos(true),1),B('▱ Chapa só nesta área',()=>regDeNos(false)),...pecaBts(B),mais]:[...pecaBts(B),mais];break}
@@ -1125,9 +1129,18 @@ function vaoNoToque(sx,sy){const ray=raio(sx,sy),O=ray.origin.clone().multiplySc
     const env=lo.slice(0,-1).concat(hi.slice(0,-1)).map(x=>x.id).filter((x,i,a)=>a.indexOf(x)===i);
     cands.push({t,ar,vao:ciclo,todo:env,furos,n:pl.n.clone(),d:pl.d,pt:{x:H.x,y:H.y,z:H.z}})}
   cands.sort((a,b)=>Math.abs(a.t-b.t)>1?a.t-b.t:a.ar-b.ar);return cands[0]||null}
-function cantoChapa(sx,sy){const sp=snapPonto(sx,sy);if(!CH.length&&!(sp&&sp.no)&&!pegaBarra(sx,sy)){const f=vaoNoToque(sx,sy);if(f){const L=$('chPega').value==='todo'?f.todo:f.vao,k=[...L].sort().join();if((P.chapas||[]).some(c=>[...c.nos].sort().join()===k&&(c.lado||'cima')===$('chLado').value)){DC.aviso('Esse vão já tem chapa.');return}CH=L.slice();criaChapa();return}DC.aviso('Toque dentro de um quadro fechado (ou nos cantos, um por um).','err');return}
+/* PINCEL de material: escolhe material+espessura uma vez e cada toque num quadro fechado vira chapa (ou troca o material da chapa tocada) */
+let PINCEL=null;
+function pincelToque(sx,sy){const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const h=rc.intersectObjects(PICK.filter(o=>o.userData.chapa),false)[0];let ch=h&&(P.chapas||[]).find(c=>c.id===h.object.userData.chapa);
+  const f=vaoNoToque(sx,sy);if(ch&&f){/* quadro vazio na frente da chapa tocada ganha */const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(f.n.clone().normalize(),VM(noId(f.vao[0]))),q=rc.ray.intersectPlane(pl,new THREE.Vector3());const k=[...f.vao].sort().join();if(q&&q.distanceTo(rc.ray.origin)<h.distance-1e-4&&![...ch.nos].sort().join().includes(k)&&!(P.chapas||[]).some(c=>[...c.nos].sort().join()===k))ch=null}
+  if(ch){if(ch.mat===PINCEL.mat&&Math.abs((ch.esp||0)-PINCEL.esp)<.01){DC.aviso('Essa já é de '+nomeMat(ch.mat).toLowerCase()+' '+vg(ch.esp)+' mm.');return true}guarda();ch.mat=PINCEL.mat;ch.esp=PINCEL.esp;if(ch.aba&&!METAL.includes(ch.mat))delete ch.aba;SEL.chapas=new Set([ch.id]);desenha();DC.aviso((ch.nome?ch.nome+': ':'')+'trocada para '+nomeMat(ch.mat).toLowerCase()+' '+vg(ch.esp)+' mm.');return true}
+  if(!f)return false;REG=f;const pl=planoReg(f);REG.area=areaPolys([[f.vao.map(n=>pl.p2(noId(n)))]]);
+  AR_MAT=PINCEL.mat;AR_TAMPO=false;AR_ABA=0;$('arEsp').value=vg(PINCEL.esp);$('arCanto').value='reto';
+  if(regPerfil()){AR_ENC=false;$('arLado').value='cima'}else{const n=f.n.clone().normalize();$('arLado').value='dentro';AR_ENC=Math.abs(n.x)<.7}
+  const n0=(P.chapas||[]).length;chapearReg();REG=null;if((P.chapas||[]).length>n0)AS={ctx:'pch',p:'pchok',hist:[]};asMostra();return true}
+function cantoChapa(sx,sy){if(PINCEL&&!CH.length&&pincelToque(sx,sy))return;const sp=snapPonto(sx,sy);if(!CH.length&&!(sp&&sp.no)&&!pegaBarra(sx,sy)){const f=vaoNoToque(sx,sy);if(f){const L=$('chPega').value==='todo'?f.todo:f.vao,k=[...L].sort().join();if((P.chapas||[]).some(c=>[...c.nos].sort().join()===k&&(c.lado||'cima')===$('chLado').value)){DC.aviso('Esse vão já tem chapa.');return}CH=L.slice();criaChapa();return}DC.aviso('Toque dentro de um quadro fechado (ou nos cantos, um por um).','err');return}
   if(!CH.length){const q=pegaBarra(sx,sy),L=q&&q.forma&&lacoForma(q.forma);const curva=q&&q.curva;if(L&&(!sp||!sp.no||(curva&&L.includes(sp.no.id)))){const k=[...L].sort().join();if((P.chapas||[]).some(c=>[...c.nos].sort().join()===k)){DC.aviso('Essa forma já tem chapa.');return}CH=L;criaChapa();return}}if(!sp||!sp.no)return;const id=sp.no.id;if(CH.length>=3&&id===CH[0]){criaChapa();return}if(!CH.includes(id))CH.push(id);SEL.nos=new Set(CH);desenha()}
-function criaChapa(){if(CH.length<3){DC.aviso('Toque em 3 ou mais cantos, na ordem da volta.','err');return}guarda();P.chapas=P.chapas||[];P.chapas.push({id:'c'+(P.seq++),nos:CH.slice(),esp:num($('chEsp').value),mat:$('pfMat').value,lado:$('chLado').value});CH=[];SEL.nos=new Set();desenha();DC.aviso('Chapa criada.')}
+function criaChapa(){if(CH.length<3){DC.aviso('Toque em 3 ou mais cantos, na ordem da volta.','err');return}guarda();P.chapas=P.chapas||[];P.chapas.push({id:'c'+(P.seq++),nos:CH.slice(),esp:PINCEL?PINCEL.esp:num($('chEsp').value),mat:PINCEL?PINCEL.mat:$('pfMat').value,lado:$('chLado').value});CH=[];SEL.nos=new Set();desenha();DC.aviso('Chapa criada.')}
 palco.addEventListener('pointerup',solta,true);palco.addEventListener('pointercancel',solta,true);
 /* a Pencil no Safari também gera eventos de toque: não deixa virar giro da vista */
 const estilo=e=>[...e.changedTouches].some(t=>t.touchType==='stylus');
@@ -1238,7 +1251,7 @@ function atualizaPainel(){const pn=$('painel');if(!pn||!P)return;const temSel=SE
   if(boL){const o=ladosCurva(bL);for(const op of $('boLado').options)op.hidden=!o[op.value];if(!o[$('boLado').value])$('boLado').value=Object.keys(o)[0]||'cima'}
   const reg=false;$('pnArea').hidden=true;asMostra();if(reg){for(const k of['menu','chapa','furo','rasgo','ext'])$(k==='menu'?'arMenu':'arP'+k).hidden=AR_P!==k;$('arVolta').hidden=AR_P==='menu'}
   const soBloco=SEL.chapas.size&&!(P.chapas||[]).some(c=>SEL.chapas.has(c.id));/* bloco extrudado: mover/copiar continua no painel */
-  pn.hidden=!(EXTRA||MODO==='chapa'||(MODO==='sel'&&temSel&&(MAIS||soBloco)));
+  pn.hidden=!(EXTRA||(MODO==='chapa'&&!PINCEL)||(MODO==='sel'&&temSel&&(MAIS||soBloco)));
   $('pnVirar').hidden=EXTRA!=='virar';$('pnEsp').hidden=EXTRA!=='esp';$('pnRef').hidden=EXTRA?EXTRA!=='ref':!(gid||dois);
   if(!$('pnRef').hidden){const g=gid&&P.refs[gid];$('refTit').textContent=g?'Reforços ('+P.barras.filter(q=>q.ref===gid).length+'):':dois?(LM.length===2?'Reforços entre as 2 linhas:':'Reforços em volta das '+LM.length+' linhas:'):'Reforços: marque 2 ou mais linhas';$('refFaz').textContent=g?'Atualizar':'Colocar';$('refTira').hidden=$('refPf').hidden=!g;
     if(g&&$('pnRef').dataset.g!==gid){$('refModo').value=g.modo;$('refN').value=g.n||4;$('refMed').value=g.med||'';$('pnRef').dataset.g=gid}if(!g)$('pnRef').dataset.g='';$('refQ').hidden=$('refModo').value!=='igual';$('refM').hidden=$('refModo').value==='igual';
