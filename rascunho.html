@@ -91,7 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
   <div class="barraTopo pal"><div class="bt" id="bSair">⟵ Abas</div><div class="nome" id="pNome"></div><div class="bt" id="bFim" hidden>Fim</div><div class="bt" id="bSalva" title="Salvar no aparelho">💾 Salvar</div><div class="bt" id="bPDF" title="Gerar o PDF do projeto">📄 PDF</div><div class="bt" id="bCorte" title="Planificar tubos e chapas para cortar">✂ Plano de corte</div><div class="bt" id="bAssist" title="Peça um desenho escrevendo ou falando">💬 Assistente</div><div class="bt" id="bFusion" title="Script para abrir as linhas no Fusion 360">⇪ Fusion</div><div class="bt" id="bLimpo" title="Esconder as barras e deixar só a tela">⤢ Só a tela</div></div>
   <div id="tb" class="pal">
     <div class="g"><small>&nbsp;</small><div class="bt ic on" id="tSel">↖<i>Selecionar</i></div></div>
-    <div class="g"><small>ESBOÇO</small><div class="bt ic" id="tLin">╱<i>Linha</i></div><div class="bt ic" id="tRet">▭<i>Retângulo</i></div><div class="bt ic" id="tCirc">◯<i>Círculo</i></div><div class="bt ic" id="tTrena">📏<i>Trena</i></div><div class="bt ic" id="tLivre">〰<i>Livre</i></div><div class="bt ic" id="tPapel">✍<i>Papel</i></div><div class="bt ic" id="bAperf" hidden>✨<i>Aperfeiçoar</i></div><div class="bt ic" id="bConcluir">✔<i>Concluir esboço</i></div></div>
+    <div class="g"><small>ESBOÇO</small><div class="bt ic" id="tLin">╱<i>Linha</i></div><div class="bt ic" id="tRet">▭<i>Retângulo</i></div><div class="bt ic" id="tCirc">◯<i>Círculo</i></div><div class="bt ic" id="tTrena">📏<i>Trena</i></div><div class="bt ic" id="tLivre">〰<i>Livre</i></div><div class="bt ic" id="tPapel">✍<i>Papel</i></div><div class="bt ic" id="bP3D" hidden>⚡<i>Na hora 3D</i></div><div class="bt ic" id="bAperf" hidden>✨<i>Aperfeiçoar</i></div><div class="bt ic" id="bConcluir">✔<i>Concluir esboço</i></div></div>
     <div class="g"><small>MODIFICAR</small><div class="bt ic" id="tMov">✥<i>Mover</i></div><div class="bt ic" id="bApaga">⌫<i>Apagar</i></div><div class="bt ic" id="bVirar">⇅<i>Virar</i></div><div class="bt ic" id="bEsp">⇋<i>Espelhar</i></div><div class="bt ic" id="bReforco">⫼<i>Reforços</i></div><div class="bt ic" id="tPmais">＋<i>Ponto</i></div><div class="bt ic" id="tPmenos">−<i>Ponto</i></div></div>
     <div class="g"><small>CORPO</small><div class="bt ic" id="tPerf">▦<i>Perfil</i></div><div class="bt ic" id="tChapa">▰<i>Chapa</i></div><div class="bt ic" id="tRec">✂<i>Recortar</i></div><div class="bt ic" id="bCorpo">▣<i>Ver corpo</i></div></div>
     <div class="g"><small>AJUDA</small><div class="bt ic" id="bNivel">⬍<i>nível 0</i></div><div class="bt ic" id="bExpl">💥<i>Explodir</i></div><div class="bt ic" id="bEixo">⊥<i>eixo auto</i></div><div class="bt ic" id="bPlano">▱<i>plano auto</i></div><div class="bt ic" id="bGrade">#<i>grade 10</i></div></div>
@@ -443,7 +443,7 @@ function ptIni(sx,sy){const sp=snapPonto(sx,sy);if(sp)return{pt:sp.pt,no:sp.no||
   const g=GRADE;return{pt:{x:Math.round(emM(p.x)/g)*g,y:Math.round(emM(p.y)/g)*g,z:Math.round(emM(p.z)/g)*g},no:null}}
 const prev=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xF98202,depthTest:false}));prev.renderOrder=9;scene.add(prev);prev.visible=false;
 function prevLinhas(ps,fechado){const a=[];for(let i=0;i<ps.length-(fechado?0:1);i++){const p=ps[i],q=ps[(i+1)%ps.length];a.push(mm(p.x),mm(p.y),mm(p.z),mm(q.x),mm(q.y),mm(q.z))}prev.geometry.dispose();prev.geometry=new THREE.BufferGeometry();prev.geometry.setAttribute('position',new THREE.Float32BufferAttribute(a,3));prev.visible=true}
-function prevLimpa(){prev.visible=false;$('rot').hidden=true;rotMeio()}
+function prevLimpa(){prev.visible=false;prev.material.color.setHex(0xF98202);$('rot').hidden=true;rotMeio()}
 /* retângulo: dois cantos no plano mais de frente (ou fixado) */
 let RT=null,TEC_AUTO=!!window.__tecAuto;
 function iniciaRet(sx,sy){const i=ptIni(sx,sy);RT={ini:i.pt,pl:TRAV_PLANO||planoDe(null),du:0,dv:0}}
@@ -519,10 +519,10 @@ function desenhaOv(){const ov=$('ov'),cv=renderer.domElement,w=cv.clientWidth,h=
     ox.strokeStyle='#'+o.material.color.getHexString();ox.lineWidth=lw;ox.setLineDash(o===alinh?[8,6]:[]);ox.beginPath();if(par){for(let i=0;i+1<n;i+=2){const p=pt(i),q=pt(i+1);ox.moveTo(p.x,p.y);ox.lineTo(q.x,q.y)}}else{for(let i=0;i<n;i++){const p=pt(i);i?ox.lineTo(p.x,p.y):ox.moveTo(p.x,p.y)}}ox.stroke()}ox.setLineDash([])}
 /* ===== Livre: endireita, alisa curvas, fecha a forma ===== */
 let LV=null;
-function iniciaLivre(sx,sy){const i=ptIni(sx,sy),pl=TRAV_PLANO||planoDe(null);LV={o:i.pt,pl,pts:[[0,0]]}}
+function iniciaLivre(sx,sy){const i=ptIni(sx,sy),pl=TRAV_PLANO||planoDe(null);LV={o:i.pt,pl,pts:[[0,0]],scr:[[sx,sy]]}}
 function lv3(u,v){const[bu,bv]=BASE[LV.pl];return{x:LV.o.x+bu.x*u+bv.x*v,y:LV.o.y+bu.y*u+bv.y*v,z:LV.o.z+bu.z*u+bv.z*v}}
 function lv2(p){const[bu,bv]=BASE[LV.pl],d=V(p.x-LV.o.x,p.y-LV.o.y,p.z-LV.o.z);return[d.dot(bu),d.dot(bv)]}
-function moveLivre(sx,sy){if(!LV)return;const[,,bn]=BASE[LV.pl],h=noPlano(raio(sx,sy),VM(LV.o),bn);if(!h)return;const q=lv2({x:emM(h.x),y:emM(h.y),z:emM(h.z)}),u=LV.pts[LV.pts.length-1];
+function moveLivre(sx,sy){if(!LV)return;if(MODO==='papel'&&PAPEL3D)p3Guia(sx,sy);if(LV.scr){const u=LV.scr[LV.scr.length-1];if(Math.hypot(sx-u[0],sy-u[1])>=2)LV.scr.push([sx,sy])}const[,,bn]=BASE[LV.pl],h=noPlano(raio(sx,sy),VM(LV.o),bn);if(!h)return;const q=lv2({x:emM(h.x),y:emM(h.y),z:emM(h.z)}),u=LV.pts[LV.pts.length-1];
   if(LV.sx!==undefined&&Math.hypot(sx-LV.sx,sy-LV.sy)<3)return;LV.sx=sx;LV.sy=sy;LV.pts.push(q);prevLinhas(LV.pts.map(p=>lv3(p[0],p[1])),false)}
 const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function reamostra(ps,h){const o=[ps[0]];let acc=0;for(let i=1;i<ps.length;i++){let a=ps[i-1];const b=ps[i];let d=d2(a,b);while(acc+d>=h){const t=(h-acc)/d;a=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];o.push(a);d=d2(a,b);acc=0}acc+=d}if(d2(o[o.length-1],ps[ps.length-1])>h*.3)o.push(ps[ps.length-1]);return o}
@@ -537,14 +537,14 @@ function desvio(ps){const a=ps[0],b=ps[ps.length-1],L=d2(a,b)||1;let m=0;for(con
 function arco3(a,m,b){const c=circ3(a,m,b);if(!c||c.R>1e5)return null;const an=p=>Math.atan2(p[1]-c.c[1],p[0]-c.c[0]);let t0=an(a),tm=an(m),t1=an(b);
   const norm=x=>{while(x<0)x+=2*Math.PI;while(x>=2*Math.PI)x-=2*Math.PI;return x};let d1=norm(t1-t0),dm=norm(tm-t0);if(dm>d1)d1=d1-2*Math.PI;
   const n=Math.max(4,Math.ceil(Math.abs(d1)/(Math.PI/18)));return{R:c.R,pts:Array.from({length:n+1},(_,i)=>{const t=t0+d1*i/n;return[c.c[0]+c.R*Math.cos(t),c.c[1]+c.R*Math.sin(t)]})}}
-function endireita(raw,fechada){let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);const h=Math.max(2,tot/90);let ps=alisa(reamostra(raw,h),fechada,2);if(fechada&&d2(ps[0],ps[ps.length-1])<h*2)ps.pop();
+function endireita(raw,fechada,lim){lim=lim||1.0;let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);const h=Math.max(2,tot/90);let ps=alisa(reamostra(raw,h),fechada,2);if(fechada&&d2(ps[0],ps[ps.length-1])<h*2)ps.pop();
   const n=ps.length,G=GRADE,rg=v=>Math.round(v/G)*G;if(n<3)return null;
   /* bola: forma fechada sem cantos e redonda → círculo perfeito */
   if(fechada){const c=ajCirc(ps);if(c&&c.rms<c.R*.09){let cn=0;const k=3;for(let i=0;i<n;i++){const a=ps[(i-k+n)%n],p=ps[i],b=ps[(i+k)%n];const t=Math.abs(Math.atan2((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]),(p[0]-a[0])*(b[0]-p[0])+(p[1]-a[1])*(b[1]-p[1])));if(t>.9)cn++}
       if(cn<3)return{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}}}}
   /* cantos: onde a direção muda de repente */
   const k=Math.max(2,Math.round(n/30)),ang=i=>{const a=ps[fechada?(i-k+n)%n:Math.max(0,i-k)],p=ps[i],b=ps[fechada?(i+k)%n:Math.min(n-1,i+k)];const ux=p[0]-a[0],uy=p[1]-a[1],vx=b[0]-p[0],vy=b[1]-p[1];if(!(ux||uy)||!(vx||vy))return 0;return Math.abs(Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy))};
-  const A=ps.map((_,i)=>ang(i));let cant=[];for(let i=fechada?0:k;i<(fechada?n:n-k);i++){if(A[i]<1.0)continue;let mx=true;for(let j=-k;j<=k;j++){const w=fechada?(i+j+n)%n:i+j;if(w>=0&&w<n&&A[w]>A[i])mx=false}if(mx&&(!cant.length||i-cant[cant.length-1]>k))cant.push(i)}
+  const A=ps.map((_,i)=>ang(i));let cant=[];for(let i=fechada?0:k;i<(fechada?n:n-k);i++){if(A[i]<lim)continue;let mx=true;for(let j=-k;j<=k;j++){const w=fechada?(i+j+n)%n:i+j;if(w>=0&&w<n&&A[w]>A[i])mx=false}if(mx&&(!cant.length||i-cant[cant.length-1]>k))cant.push(i)}
   let idx;if(fechada){if(!cant.length){const c=ajCirc(ps);if(c&&c.rms<c.R*.12)return{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}};const sp=alisa(reamostra(ps.concat([ps[0]]),Math.max(h*1.2,tot/80)),true,3);sp.pop();return{trechos:[{t:'livre',fech:true,pts:sp.concat([sp[0]])}]}}ps=ps.slice(cant[0]).concat(ps.slice(0,cant[0]+1));idx=cant.map(c=>c-cant[0]).concat([n])}
   else idx=[0].concat(cant,[n-1]);
   /* cada trecho entre cantos: reta só se for bem reta, arco só se encaixar bem, senão curva lisa seguindo o lápis */
@@ -585,6 +585,67 @@ function criaDeTraco(lv,op){LV=lv;
 const papelLin=new THREE.Group();scene.add(papelLin);const matPapel=new THREE.LineBasicMaterial({color:0x4a4f55});
 function desenhaPapel(){while(papelLin.children.length){const o=papelLin.children.pop();o.geometry.dispose()}for(const t of P.papel||[]){LV={o:t.o,pl:t.pl};const g=new THREE.BufferGeometry().setFromPoints(t.pts.map(p=>VM(lv3(p[0],p[1]))));papelLin.add(new THREE.Line(g,matPapel))}LV=null;$('bAperf').hidden=!(P.papel||[]).length}
 function terminaPapel(){const lv=LV;LV=null;prevLimpa();if(!lv||lv.pts.length<3)return;guarda();(P.papel=P.papel||[]).push({o:lv.o,pl:lv.pl,pts:lv.pts.map(p=>[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10])});desenha()}
+/* Papel NA HORA (3D): cada traço é entendido ao soltar a caneta. Reta → encaixa no eixo 3D (X largura, Y fundo, Z altura) que tem a mesma direção na tela;
+   curva → arco ou curva lisa no plano que faz mais sentido; bola/oval → círculo no plano em que ela fica redonda. Começa e termina nos pontos que já existem. */
+let PAPEL3D=(()=>{try{return localStorage.getItem('dc-papel3d')!=='0'}catch(e){return true}})();
+function p3Escala(O){return Math.max(1,emM(cam.position.distanceTo(VM(O)))*.1)}
+function eixoTela(O,ax){const k=p3Escala(O),a=tela(VM(O)),b=tela(VM({x:O.x+ax.x*k,y:O.y+ax.y*k,z:O.z+ax.z*k}));const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);return L<3?null:[dx/L,dy/L]}
+function eixoDe(O,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,d=[dx/L,dy/L];let best=null;
+  for(const k of ['x','y','z']){const e=eixoTela(O,EIXOS[k]);if(!e)continue;const c=d[0]*e[0]+d[1]*e[1];if(!best||Math.abs(c)>Math.abs(best.c))best={k,c}}
+  if(!best||Math.abs(best.c)<Math.cos(15*Math.PI/180))return null;return{k:best.k,s:Math.sign(best.c)}}
+function p3NoPlano(sx,sy,O,pl){const h=noPlano(raio(sx,sy),VM(O),BASE[pl][2]);if(!h)return null;return{x:emM(h.x),y:emM(h.y),z:emM(h.z)}}
+function p3Facing(pls){const dir=cam.getWorldDirection(V(0,0,0));let b=pls[0];for(const c of pls)if(Math.abs(BASE[c][2].dot(dir))>Math.abs(BASE[b][2].dot(dir)))b=c;return b}
+function p3Plano(O,scr,N){/* plano pela origem O: contém o ponto final N, senão o eixo da corda, senão o mais de frente */
+  const all=['xy','xz','yz'];if(N){const dd=all.map(pl=>Math.abs(V(N.x-O.x,N.y-O.y,N.z-O.z).dot(BASE[pl][2])));const m=Math.min(...dd);return p3Facing(all.filter((_,i)=>dd[i]<=m+Math.max(5,m*.1)))}
+  const ax=eixoDe(O,scr[0],scr[scr.length-1]);return p3Facing(ax?{x:['xy','xz'],y:['xy','yz'],z:['xz','yz']}[ax.k]:all)}
+function p3Pts(scr,O,pl){LV={o:O,pl};const o=[];for(const s of scr){const p=p3NoPlano(s[0],s[1],O,pl);if(p)o.push(lv2(p))}LV=null;return o}
+function terminaPapel3D(e){const lv=LV;LV=null;prevLimpa();apagaAcende();const S=lv&&lv.scr;if(!S||S.length<4)return;
+  let tot=0;for(let i=1;i<S.length;i++)tot+=d2(S[i-1],S[i]);if(tot<14)return;
+  const fech=d2(S[0],S[S.length-1])<Math.max(tot*.12,18)&&tot>80,g0=GRADE;let res;GRADE=1;const cd=d2(S[0],S[S.length-1]);if(!fech&&cd>20&&desvio(S)<Math.max(5,cd*.05))res={trechos:[{t:'reta',pts:[S[0],S[S.length-1]]}]};try{if(!res)res=endireita(S,fech,.6);if(res&&res.trechos&&res.trechos.some(t=>t.t!=='reta'))res=endireita(S,fech)}finally{GRADE=g0}if(!res)return;
+  const rg=v=>Math.round(v/g0)*g0,R3=p=>({x:rg(p.x),y:rg(p.y),z:rg(p.z)});guarda();let feito=[];
+  /* bola ou oval fechada: acha o plano em que ela é um círculo */
+  if(res.circ||(fech&&res.trechos.length===1&&res.trechos[0].t!=='reta')){const O=ptIni(S[0][0],S[0][1]).pt;let best=null;
+    for(const pl of ['xy','xz','yz']){const q=p3Pts(S,O,pl);if(q.length<8)continue;const c=ajCirc(q);if(!c||c.R<1)continue;const er=c.rms/c.R;if(!best||er<best.er)best={pl,c,er,q}}
+    if(best&&best.er<.08){LV={o:O,pl:best.pl};const c3=R3(lv3(best.c.c[0],best.c.c[1])),Rr=Math.max(g0,rg(best.c.R));LV=null;const fid='f'+(P.seq++),ns=pontosCirc(c3,best.pl,Rr).map(p=>no(p.x,p.y,p.z));
+      for(let i=0;i<NSEG;i++)barra(ns[i],ns[(i+1)%NSEG],{curva:fid,curvaR:Rr,forma:fid});desenha();DC.aviso('Círculo Ø'+fmt(2*Rr)+' mm ('+best.pl.toUpperCase()+')');return}
+    const pl=best?best.pl:p3Facing(['xy','xz','yz']),q=p3Pts(S,O,pl);if(q.length<4){DESF.pop();return}
+    if(!criaDeTraco({o:O,pl,pts:q},{calado:true,fechada:true}))DESF.pop();else DC.aviso('Curva fechada');desenha();return}
+  const T=res.trechos;const fimSp=snapPonto(S[S.length-1][0],S[S.length-1][1]);
+  let A=fech?ptIni(T[0].pts[0][0],T[0].pts[0][1]).pt:ptIni(S[0][0],S[0][1]).pt;const spA=snapPonto(...(fech?T[0].pts[0]:S[0]));A=spA?A:R3(A);if(spA&&!spA.no){const n0=noNoPonto(A);A={x:n0.x,y:n0.y,z:n0.z}}
+  const fimBar=!fech&&fimSp&&!fimSp.no&&fimSp.barra?fimSp:null;
+  /* eixo de cada reta (pela direção na tela) */
+  const eix=T.map(t=>t.t==='reta'?eixoDe(A,t.pts[0],t.pts[1]):null);let cur=A;
+  for(let i=0;i<T.length;i++){const t=T[i],ult=i===T.length-1,pen=i===T.length-2;let N=ult?(fech?A:(fimSp&&fimSp.no?fimSp.no:fimBar?fimBar.pt:null)):null;const fs=t.pts[t.pts.length-1];let fim;
+    if(t.t==='reta'){const ax=eix[i];
+      const cz=ult&&fimBar&&ax?p3Cruza(cur,EIXOS[ax.k],fimBar.barra):null;
+      if(cz){fim=cz;feito.push('liga na linha')}
+      else if(N&&(!ax||fimBar||K3.filter(k=>Math.abs(N[k]-cur[k])>1).length<=1)){fim={x:N.x,y:N.y,z:N.z}}
+      else if(ax){const u=EIXOS[ax.k].clone().multiplyScalar(ax.s);let L=Math.max(g0,rg(emM(paramReta(VM(cur),u,raio(fs[0],fs[1])))));L=p3Igual(ax.k,L);fim={x:cur.x,y:cur.y,z:cur.z};fim[ax.k]+=ax.s*L;
+        if(pen&&fech&&eix[i+1]&&eix[i+1].k!==ax.k)fim[ax.k]=A[ax.k];
+        const sn=snapPonto(fs[0],fs[1]);if(sn&&sn.no&&K3.filter(k=>Math.abs(sn.no[k]-cur[k])>1).length===1&&Math.abs(sn.no[ax.k]-cur[ax.k])>1)fim={x:sn.no.x,y:sn.no.y,z:sn.no.z};feito.push('reta '+ax.k.toUpperCase()+' '+fmt(Math.abs(fim[ax.k]-cur[ax.k])))}
+      else if(N)fim={x:N.x,y:N.y,z:N.z};
+      else{const p=p3NoPlano(fs[0],fs[1],cur,p3Facing(['xy','xz','yz']));if(!p)continue;fim=R3(p);feito.push('reta inclinada')}
+      barra(noNoPonto(cur),noNoPonto(fim))}
+    else{const pl=p3Plano(cur,t.pts,N),q=p3Pts(t.pts,cur,pl);if(q.length<3)continue;LV={o:cur,pl};
+      if(!N){const p=p3NoPlano(fs[0],fs[1],cur,pl);N=p?R3(p):null}if(!N){LV=null;continue}if(ult&&fimBar){const nn=noNoPonto(N);N={x:nn.x,y:nn.y,z:nn.z}}const f2=lv2(N);q[0]=[0,0];q[q.length-1]=f2;LV=null;
+      criaDeTraco({o:cur,pl,pts:q},{calado:true,fechada:false,ini2:[0,0],fim2:f2});fim={x:N.x,y:N.y,z:N.z};feito.push(t.t==='arco'?'arco':'curva')}
+    cur=fim}
+  desenha();DC.aviso(feito.length?feito.slice(0,4).join(' · ')+(feito.length>4?' …':''):'Traço entendido')}
+const K3=['x','y','z'];
+/* ponto da linha q mais perto da reta cur + eixo·t (se as duas quase se cruzam) */
+function p3Cruza(cur,u,q){const a=noId(q.a),b=noId(q.b);if(!a||!b)return null;const A=V(a.x,a.y,a.z),w=V(b.x-a.x,b.y-a.y,b.z-a.z),L=w.length();if(L<1)return null;w.normalize();const C=V(cur.x,cur.y,cur.z),uu=u.clone().normalize();
+  const r=C.clone().sub(A),bb=uu.dot(w),den=1-bb*bb;if(den<1e-6)return null;const d=uu.dot(r),e=w.dot(r),t=(bb*e-d)/den,s2=(e-bb*d)/den;if(s2<=0||s2>=L)return null;
+  const p1=C.clone().add(uu.clone().multiplyScalar(t)),p2=A.clone().add(w.clone().multiplyScalar(s2));if(p1.distanceTo(p2)>Math.max(15,Math.abs(t)*.08))return null;const k=Math.round;return{x:k(p2.x*10)/10,y:k(p2.y*10)/10,z:k(p2.z*10)/10}}
+/* enquanto risca: cor da direção (X vermelho, Y verde, Z azul) e direção + graus perto da caneta */
+const P3NOME={x:['→ largura','← largura'],y:['↗ fundo','↙ frente'],z:['↑ altura','↓ desce']};
+function p3Guia(sx,sy){if(!LV||!LV.scr||LV.scr.length<3){return}const S=LV.scr,a=S[0],cd=d2(a,[sx,sy]);if(cd<12)return;
+  const curva=desvio(S.concat([[sx,sy]]))>Math.max(6,cd*.07);let t,k=null;
+  if(curva){t='〰 curva';}
+  else{const ax=eixoDe(LV.o,a,[sx,sy]);if(ax){k=ax.k;const u=EIXOS[k].clone().multiplyScalar(ax.s),L=Math.abs(Math.round(emM(paramReta(VM(LV.o),u,raio(sx,sy)))/GRADE)*GRADE);t=k.toUpperCase()+' '+P3NOME[k][ax.s>0?0:1]+'  '+fmt(L)+' mm'}
+    else{let g=Math.round(Math.atan2(-(sy-a[1]),sx-a[0])*180/Math.PI);if(g<-90)g+=180;if(g>90)g-=180;t='inclinada '+Math.abs(g)+'°'}}
+  prev.material.color.setHex(k?CORE[k]:0xF98202);mostraRot(sx+18,sy-34,t,k)}
+/* medida parecida com uma que já existe no mesmo eixo (até 6%) → fica igual: o dado sai com os lados iguais */
+function p3Igual(k,L){let best=null;for(const q of P.barras){const a=noId(q.a),b=noId(q.b);if(!a||!b)continue;const d=K3.map(j=>Math.abs(b[j]-a[j]));if(d.filter(x=>x>1).length!==1)continue;const m=Math.max(...d);if(Math.abs(m-L)<=L*.06&&(!best||Math.abs(m-L)<Math.abs(best-L)))best=m}return best||L}
 function aperfeicoar(){const L=P.papel||[];if(!L.length)return;guarda();
   /* pontas que quase se encostam viram o mesmo ponto (para fechar a piscina, a escada…) */
   const pontas=[];let tam=0;for(const t of L){LV={o:t.o,pl:t.pl};const a=lv3(...t.pts[0]),b=lv3(...t.pts[t.pts.length-1]);pontas.push(a,b);for(let i=1;i<t.pts.length;i++)tam+=d2(t.pts[i-1],t.pts[i])}
@@ -668,7 +729,7 @@ palco.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)retur
   PEN=e.pointerId;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
   if(MODO==='lin')iniciaTraco(sx,sy);else if(MODO==='ret')iniciaRet(sx,sy);else if(MODO==='circ')iniciaCirc(sx,sy);else if(MODO==='livre'||MODO==='papel')iniciaLivre(sx,sy);else if(MODO==='trena')iniciaTrena(sx,sy);else if(MODO==='mov')iniciaMove(sx,sy);else MARC={sx,sy}},true);
 palco.addEventListener('pointermove',e=>{if(e.pointerId!==PEN)return;e.stopPropagation();const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;if(MODO==='lin'){if(T)moveTraco(sx,sy)}else if(MODO==='ret')moveRet(sx,sy);else if(MODO==='circ')moveCirc(sx,sy);else if(MODO==='livre'||MODO==='papel')moveLivre(sx,sy);else if(MODO==='trena')moveTrena(sx,sy);else if(MODO==='mov')moveNo(sx,sy)},true);
-const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(MODO==='lin')terminaTraco();else if(MODO==='ret')terminaRet();else if(MODO==='circ')terminaCirc();else if(MODO==='livre')terminaLivre(e);else if(MODO==='papel')terminaPapel();else if(MODO==='trena')terminaTrena();else if(MODO==='mov')terminaMove();else if(MARC){const r=renderer.domElement.getBoundingClientRect();toque(e.clientX-r.left,e.clientY-r.top);MARC=null}};
+const solta=e=>{if(e.pointerId!==PEN)return;e.stopPropagation();PEN=null;if(MODO==='lin')terminaTraco();else if(MODO==='ret')terminaRet();else if(MODO==='circ')terminaCirc();else if(MODO==='livre')terminaLivre(e);else if(MODO==='papel'){if(PAPEL3D)terminaPapel3D(e);else terminaPapel()}else if(MODO==='trena')terminaTrena();else if(MODO==='mov')terminaMove();else if(MARC){const r=renderer.domElement.getBoundingClientRect();toque(e.clientX-r.left,e.clientY-r.top);MARC=null}};
 /* toque curto do dedo (sem arrastar, um dedo só) também seleciona, aplica perfil e marca cantos; arrastar continua girando a vista */
 const DEDOS=new Map();
 palco.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.target!==renderer.domElement)return;DEDOS.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),n:DEDOS.size+1})},true);
@@ -971,8 +1032,8 @@ cuboS.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1
 $('cubo').addEventListener('pointerup',e=>{const r=e.target.getBoundingClientRect(),nd=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(nd,cuboC);const h=rc.intersectObjects(cubo.children,false)[0];if(h)vista(VISTAS[h.object.userData.vista].clone())});
 
 /* ===== ferramentas ===== */
-const DICAS={pmais:'＋ Ponto: toque numa linha para pôr um ponto ali (para ligar outra linha ou dobrar)',pmenos:'− Ponto: toque num ponto para tirar (as duas linhas viram uma) · os pontos escondidos das curvas aparecem aqui',trena:'Trena: toque numa LINHA e puxe para o lado → aparece a medida; solte e digite (ex.: 900) que a forma ajusta · ponto a ponto também · toque no número para mudar',papel:'Papel: rascunhe à vontade como no papel (piscina, escada, qualquer coisa) · depois toque em ✨ Aperfeiçoar para virar linhas 3D',rec:'Recortar: desenhe a forma do corte em cima da chapa (Retângulo, Círculo ou Livre) e toque na linha dela · dentro da chapa vira furo, na borda tira o pedaço',sel:'Selecionar: toque (Pencil ou dedo) nas linhas, nós ou chapas · nada sai do lugar',lin:'Linha: arraste com a Pencil (trava no eixo) · toque num nó para começar dali · Fim encerra',ret:'Retângulo: toque num canto e arraste até o outro (no plano mais de frente) · a medida exata você acerta com a Trena',livre:'Livre: desenhe à mão (reta, curva, meia-lua, bola) · o app endireita as retas, alisa as curvas e fecha a forma · forma fechada vira chapa na ferramenta Chapa',circ:'Círculo: toque no centro e arraste o raio · depois digite o diâmetro (vira peça calandrada)',mov:'Mover: arraste um nó ou uma linha inteira (estica as barras ligadas) · toque nos nós para mover vários juntos',perf:'Perfil: escolha no cartão ao lado (De quê? → qual perfil → medida) e vá tocando nas linhas',chapa:'Chapa: toque DENTRO do quadro (vão) e ela já é criada · escolha embaixo: por cima/por baixo, só o vão/o quadro todo · ou toque nos cantos um por um'};
-function modo(m){const ant=MODO;MODO=m;if(m!=='sel'){REG=null;AS=null}apagaAcende();if(m!=='trena')trenaLin.visible=false;scene.background.setHex(m==='papel'?0xf6f1e3:0xe9ecef);if(m!=='sel')EXTRA=null;if(!['sel','mov'].includes(ant))SEL={nos:new Set(),barras:new Set(),chapas:new Set()};for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa'],['rec','tRec'],['pmais','tPmais'],['pmenos','tPmenos'],['trena','tTrena'],['papel','tPapel']])$(id).classList.toggle('on',m===k);
+const DICAS={pmais:'＋ Ponto: toque numa linha para pôr um ponto ali (para ligar outra linha ou dobrar)',pmenos:'− Ponto: toque num ponto para tirar (as duas linhas viram uma) · os pontos escondidos das curvas aparecem aqui',trena:'Trena: toque numa LINHA e puxe para o lado → aparece a medida; solte e digite (ex.: 900) que a forma ajusta · ponto a ponto também · toque no número para mudar',papel:'Papel ⚡ na hora: risque como no papel; ao soltar a caneta a reta encaixa no eixo 3D (largura, fundo ou altura, pela direção na tela), a curva fica lisa e a bola vira círculo · comece num ponto que já existe para continuar o desenho (um dado: risque o quadrado de baixo, as 4 pernas para cima e o quadrado de cima) · ✍ Rabisco solto = aperfeiçoar depois',rec:'Recortar: desenhe a forma do corte em cima da chapa (Retângulo, Círculo ou Livre) e toque na linha dela · dentro da chapa vira furo, na borda tira o pedaço',sel:'Selecionar: toque (Pencil ou dedo) nas linhas, nós ou chapas · nada sai do lugar',lin:'Linha: arraste com a Pencil (trava no eixo) · toque num nó para começar dali · Fim encerra',ret:'Retângulo: toque num canto e arraste até o outro (no plano mais de frente) · a medida exata você acerta com a Trena',livre:'Livre: desenhe à mão (reta, curva, meia-lua, bola) · o app endireita as retas, alisa as curvas e fecha a forma · forma fechada vira chapa na ferramenta Chapa',circ:'Círculo: toque no centro e arraste o raio · depois digite o diâmetro (vira peça calandrada)',mov:'Mover: arraste um nó ou uma linha inteira (estica as barras ligadas) · toque nos nós para mover vários juntos',perf:'Perfil: escolha no cartão ao lado (De quê? → qual perfil → medida) e vá tocando nas linhas',chapa:'Chapa: toque DENTRO do quadro (vão) e ela já é criada · escolha embaixo: por cima/por baixo, só o vão/o quadro todo · ou toque nos cantos um por um'};
+function modo(m){const ant=MODO;MODO=m;if(m!=='sel'){REG=null;AS=null}apagaAcende();if(m!=='trena')trenaLin.visible=false;scene.background.setHex(m==='papel'?0xf6f1e3:0xe9ecef);$('bP3D').hidden=m!=='papel';if(m!=='sel')EXTRA=null;if(!['sel','mov'].includes(ant))SEL={nos:new Set(),barras:new Set(),chapas:new Set()};for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa'],['rec','tRec'],['pmais','tPmais'],['pmenos','tPmenos'],['trena','tTrena'],['papel','tPapel']])$(id).classList.toggle('on',m===k);
   CADEIA=null;CH=[];fechaTeclado();$('bFim').hidden=m!=='lin';prevLimpa();if(m!=='sel'&&m!=='mov')SEL={nos:new Set(),barras:new Set(),chapas:new Set()};$('dica').textContent=DICAS[m];desenha()}
 for(const[k,id]of[['sel','tSel'],['lin','tLin'],['ret','tRet'],['circ','tCirc'],['livre','tLivre'],['mov','tMov'],['perf','tPerf'],['chapa','tChapa'],['rec','tRec'],['pmais','tPmais'],['pmenos','tPmenos'],['trena','tTrena'],['papel','tPapel']])$(id).onclick=()=>modo(MODO===k&&k!=='sel'?'sel':k);
 $('bLimpo').onclick=()=>{const l=$('palco').classList.toggle('limpo');$('bLimpo').classList.toggle('on',l);$('bLimpo').textContent=l?'⤡ Barras':'⤢ Só a tela'};
@@ -1024,7 +1085,7 @@ function concluiEsboco(){if(P.esbocoFechado){P.esbocoFechado=false;marcaEsboco()
     const ns=new Set(comp_.flatMap(x=>[x.a,x.b]));if(comp_.length>=3&&[...ns].every(nn=>(adj[nn]||[]).length===2)){const f='f'+(P.seq++);comp_.forEach(x=>x.forma=f);nf++}}
   P.esbocoFechado=true;SEL={nos:new Set(),barras:new Set(),chapas:new Set()};modo('sel');marcaEsboco();desenha();DC.aviso('Esboço concluído'+(nf?' · '+nf+' contorno(s) fechado(s)':'')+'. Agora: Perfil, Chapa, Extrudar… (✏️ Editar esboço reabre).')}
 function marcaEsboco(){const f=!!(P&&P.esbocoFechado);for(const id of['tLin','tRet','tCirc','tLivre','tPapel','tPmais','tPmenos','tMov'])$(id).classList.toggle('off',f);$('bConcluir').innerHTML=f?'✏️<i>Editar esboço</i>':'✔<i>Concluir esboço</i>';$('bConcluir').classList.toggle('on',f)}
-$('bConcluir').onclick=concluiEsboco;$('bExpl').onclick=()=>{EXPL=EXPL?0:.6;$('bExpl').classList.toggle('on',!!EXPL);if(EXPL&&!VERCORPO)$('bCorpo').click();desenha()};$('bAperf').onclick=aperfeicoar;
+$('bConcluir').onclick=concluiEsboco;$('bExpl').onclick=()=>{EXPL=EXPL?0:.6;$('bExpl').classList.toggle('on',!!EXPL);if(EXPL&&!VERCORPO)$('bCorpo').click();desenha()};$('bAperf').onclick=aperfeicoar;const p3Bt=()=>{$('bP3D').innerHTML=PAPEL3D?'⚡<i>Na hora 3D</i>':'✍<i>Rabisco solto</i>';$('bP3D').classList.toggle('on',PAPEL3D)};p3Bt();$('bP3D').onclick=()=>{PAPEL3D=!PAPEL3D;try{localStorage.setItem('dc-papel3d',PAPEL3D?'1':'0')}catch(e){}p3Bt();DC.aviso(PAPEL3D?'Na hora 3D: cada traço vira linha certa ao soltar a caneta (reta no eixo, curva lisa, bola vira círculo)':'Rabisco solto: desenhe tudo e depois toque em ✨ Aperfeiçoar')};
 $('chTiraCorte').onclick=()=>{const c=(P.chapas||[]).concat(P.solidos||[]).filter(x=>SEL.chapas.has(x.id)&&x.cortes&&x.cortes.length);if(!c.length)return;guarda();for(const x of c)delete x.cortes;desenha();DC.aviso('Recortes tirados.')};
 /* teclado de números na tela (campos .num) — o teclado do iPad não abre */
 let TN=null;const tnMostra=()=>{$('tnVal').textContent=TN?TN.value||' ':''};
