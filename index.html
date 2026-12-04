@@ -261,9 +261,9 @@ function construir(fn,P){
       const lu=Math.hypot(...u),lv=Math.hypot(...v);if(!lu||!lv)continue;
       const d=(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/(lu*lv);ang.push(r1(Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI));}
     M.push({pts,g,curva:true,nota:nota||('dobrada · '+ang.length+' dobra(s): '+ang.map(a=>a+'°').join(', '))});};
-  const PN=[],PNN=[],PNL=[],X=[];let AN=null;
+  const PN=[],PNN=[],PNL=[],PNV=[],X=[];let AN=null;
   const okP=p=>Array.isArray(p)&&p.length===3&&p.every(v=>isFinite(v));
-  const painel=(pts,op)=>{if(Array.isArray(pts)&&pts.length>=3&&pts.every(okP)){const o=typeof op==='object'&&op?op:{nome:op};PN.push(pts);PNN.push(String(o.nome||''));PNL.push(o.lista!==false);}};
+  const painel=(pts,op)=>{if(Array.isArray(pts)&&pts.length>=3&&pts.every(okP)){const o=typeof op==='object'&&op?op:{nome:op};PN.push(pts);PNN.push(String(o.nome||''));PNL.push(o.lista!==false);PNV.push(Array.isArray(o.n)&&o.n.length===3?o.n:null);}};
   /* peças detalhadas: rolo (tubo + eixo com pontas), pino, chapa recortada (planificada na folha) */
   const rolo=o=>{if(!o||!okP(o.a)||!okP(o.b))return;chk();const d=Math.max(5,+o.d||76.2);X.push({tipo:'rolo',a:o.a,b:o.b,d,eixo:Math.max(10,+o.eixo||Math.round(Math.max(20,d/3))),ponta:Math.max(0,o.ponta==null?60:+o.ponta),nome:String(o.nome||'rolo'),g:o.g||''});};
   const pino=o=>{if(!o||!okP(o.a)||!okP(o.b))return;chk();X.push({tipo:'pino',a:o.a,b:o.b,d:Math.max(3,+o.d||20),nome:String(o.nome||'pino'),g:o.g||''});};
@@ -284,7 +284,7 @@ function construir(fn,P){
       if(seen.has(k1)||seen.has(k2))continue;seen.add(k1);}
     out.push(m);
   }
-  PN.nomes=PNN;PN.lista=PNL;out.paineis=PN;out.extras=X.filter(x=>x.tipo!=='chapa'||DC.planificar(x.pts).area>1);out.anim=AN;out.blocos=BL;out.itens=IT;
+  PN.nomes=PNN;PN.lista=PNL;PN.ns=PNV;out.paineis=PN;out.extras=X.filter(x=>x.tipo!=='chapa'||DC.planificar(x.pts).area>1);out.anim=AN;out.blocos=BL;out.itens=IT;
   return out;
 }
 const cortar=DC.cortar;
@@ -296,6 +296,25 @@ function areaPainel(pts){let x=0,y=0,z=0;for(let i=0;i<pts.length;i++){const a=p
 
 
 function chapaCfg(){return Object.assign({cor:'cinza',esp:3,lado:'fora'},MOD&&MOD.chapa||{});}
+/* chapeamento em PLACAS do tamanho de compra (ex.: 1220 × 2440): cada painel retangular é dividido, com as emendas em cima dos perfis quando dá */
+function emPlacas(M){const PN=M.paineis;if(!PN||!PN.length)return;const pc=chapaCfg().placa;if(pc===0)return;const[s1,s2]=Array.isArray(pc)?pc:[1220,2440],big=Math.max(s1,s2),small=Math.min(s1,s2);
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(...a),mul=(a,k)=>a.map(x=>x*k),add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const nos=M.flatMap(m=>m.pts),nP=[],nN=[],nL=[],nV=[];
+  const corta=(L0,L,mx,cand)=>{const r=[L0];let p=L0;while(L-p>mx+.5){let b=null;for(const c of cand)if(c>p+200&&c<=p+mx+.5&&(b===null||c>b))b=c;if(b===null)b=p+mx;r.push(b);p=b}r.push(L);return r};
+  /* recorte de polígono por semiplano (Sutherland–Hodgman) */
+  const clip=(Q,f)=>{const o=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],fa=f(a),fb=f(b);if(fa>=0)o.push(a);if((fa>=0)!==(fb>=0)){const k=fa/(fa-fb);o.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}}return o};
+  const area2=Q=>{let s=0;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];s+=a[0]*b[1]-b[0]*a[1]}return Math.abs(s)/2};
+  PN.forEach((pts,ix)=>{const nm=(PN.nomes||[])[ix]||'',ls=PN.lista?PN.lista[ix]:true,nv=PN.ns?PN.ns[ix]:null,push=q=>{nP.push(q);nN.push(nm);nL.push(ls);nV.push(nv)};
+    if(pts.length<3){push(pts);return}let n=[0,0,0];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1])}const ln=len(n);if(ln<1){push(pts);return}n=mul(n,1/ln);
+    if(pts.some(q=>Math.abs(dot(sub(q,pts[0]),n))>2)){push(pts);return}/* não é plano: fica como está */
+    let eu=null,best=0;for(let i=0;i<pts.length;i++){const d=sub(pts[(i+1)%pts.length],pts[i]),l=len(d);if(l>best){best=l;eu=mul(d,1/l)}}const ev=crs(n,eu),A=pts[0];
+    const Q=pts.map(q=>{const w=sub(q,A);return[dot(w,eu),dot(w,ev)]}),t0=Math.min(...Q.map(q=>q[0])),t1=Math.max(...Q.map(q=>q[0])),r0=Math.min(...Q.map(q=>q[1])),r1=Math.max(...Q.map(q=>q[1]));
+    if(t1-t0<=big+.5&&r1-r0<=small+.5||t1-t0<=small+.5&&r1-r0<=big+.5){push(pts);return}
+    const cu=new Set(),cv=new Set();for(const q of nos){const w=sub(q,A);if(Math.abs(dot(w,n))>150)continue;const t=dot(w,eu),r=dot(w,ev);if(t>t0+1&&t<t1-1&&r>r0-60&&r<r1+60)cu.add(Math.round(t));if(r>r0+1&&r<r1-1&&t>t0-60&&t<t1+60)cv.add(Math.round(r))}
+    const op=[[big,small],[small,big]].map(([mu,mv])=>[corta(t0,t1,mu,cu),corta(r0,r1,mv,cv)]).sort((a,b)=>(a[0].length-1)*(a[1].length-1)-(b[0].length-1)*(b[1].length-1))[0],[tu,tv]=op;
+    for(let i=1;i<tu.length;i++)for(let j=1;j<tv.length;j++){let C=clip(Q,q=>q[0]-tu[i-1]);C=clip(C,q=>tu[i]-q[0]);C=clip(C,q=>q[1]-tv[j-1]);C=clip(C,q=>tv[j]-q[1]);
+      C=C.filter((a,k)=>{const b=C[(k+C.length-1)%C.length];return Math.hypot(a[0]-b[0],a[1]-b[1])>.5});if(C.length<3||area2(C)<100)continue;push(C.map(([t,r])=>add(add(A,mul(eu,t)),mul(ev,r))))}});
+  PN.length=0;PN.push(...nP);PN.nomes=nN;PN.lista=nL;PN.ns=nV}
 function chapaPorFora(M){
   const PN=M.paineis;if(!PN||!PN.length)return;
   const all=PN.flat(),c=[0,1,2].map(k=>all.reduce((s,p)=>s+p[k],0)/all.length);
@@ -304,9 +323,9 @@ function chapaPorFora(M){
     const a=pts[0],b=pts[1],d=pts[2],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];
     let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
     const pc=[0,1,2].map(k=>pts.reduce((s,p)=>s+p[k],0)/pts.length);
-    if((pc[0]-c[0])*n[0]+(pc[1]-c[1])*n[1]+(pc[2]-c[2])*n[2]<0)n=n.map(x=>-x);
+    const nd=PN.ns&&PN.ns[ix];if(nd)n=nd.slice();else if((pc[0]-c[0])*n[0]+(pc[1]-c[1])*n[1]+(pc[2]-c[2])*n[2]<0)n=n.map(x=>-x);
     const mn=[0,1,2].map(k=>Math.min(...pts.map(p=>p[k]))-60),mx=[0,1,2].map(k=>Math.max(...pts.map(p=>p[k]))+60);
-    {const sdq=q=>(q[0]-a[0])*n[0]+(q[1]-a[1])*n[1]+(q[2]-a[2])*n[2];
+    if(!nd){const sdq=q=>(q[0]-a[0])*n[0]+(q[1]-a[1])*n[1]+(q[2]-a[2])*n[2];
      for(const mg of[0,1500,4000]){let vote=0;const dentroLat=q=>q.every((v,k)=>Math.abs(n[k])>.7||(v>=mn[k]-mg&&v<=mx[k]+mg));
        for(const m of st){const A=m.pts[0],B=m.pts[m.pts.length-1];
          for(const[P,Q]of[[A,B],[B,A]])if(Math.abs(sdq(P))<5&&dentroLat(P)){const sq=sdq(Q);if(Math.abs(sq)>5)vote+=sq>0?1:-1;}}
@@ -472,6 +491,7 @@ PR.piscina={
   {id:'travY',nome:'Vão máx. entre montantes (todos os quadros)',tipo:'num',valor:1000,grupo:'Módulos'},
   {id:'paraf',nome:'Parafuso de ligação',tipo:'sel',valor:'M10',opcoes:['M8','M10','M12'],grupo:'Módulos'},
   {id:'parafEsp',nome:'Espaç. dos parafusos',tipo:'num',valor:300,grupo:'Módulos'},
+  {id:'plLat',nome:'Placas das paredes',tipo:'sel',valor:'Inteira (recortada na escada e prainha)',opcoes:['Inteira (recortada na escada e prainha)','Dividida (meio e escada/prainha separadas)'],grupo:'Placas'},
   {id:'aresta',nome:'Cantoneira nas arestas',tipo:'bool',valor:false,grupo:'Arestas'},
   {id:'borda',nome:'Borda externa',tipo:'bool',valor:true,grupo:'Borda'},
   {id:'bLarg',nome:'Largura da aba',tipo:'num',valor:200,grupo:'Borda',se:'borda'},
@@ -606,13 +626,24 @@ PR.piscina={
     for(const y of divPts([0,W],W/Math.max(1,P.bTril-1)))add([0,y,-2*h],[L,y,-2*h],'s','trilho',{livre:true});}
   /* chapa por cima, nas mesmas células */
   for(let i=0;i<cx.length-1;i++)for(let j=0;j<cy.length-1;j++){const d=D[i][j],xa=cx[i],xb=cx[i+1],ya=cy[j],yb2=cy[j+1];
-    painel([[xa,ya,d],[xb,ya,d],[xb,yb2,d],[xa,yb2,d]]);
-    if(j===0)painel([[xa,0,0],[xb,0,0],[xb,0,d],[xa,0,d]]);
-    if(j===cy.length-2)painel([[xa,W,0],[xb,W,0],[xb,W,d],[xa,W,d]]);
-    if(i===0)painel([[0,ya,0],[0,yb2,0],[0,yb2,d],[0,ya,d]]);
-    if(i===cx.length-2)painel([[L,ya,0],[L,yb2,0],[L,yb2,d],[L,ya,d]]);
-    if(i<cx.length-2&&Math.abs(D[i+1][j]-d)>1)painel([[xb,ya,d],[xb,yb2,d],[xb,yb2,D[i+1][j]],[xb,ya,D[i+1][j]]]);
-    if(j<cy.length-2&&Math.abs(D[i][j+1]-d)>1)painel([[xa,yb2,d],[xb,yb2,d],[xb,yb2,D[i][j+1]],[xa,yb2,D[i][j+1]]]);}
+    painel([[xa,ya,d],[xb,ya,d],[xb,yb2,d],[xa,yb2,d]],{nome:'Placa do fundo',n:[0,0,1]});
+    const PDiv=!/^Inteira/.test(P.plLat||'Inteira');
+    if(PDiv&&j===0)painel([[xa,0,0],[xb,0,0],[xb,0,d],[xa,0,d]],{nome:'Placa da parede',n:[0,-1,0]});
+    if(PDiv&&j===cy.length-2)painel([[xa,W,0],[xb,W,0],[xb,W,d],[xa,W,d]],{nome:'Placa da parede',n:[0,1,0]});
+    if(PDiv&&i===0)painel([[0,ya,0],[0,yb2,0],[0,yb2,d],[0,ya,d]],{nome:'Placa da parede',n:[-1,0,0]});
+    if(PDiv&&i===cx.length-2)painel([[L,ya,0],[L,yb2,0],[L,yb2,d],[L,ya,d]],{nome:'Placa da parede',n:[1,0,0]});
+    if(i<cx.length-2&&Math.abs(D[i+1][j]-d)>1)painel([[xb,ya,d],[xb,yb2,d],[xb,yb2,D[i+1][j]],[xb,ya,D[i+1][j]]],{nome:'Placa do espelho',n:[D[i+1][j]>d?-1:1,0,0]});
+    if(j<cy.length-2&&Math.abs(D[i][j+1]-d)>1)painel([[xa,yb2,d],[xb,yb2,d],[xb,yb2,D[i][j+1]],[xa,yb2,D[i][j+1]]],{nome:'Placa do espelho',n:[0,D[i][j+1]>d?-1:1,0]});}
+  /* paredes inteiras: uma placa recortada no degrau (escada/prainha), sem sobra */
+  if(/^Inteira/.test(P.plLat||'Inteira')){const parede=(cs,dd,pt,n)=>{const q=[pt(cs[0],0),pt(cs[cs.length-1],0)];for(let k=cs.length-2;k>=0;k--){q.push(pt(cs[k+1],dd[k]),pt(cs[k],dd[k]))}
+      const r=q.filter((a,k)=>{const b=q[(k+q.length-1)%q.length];return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>.5});painel(r,{nome:'Placa da parede',n})};
+    const nx=cx.length-1,ny=cy.length-1;
+    parede(cx,D.map(c=>c[0]),(t,z)=>[t,0,z],[0,-1,0]);parede(cx,D.map(c=>c[ny-1]),(t,z)=>[t,W,z],[0,1,0]);
+    parede(cy,D[0],(t,z)=>[0,t,z],[-1,0,0]);parede(cy,D[nx-1],(t,z)=>[L,t,z],[1,0,0])}
+  /* borda (aba) também em placas, entre as travessas da borda */
+  if(P.borda){const b=P.bLarg,ab={nome:'Placa da borda (aba)',n:[0,0,-1]},xc=[-b,...xs.filter(x=>x>0&&x<L),L+b].sort((a,c)=>a-c);xc.splice(1,0,0);xc.splice(xc.length-1,0,L);
+    for(let k=1;k<xc.length;k++){const a=xc[k-1],c=xc[k];if(c-a<1)continue;painel([[a,-b,0],[c,-b,0],[c,0,0],[a,0,0]],ab);painel([[a,W,0],[c,W,0],[c,W+b,0],[a,W+b,0]],ab)}
+    painel([[-b,0,0],[0,0,0],[0,W,0],[-b,W,0]],ab);painel([[L,0,0],[L+b,0,0],[L+b,W,0],[L,W,0]],ab)}
   if(P.aresta){for(const[xx,yy] of [[0,0],[0,W],[L,0],[L,W]])add([xx,yy,0],[xx,yy,f(xx,yy)],'c','aresta',{livre:true});}
  })};
 PR.mesa={
@@ -1206,10 +1237,12 @@ function opcoesChapa(){const box=$('chapaOpts');if(!box)return;const temPN=LAST.
   box.innerHTML=`<b style="color:var(--tx)">Chapa:</b>
    <span class="chip ${c.cor==='branco'?'on':''}" data-c="branco">Branca</span><span class="chip ${c.cor==='cinza'?'on':''}" data-c="cinza">Cinza</span>
    <span class="chip ${c.lado==='fora'?'on':''}" data-l="fora">Por fora</span><span class="chip ${c.lado==='dentro'?'on':''}" data-l="dentro">Por dentro</span>
-   <span>esp. <input type="number" step="0.5" id="chEsp" value="${c.esp}"> mm</span>`;
+   <span>esp. <input type="number" step="0.5" id="chEsp" value="${c.esp}"> mm</span>
+   <b style="color:var(--tx)">Placa:</b>${[[1220,2440],[1000,2000],[1250,3000],[1500,3000]].map(([a,b])=>`<span class="chip ${JSON.stringify(c.placa||[1220,2440])===JSON.stringify([a,b])?'on':''}" data-p="${a},${b}">${a} × ${b}</span>`).join('')}<span class="chip ${c.placa===0?'on':''}" data-p="0">Inteira</span>`;
   const set=o=>{MOD.chapa=Object.assign(chapaCfg(),o);upd();};
   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>set({cor:b.dataset.c}));
   box.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>set({lado:b.dataset.l}));
+  box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>set({placa:b.dataset.p==='0'?0:b.dataset.p.split(',').map(Number)}));
   $('chEsp').onchange=()=>set({esp:Math.max(.5,+$('chEsp').value||3)});}
 let MSGSEL='';function avisoSel(t){MSGSEL=t;const e=$('selMsg');if(e){e.textContent=t;e.style.display=t?'':'none';if(t)setTimeout(()=>e.scrollIntoView({behavior:'smooth',block:'center'}),80);}}
 function painelSel(){
@@ -1362,7 +1395,7 @@ function migraPiscina(v){const mods=[],L=v.C||10000;
 function upd(reset){
   if(MOD&&MOD.ajustes){const gs=Date.now();MOD.ajustes.forEach(a=>{if(!a.gr)a.gr=gs;});}
   let M=[];const st=$('status');
-  try{M=construir(compilar(MOD.codigo),valComBlocos());aplicaAjustes(M);esquadrias(M);juntas(M);chapaPorFora(M);atribuiBlocos(M);if(st.dataset.erro){st.textContent='';st.className='status';delete st.dataset.erro;}}
+  try{M=construir(compilar(MOD.codigo),valComBlocos());aplicaAjustes(M);esquadrias(M);juntas(M);emPlacas(M);chapaPorFora(M);atribuiBlocos(M);if(st.dataset.erro){st.textContent='';st.className='status';delete st.dataset.erro;}}
   catch(e){st.textContent='Erro ao montar: '+e.message;st.className='status err';st.dataset.erro=1;}
   draw(SEPARA?separados(M):M);
   LAST.M=M;
