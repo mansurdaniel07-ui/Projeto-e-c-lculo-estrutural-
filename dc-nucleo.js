@@ -263,20 +263,54 @@
   /* ===== levar para o Rascunho 3D (editar com a caneta) ===== */
   DC.abreRascunho=function(P){const id=P.id;try{localStorage.setItem('dc-rasc-'+id,JSON.stringify(P));const L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]');L.unshift({id,nome:P.nome,quando:new Date().toLocaleString('pt-BR'),n:P.barras.length});localStorage.setItem('dc-rasc-lista',JSON.stringify(L.slice(0,60)))}catch(e){DC.aviso&&DC.aviso('Sem espaço no aparelho para abrir no Rascunho','err');return false}
     location.href='rascunho.html?abrir='+id;return true};
-  /* cena 3D (three, metros, Y para cima) → barras/chapas do Rascunho (mm, Z para cima): caixas compridas = perfil, caixas finas = chapa, cilindros compridos = tubo/eixo */
-  DC.rascunhoDeCena=function(raiz,nome,pula){const T=window.THREE,nos=[],barras=[],chapas=[];let seq=1,fora=0;const id='imp'+Date.now().toString(36),r=v=>Math.round(v*10)/10;
-    const mm=v=>[r(v.x*1000),r(-v.z*1000),r(v.y*1000)],no=p=>{let n=nos.find(q=>Math.abs(q.x-p[0])<1&&Math.abs(q.y-p[1])<1&&Math.abs(q.z-p[2])<1);if(!n){n={id:'n'+(seq++),x:p[0],y:p[1],z:p[2]};nos.push(n)}return n};
+  /* cena 3D (three, metros, Y para cima) → Rascunho (mm, Z para cima). Caixa comprida = perfil, caixa fina = chapa, cilindro comprido fino = tubo/eixo,
+     anel extrudado = anel de perfil (círculo), cilindro grosso/curto e torneado = peça redonda (tanque, capa, roda, bobina). Depois LIGA as pontas que encostam
+     em outra peça (como soldado): a ponta vai até o eixo da outra e a outra é dividida ali (ponto em comum). */
+  DC.rascunhoDeCena=function(raiz,nome,pula){const T=window.THREE,seg=[],chapas=[],revs=[];let seq=1,fora=0;const id='imp'+Date.now().toString(36),r=v=>Math.round(v*10)/10;
+    const mm=v=>[v.x*1000,-v.z*1000,v.y*1000],EIX=d=>{const c=[d.x,-d.z,d.y],k=[0,1,2].sort((i,j)=>Math.abs(c[j])-Math.abs(c[i]))[0];return Math.abs(c[k])>.98?{e:'xyz'[k],s:Math.sign(c[k])}:null};
     raiz.updateMatrixWorld(true);
-    raiz.traverse(o=>{if(!o.isMesh||!o.geometry||!o.visible)return;let v=o;while(v){if(!v.visible)return;v=v.parent}if(pula&&pula(o))return;const g=o.geometry,pr=g.parameters||{},W=o.matrixWorld,pos=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3();W.decompose(pos,q,sc);
+    raiz.traverse(o=>{if(!o.isMesh||!o.geometry||!o.visible)return;let v=o;while(v){if(!v.visible||v.userData.solda)return;v=v.parent}if(pula&&pula(o))return;const g=o.geometry,pr=g.parameters||{},W=o.matrixWorld,pos=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3();W.decompose(pos,q,sc);
+      if(!g.boundingBox)g.computeBoundingBox();const cen=g.boundingBox.getCenter(new T.Vector3()).applyMatrix4(W);
       const ax=[new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,0,1)].map(a=>a.applyQuaternion(q)),nm=String(o.userData.nome||o.userData.tag||'peça');
-      if(g.type==='BoxGeometry'){const d=[pr.width*sc.x,pr.height*sc.y,pr.depth*sc.z],ix=[0,1,2].sort((a,b)=>d[b]-d[a]),[k0,k1,k2]=ix;
-        if(d[k2]<.02&&d[k1]>5*d[k2]){const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>pos.clone().add(ax[k0].clone().multiplyScalar(s*d[k0]/2)).add(ax[k1].clone().multiplyScalar(t*d[k1]/2)));
-          const ns=c.map(p=>{const m=mm(p),n={id:'n'+(seq++),x:m[0],y:m[1],z:m[2]};nos.push(n);return n.id});chapas.push({id:'c'+(seq++),nos:ns,esp:r(d[k2]*1000),mat:'aco',lado:'cima',exata:true,nome:nm});return}
-        if(d[k0]>2.5*d[k1]){const a=no(mm(pos.clone().add(ax[k0].clone().multiplyScalar(-d[k0]/2)))),b=no(mm(pos.clone().add(ax[k0].clone().multiplyScalar(d[k0]/2)))),A=Math.round(d[k1]*1000),B=Math.round(d[k2]*1000);
-          barras.push({id:'b'+(seq++),a:a.id,b:b.id,perfil:{tipo:A===B?'quad':'ret',a:A,b:B,t:A>=60?3:2},nome:nm});return}}
-      else if(g.type==='CylinderGeometry'){const R=Math.max(pr.radiusTop,pr.radiusBottom)*Math.max(sc.x,sc.z),h=pr.height*sc.y;if(h>3*R&&R<.25){const a=no(mm(pos.clone().add(ax[1].clone().multiplyScalar(-h/2)))),b=no(mm(pos.clone().add(ax[1].clone().multiplyScalar(h/2)))),D=Math.round(2*R*1000);
-          barras.push({id:'b'+(seq++),a:a.id,b:b.id,perfil:D<=32?{tipo:'macico',a:D,b:D,t:D}:{tipo:'red',a:D,b:D,t:3},nome:nm});return}}
+      const barra=(A,B,pf)=>seg.push({a:mm(A),b:mm(B),pf,nm});
+      if(g.type==='BoxGeometry'){const d=[pr.width*sc.x,pr.height*sc.y,pr.depth*sc.z],[k0,k1,k2]=[0,1,2].sort((a,b)=>d[b]-d[a]);
+        if((d[k2]<.02&&d[k1]>5*d[k2])||(d[k2]<=.05&&d[k1]>=.2)){chapas.push({pts:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s_,t])=>mm(cen.clone().add(ax[k0].clone().multiplyScalar(s_*d[k0]/2)).add(ax[k1].clone().multiplyScalar(t*d[k1]/2)))),esp:d[k2]*1000,nm});return}
+        if(d[k0]>2.5*d[k1]){const A=Math.round(d[k1]*1000),B=Math.round(d[k2]*1000);barra(cen.clone().add(ax[k0].clone().multiplyScalar(-d[k0]/2)),cen.clone().add(ax[k0].clone().multiplyScalar(d[k0]/2)),{tipo:A===B?'quad':'ret',a:A,b:B,t:A>=60?3:2});return}}
+      else if(g.type==='CylinderGeometry'){const R=Math.max(pr.radiusTop,pr.radiusBottom)*Math.max(sc.x,sc.z),h=pr.height*sc.y;
+        if(h>3*R&&R<.25){const D=Math.round(2*R*1000);barra(cen.clone().add(ax[1].clone().multiplyScalar(-h/2)),cen.clone().add(ax[1].clone().multiplyScalar(h/2)),D<=32?{tipo:'macico',a:D,b:D,t:D}:{tipo:'red',a:D,b:D,t:3});return}
+        const E=EIX(ax[1]);if(E&&R>=.015){revs.push({nome:nm,mat:/tanque|capa|casca/i.test(nm)?'prfv':'aco',esp:pr.openEnded?10:0,c:mm(cen).map(r),eixo:E.e,perfil:[[r(R*1000),r(-h*500)],[r(R*1000),r(h*500)]]});return}}
+      else if(g.type==='LatheGeometry'&&pr.points){const E=EIX(ax[1]);if(E){const k=Math.max(sc.x,sc.z);revs.push({nome:nm,mat:'prfv',esp:10,c:mm(pos).map(r),eixo:E.e,perfil:pr.points.map(p=>[r(p.x*k*1000),r(p.y*sc.y*1000*E.s)])});return}}
+      else if(g.type==='ExtrudeGeometry'&&pr.shapes){const sh=Array.isArray(pr.shapes)?pr.shapes[0]:pr.shapes;if(sh&&sh.holes&&sh.holes.length){const po=sh.getPoints(48),ph=sh.holes[0].getPoints(48),ro=Math.max(...po.map(p=>Math.hypot(p.x,p.y))),ri=Math.max(...ph.map(p=>Math.hypot(p.x,p.y))),dep=(pr.options&&pr.options.depth||0)*sc.z,Rm=(ro+ri)/2*sc.x;
+          const pts=[];for(let i=0;i<24;i++){const t=i*Math.PI/12;pts.push(cen.clone().add(ax[0].clone().multiplyScalar(Rm*Math.cos(t))).add(ax[1].clone().multiplyScalar(Rm*Math.sin(t))))}const A=Math.round((ro-ri)*sc.x*1000),B=Math.round(dep*1000)||A,cid='k'+(seq++);
+          for(let i=0;i<24;i++)seg.push({a:mm(pts[i]),b:mm(pts[(i+1)%24]),pf:{tipo:A===B?'quad':'ret',a:A,b:B,t:2},nm,curva:cid,curvaR:r(Rm*1000)});return}}
       fora++});
-    return{P:{id,nome:(nome||'Projeto')+' (editando)',nos,barras,chapas,seq,perfil:{tipo:'quad',a:40,b:40,t:2},criado:new Date().toISOString(),origem:'cena'},fora}};
+    /* liga as pontas (soldado): cada ponta procura a peça que ela encosta */
+    const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(...a),add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
+    const larg=x=>x.pf?Math.max(x.pf.a||0,x.pf.b||0):0,cortes=seg.map(()=>[]);
+    /* peças que se cruzam (travessa em cima da longarina, régua por fora do anel): a reta encosta na outra e as duas ganham o ponto do cruzamento */
+    const perto=(S,O)=>{const L=len(sub(S.b,S.a)),Lo=len(sub(O.b,O.a));if(L<1||Lo<1)return null;const u=sub(S.b,S.a).map(v=>v/L),w=sub(O.b,O.a).map(v=>v/Lo),c=dot(u,w);if(Math.abs(c)>.97)return null;
+      const w0=sub(S.a,O.a),dd=dot(u,w0),e=dot(w,w0),den=1-c*c,t=(c*e-dd)/den,so=(e-c*dd)/den;return{t,so,L,Lo,pS:add(S.a,u,t),pO:add(O.a,w,so)}};
+    const vert=(O,p)=>len(sub(p,O.a))<len(sub(p,O.b))?O.a:O.b;
+    const feito=new Set(),presa=new Set(),pontas=()=>seg.forEach((S,i)=>{if(S.curva)return;for(const pn of['a','b']){if(feito.has(i+pn))continue;const P=S[pn],Q=S[pn==='a'?'b':'a'],L=len(sub(P,Q));if(L<1)continue;const u=sub(P,Q).map(v=>v/L);let best=null;
+      seg.forEach((O,j)=>{if(j===i)return;const Lo=len(sub(O.b,O.a));if(Lo<1)return;const w=sub(O.b,O.a).map(v=>v/Lo),tol=larg(S)/2+larg(O)/2+15,c=dot(u,w);
+        if(Math.abs(c)>.97){for(const E of[O.a,O.b]){const d=len(sub(E,P));if(d<Math.max(15,larg(S)*.6)&&(!best||d<best.d))best={d,pt:E,j:-1}}return}
+        /* ponto mais perto entre a reta da peça e a reta da outra */
+        const w0=sub(Q,O.a),b_=c,dd=dot(u,w0),e=dot(w,w0),den=1-b_*b_,t=(b_*e-dd)/den,sO=(e-b_*dd)/den;if(Math.abs(t-L)>tol)return;if(sO<-tol||sO>Lo+tol)return;
+        const pS=add(Q,u,t),so=Math.max(0,Math.min(Lo,sO)),pO=add(O.a,w,so),d=len(sub(pS,pO));if(d>tol)return;const dist=Math.abs(t-L)+d;if(!best||dist<best.d)best={d:dist,pt:pO,j,so,Lo}});
+      if(best){feito.add(i+pn);presa.add(i);if(best.j>=0)presa.add(best.j);if(best.j>=0&&seg[best.j].curva)best.pt=vert(seg[best.j],best.pt);S[pn]=best.pt.slice();if(best.j>=0&&best.so>1&&best.so<best.Lo-1&&!seg[best.j].curva)cortes[best.j].push(best.pt.slice())}}});
+    pontas();
+    const movida=new Set();
+    for(let i=0;i<seg.length;i++)for(let j=i+1;j<seg.length;j++){const S=seg[i],O=seg[j];if(S.curva&&O.curva)continue;const k=perto(S,O);if(!k)continue;const tol=larg(S)/2+larg(O)/2+15;
+      const mS=S.curva?-1:Math.min(tol,k.L/3),mO=O.curva?-1:Math.min(tol,k.Lo/3);if(k.t<mS||k.t>k.L-mS||k.so<mO||k.so>k.Lo-mO)continue;const D=sub(k.pO,k.pS),d=len(D);if(d>tol||d<.5)continue;
+      let mv=null,sg=1;if(presa.has(i)&&presa.has(j))continue;if(!S.curva&&!movida.has(i)&&!presa.has(i)&&(O.curva||movida.has(j)||k.L<=k.Lo))mv=S;else if(!O.curva&&!movida.has(j)&&!presa.has(j)){mv=O;sg=-1}if(!mv)continue;
+      mv.a=add(mv.a,D,sg);mv.b=add(mv.b,D,sg);movida.add(mv===S?i:j);presa.add(i);presa.add(j)}
+    pontas();
+    for(let i=0;i<seg.length;i++)for(let j=i+1;j<seg.length;j++){const S=seg[i],O=seg[j];if(S.curva&&O.curva)continue;const k=perto(S,O);if(!k)continue;if(len(sub(k.pO,k.pS))>2)continue;
+      if(k.t<1||k.t>k.L-1||k.so<1||k.so>k.Lo-1)continue;let p=k.pO;if(O.curva)p=vert(O,p);if(S.curva)p=vert(S,p);if(!S.curva)cortes[i].push(p.slice());if(!O.curva)cortes[j].push(p.slice())}
+    const nos=[],barras=[],no=p=>{let n=nos.find(q=>Math.abs(q.x-p[0])<1.5&&Math.abs(q.y-p[1])<1.5&&Math.abs(q.z-p[2])<1.5);if(!n){n={id:'n'+(seq++),x:r(p[0]),y:r(p[1]),z:r(p[2])};nos.push(n)}return n};
+    seg.forEach((S,i)=>{const pts=[S.a,...cortes[i].sort((p1,p2)=>len(sub(p1,S.a))-len(sub(p2,S.a))),S.b];for(let k=1;k<pts.length;k++){const A=no(pts[k-1]),B=no(pts[k]);if(A===B)continue;const q={id:'b'+(seq++),a:A.id,b:B.id,perfil:S.pf,nome:S.nm};if(S.curva){q.curva=S.curva;q.forma=S.curva;q.curvaR=S.curvaR}barras.push(q)}});
+    const chs=chapas.map(c=>({id:'c'+(seq++),nos:c.pts.map(p=>{const n={id:'n'+(seq++),x:r(p[0]),y:r(p[1]),z:r(p[2])};nos.push(n);return n.id}),esp:r(c.esp),mat:'aco',lado:'cima',exata:true,nome:c.nm}));
+    revs.forEach(v=>v.id='r'+(seq++));
+    return{P:{id,nome:(nome||'Projeto')+' (editando)',nos,barras,chapas:chs,revs,seq,perfil:{tipo:'quad',a:40,b:40,t:2},criado:new Date().toISOString(),origem:'cena'},fora}};
   window.DC=DC;
 })();
