@@ -106,10 +106,23 @@ def escolhe_perfil(sk, n_lacos):
 def montar(m):
     zup = zcima()
     doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
-    des = adsk.fusion.Design.cast(app.activeProduct)
-    des.designType = adsk.fusion.DesignTypes.ParametricDesignType
+    adsk.doEvents()
+    des = None
+    try:
+        des = adsk.fusion.Design.cast(doc.products.itemByProductType('DesignProductType'))
+    except Exception:
+        des = None
+    if not des:
+        des = adsk.fusion.Design.cast(app.activeProduct)
+    try:
+        des.designType = adsk.fusion.DesignTypes.ParametricDesignType
+    except Exception:
+        pass
     root = des.rootComponent
-    root.name = (m.get('nome') or 'Projeto do iPad')[:60]
+    try:
+        doc.name = (m.get('nome') or 'Projeto do iPad')[:60]
+    except Exception:
+        pass
     des.attributes.add(NS, 'projeto', str(m.get('projeto', '')))
     des.attributes.add(NS, 'zup', '1' if zup else '0')
     sk = root.sketches.add(root.xYConstructionPlane)
@@ -244,7 +257,9 @@ class Evento(adsk.core.CustomEventHandler):
                     r['ref'] = m.get('ref')
                     ponte.manda(r)
             except Exception:
-                ponte.manda({'cmd': 'erro', 'ref': m.get('ref'), 'msg': 'Erro no Fusion: ' + traceback.format_exc().splitlines()[-1]})
+                tb = traceback.format_exc()
+                ponte.manda({'cmd': 'erro', 'ref': m.get('ref'), 'msg': 'Erro no Fusion: ' + tb.splitlines()[-1]})
+                aviso('Erro ao receber do iPad:\n' + '\n'.join(tb.splitlines()[-4:]))
 
 
 def chegou(m):            # chamado pela linha de rede → passa para a linha principal do Fusion
