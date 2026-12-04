@@ -70,6 +70,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 #teclado.peq{width:178px;background:#fbfbf9;border-color:#d6d6d0;padding:6px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}#teclado.peq label{color:#555;font-size:11px;margin-bottom:3px}#teclado.peq input{width:84px;font-size:15px;background:#fff;color:#111}
 #teclado.peq .num{gap:3px;margin-top:3px}#teclado.peq .num .bt{min-height:30px;font-size:14px;background:#e9e9e4;color:#222;border-color:#d0d0ca}#teclado.peq .num .bt.ok{background:#F98202;color:#fff}
 #teclado .num .bt.ok{background:var(--or);color:#1b1b1b;border-color:var(--or)}
+#pdfEsc[hidden]{display:none!important}
 </style></head><body>
 <div class="wrap" id="paginas">
   <div class="topo"><div><b><i>D.</i> Compósitos · Rascunho 3D</b><span>Estruturas metálicas no iPad com a Pencil · chão de fábrica</span></div><a class="bt" href="index.html">⌂ Início</a></div>
@@ -89,12 +90,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     <div class="card"><h2>Modelos paramétricos</h2><div class="sub">Mesa, bancada, base de máquina, estante, cavalete e carrinho com rodízios: próxima fase.</div></div>
   </section>
   <section data-sec="det" hidden><div class="card"><h2>Detalhar</h2><div class="sub">Folhas ABNT com carimbo, vistas cotadas, balões, tabela de itens, desenho de cada barra e chapa, solda e DXF: fase 5.</div></div></section>
-  <section data-sec="mat" hidden><div class="card"><h2>Material</h2><div class="sub" id="matSub"></div><div id="matTab"></div><div style="margin-top:10px"><div class="bt" id="bPdfMat">📄 Gerar PDF</div> <div class="bt" id="bCopiaMat">Copiar lista (WhatsApp)</div></div></div></section>
+  <section data-sec="mat" hidden><div class="card" id="cCompra"><h2>🛒 Lista de compra <small style="font-weight:400;color:#777">· para o fornecedor cotar</small></h2><div class="sub">Só o que comprar: quantas varas de cada perfil e bitola, chapas inteiras, parafusos e acessórios. Sem medidas de corte.</div><div id="compraTab"></div><div style="margin-top:10px"><div class="bt" id="bCopiaCompra">📋 Copiar (WhatsApp)</div> <div class="bt" id="bEnviaCompra">📤 Enviar</div> <div class="bt" id="bPdfCompra">📄 PDF da compra</div></div></div>
+  <div class="card" id="cExec"><h2>🔧 Projeto de execução <small style="font-weight:400;color:#777">· para o serralheiro</small></h2><div class="sub" id="matSub"></div><div style="margin:8px 0"><div class="bt" id="bPdfMat">📄 PDF de execução (vistas, peças, cortes)</div> <div class="bt" id="bCopiaMat">📋 Copiar lista de corte</div></div><div id="matTab"></div></div></section>
   <section data-sec="apr" hidden><div class="card"><h2>Apresentar</h2><div class="sub">Modo cliente, PNG das vistas e visualizador para mandar pelo WhatsApp: fase 6.</div></div></section>
 </div>
 
+<div id="pdfEsc" hidden style="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><div style="background:#fff;border-radius:14px;padding:18px;min-width:300px;max-width:92vw;display:flex;flex-direction:column;gap:10px;color:#222"><b style="font-size:17px">Qual PDF?</b>
+  <div class="bt" data-pdf="compra" style="text-align:left">🛒 Lista de compra<br><small>para o fornecedor cotar: varas, chapas, parafusos</small></div>
+  <div class="bt" data-pdf="exec" style="text-align:left">🔧 Projeto de execução<br><small>para o serralheiro: vistas, peças, cortes, plano de corte</small></div>
+  <div class="bt" data-pdf="tudo" style="text-align:left">📄 Tudo junto</div><div class="bt" data-pdf="" style="text-align:center">Cancelar</div></div></div>
 <div id="palco" hidden>
-  <div class="barraTopo pal"><div class="bt" id="bSair">⟵ Abas</div><div class="nome" id="pNome"></div><div class="bt" id="bFim" hidden>Fim</div><div class="bt" id="tPerf" title="Pôr perfil nas linhas">▦ Perfil</div><div class="bt" id="tChapa" title="Pôr chapa">▰ Chapa</div><div class="bt" id="bIguais" title="Reforços sempre divididos iguais (liga/desliga)">📐 Iguais</div><div class="bt" id="mFerr" title="Outras ferramentas">⋯ Mais ▾</div><div class="bt" id="bSalva" title="Salvar no aparelho">💾 Salvar</div><div class="bt" id="bPDF" title="Gerar o PDF do projeto">📄 PDF</div><div class="bt" id="bCorte" title="Planificar tubos e chapas para cortar">✂ Plano de corte</div><div class="bt" id="bAssist" title="Peça um desenho escrevendo ou falando">💬 Assistente</div><div class="bt" id="bFusion" title="Script para abrir as linhas no Fusion 360">⇪ Fusion</div><div class="bt" id="bLimpo" title="Esconder as barras e deixar só a tela">⤢ Só a tela</div></div>
+  <div class="barraTopo pal"><div class="bt" id="bSair">⟵ Abas</div><div class="nome" id="pNome"></div><div class="bt" id="bFim" hidden>Fim</div><div class="bt" id="tPerf" title="Pôr perfil nas linhas">▦ Perfil</div><div class="bt" id="tChapa" title="Pôr chapa">▰ Chapa</div><div class="bt" id="bIguais" title="Reforços sempre divididos iguais (liga/desliga)">📐 Iguais</div><div class="bt" id="mFerr" title="Outras ferramentas">⋯ Mais ▾</div><div class="bt" id="bSalva" title="Salvar no aparelho">💾 Salvar</div><div class="bt" id="bPDF" title="Gerar o PDF do projeto">📄 PDF</div><div class="bt" id="bCorte" title="Lista de compra (fornecedor) e projeto de execução (serralheiro)">📋 Listas</div><div class="bt" id="bAssist" title="Peça um desenho escrevendo ou falando">💬 Assistente</div><div class="bt" id="bFusion" title="Script para abrir as linhas no Fusion 360">⇪ Fusion</div><div class="bt" id="bLimpo" title="Esconder as barras e deixar só a tela">⤢ Só a tela</div></div>
   <div id="tb" class="pal">
     <div class="g"><small>&nbsp;</small><div class="bt ic on" id="tSel">↖<i>Selecionar</i></div></div>
     
@@ -1737,7 +1743,7 @@ function desenhaPeca(c,g,x,y,w,h){const tt=`${g.q} pç — ${g.nm}`;DC.txt(c,tt.
   DC.cota(c,[x0,yt],[x1,yt],L+' mm',-50);DC.txt(c,(sec.redondo?'Ø'+vg(pf.a):vg(pf.a)+'×'+vg(pf.b)),x1+10,yb+44,24,'#555','right')}
 /* monta as folhas (prévia), depois o PDF na ordem escolhida */
 let PREV=[];
-async function fazPDF(){if(FAZ_PDF||!P)return;if(!P.barras.length&&!(P.chapas||[]).length&&!(P.solidos||[]).length&&!(P.revs||[]).length){DC.aviso('Desenhe alguma coisa antes.','err');return}FAZ_PDF=true;DC.aviso('Montando a prévia…');
+async function fazPDF(tipo){tipo=tipo||'tudo';if(FAZ_PDF||!P)return;if(!P.barras.length&&!(P.chapas||[]).length&&!(P.solidos||[]).length&&!(P.revs||[]).length){DC.aviso('Desenhe alguma coisa antes.','err');return}FAZ_PDF=true;DC.aviso('Montando a prévia…');
   const ex0=EXPL,g0={cam,ctrl,pos:cam.position.clone(),tg:ctrl.target.clone()},bg=scene.background;let esc=[];
   try{material();const FW=DC.FW,FH=DC.FH,MG=DC.MG,folhas=[],folha=t=>{const c=DC.folha({projeto:P.nome,cliente:P.cliente||'',folha:0,total:0,titulo:t});folhas.push({t,c});return c};
     scene.background=new THREE.Color(0xffffff);esc=scene.children.filter(o=>o!==grupo&&!o.isLight&&o.visible);esc.forEach(o=>o.visible=false);
@@ -1748,6 +1754,9 @@ async function fazPDF(){if(FAZ_PDF||!P)return;if(!P.barras.length&&!(P.chapas||[
     const poe=(c,img,x,y,w,h,rot)=>{const k=Math.min((w-60)/img.width,(h-100)/img.height);c.drawImage(img,x+(w-img.width*k)/2,y+30+(h-img.height*k)/2,img.width*k,img.height*k);if(rot)DC.txt(c,rot,x+20,y+44,34,'#c05a10','left',true)};
     EXPL=0;const iso=cap(VISTAS.iso,false),fr=cap(VISTAS.frente,true),di=cap(VISTAS.direita,true),tp=cap(VISTAS.topo,true);EXPL=.6;const exp=cap(VISTAS.iso,false);EXPL=ex0;
     scene.background=bg;esc.forEach(o=>o.visible=true);cam=g0.cam;ctrl=g0.ctrl;cam.position.copy(g0.pos);ctrl.target.copy(g0.tg);ctrl.update();if(cam===camO)ajustaOrto();desenha();
+    const folhaLista=(tit,T)=>{const linhas=T.split('\n'),POR=30,nl=Math.max(1,Math.ceil(linhas.length/POR));for(let k=0;k<nl;k++){const c=folha(tit+(nl>1?' ('+(k+1)+'/'+nl+')':''));linhas.slice(k*POR,(k+1)*POR).forEach((l,i)=>{const t=/^[A-ZÇÃÁÉÍÓÚÂÊÔ0-9 ]{5,}$/.test(l)||/^LISTA/.test(l);DC.txt(c,l.slice(0,120),MG+60,MG+190+i*56,t?40:34,t?'#c05a10':'#222','left',t)})}};
+    if(tipo!=='exec')folhaLista('Lista de compra (para cotação)',COMPRA_TXT);
+    if(tipo==='compra'){PREV=folhas.map(f=>({t:f.t,c:f.c,usa:true}));mostraPrevia();return}
     let c=folha('Perspectiva');poe(c,iso,MG+40,MG+110,FW-2*MG-80,FH-2*MG-420);
     c=folha('Vistas (frente, lateral direita, topo)');const W=(FW-2*MG-120)/2,H=(FH-2*MG-440)/2;poe(c,fr,MG+40,MG+110,W,H,'FRENTE');poe(c,di,MG+80+W,MG+110,W,H,'LATERAL DIREITA');poe(c,tp,MG+40,MG+130+H,W,H,'TOPO');
     c.strokeStyle='#ccc';c.lineWidth=2;c.strokeRect(MG+40,MG+110,W,H);c.strokeRect(MG+80+W,MG+110,W,H);c.strokeRect(MG+40,MG+130+H,W,H);
@@ -1755,9 +1764,8 @@ async function fazPDF(){if(FAZ_PDF||!P)return;if(!P.barras.length&&!(P.chapas||[
     /* detalhe das peças: 8 por folha */
     const G=MAT_GRUPOS,np=Math.ceil(G.length/8);for(let k=0;k<np;k++){c=folha('Detalhe das peças'+(np>1?' ('+(k+1)+'/'+np+')':''));const w=(FW-2*MG-120)/2,h=(FH-2*MG-470)/4;
       G.slice(k*8,k*8+8).forEach((g,i)=>{const x=MG+40+(i%2)*(w+40),y=MG+110+Math.floor(i/2)*h;c.strokeStyle='#ddd';c.lineWidth=2;c.strokeRect(x,y,w,h-12);desenhaPeca(c,g,x,y,w,h-12)})}
-    const linhas=MAT_TXT.split('\n'),POR=30,nl=Math.max(1,Math.ceil(linhas.length/POR));
-    for(let k=0;k<nl;k++){c=folha('Lista de material'+(nl>1?' ('+(k+1)+'/'+nl+')':''));linhas.slice(k*POR,(k+1)*POR).forEach((l,i)=>{const tit=/^[A-ZÇÃÉ ]{5,}$/.test(l)||/^LISTA/.test(l);DC.txt(c,l.slice(0,120),MG+60,MG+190+i*56,tit?40:34,tit?'#c05a10':'#222','left',tit)})}
-    const chs=(P.chapas||[]).filter(c=>geomChapa(c)),nc=Math.ceil(chs.length/4);
+    folhaLista('Lista de corte (execução)',MAT_TXT);
+    const chs=(P.chapas||[]).filter(c=>!c.naoLista&&geomChapa(c)),nc=Math.ceil(chs.length/4);
     for(let k=0;k<nc;k++){c=folha('Chapas planificadas');const w=(FW-2*MG-120)/2,h=(FH-2*MG-460)/2;chs.slice(k*4,k*4+4).forEach((ch,i)=>{const x=MG+40+(i%2)*(w+40),y=MG+120+Math.floor(i/2)*(h+20),g=geomChapa(ch),pl=DC.planificar(g.ps.map(p=>[p.x,p.y,p.z]));
       c.strokeStyle='#ccc';c.lineWidth=2;c.strokeRect(x,y,w,h);DC.desenhaChapa(c,pl,x,y+40,w,h-40);const esp=(BITOLAS.find(b=>Math.abs(b[1]-ch.esp)<.03)||[vg(ch.esp)+' mm'])[0];
       DC.txt(c,'Chapa '+(k*4+i+1)+' · '+esp+' ('+v2(ch.esp)+' mm) · '+pl.larg+' × '+pl.alt+((ch.cortes||[]).length?' · '+ch.cortes.length+' recorte(s)':''),x+20,y+44,32,'#222','left',true)})}
@@ -1768,13 +1776,13 @@ async function fazPDF(){if(FAZ_PDF||!P)return;if(!P.barras.length&&!(P.chapas||[
         for(const L of v.b.pcs){c.fillStyle='rgba(150,156,162,.55)';c.strokeStyle='#2C2A2E';c.lineWidth=2;c.fillRect(x,y+8,L*s2,40);c.strokeRect(x,y+8,L*s2,40);if(L*s2>70)DC.txt(c,String(L),x+L*s2/2,y+38,24,'#111','center',true);x+=(L+3)*s2}
         c.fillStyle='rgba(229,72,77,.15)';c.fillRect(x,y+8,Math.max(0,x0+110+ww-x),40);DC.txt(c,'sobra '+Math.round(v.b.livre),x0+110+ww-8,y+38,22,'#a33','right');y+=88}}
     /* plano de corte: chapas inteiras com as peças */
-    for(const G of PLANO.chapas)G.fol.forEach((f,i)=>{c=folha('Plano de corte — '+G.nm+(f.grande?' · peça maior que a chapa':' · chapa '+(i+1)+' de '+G.fol.filter(x=>!x.grande).length));
+    for(const G of PLANO.chapas){let nf=0;const tf=G.fol.filter(x=>!x.grande).length;G.fol.forEach((f,i)=>{if(!f.grande)nf++;c=folha('Plano de corte — '+G.nm+(f.grande?' · peça maior que a chapa':' · chapa '+nf+' de '+tf));
       const W=f.grande?f.pcs[0].w:G.W,H=f.grande?f.pcs[0].h:G.H,bw=FW-2*MG-200,bh=FH-2*MG-560,sc=Math.min(bw/W,bh/H),x0=MG+100,y0=MG+170;
       c.fillStyle='#f7f5ef';c.fillRect(x0,y0,W*sc,H*sc);c.strokeStyle='#2C2A2E';c.lineWidth=3;c.strokeRect(x0,y0,W*sc,H*sc);DC.cota(c,[x0,y0],[x0+W*sc,y0],W+' mm',-40);DC.cota(c,[x0,y0+H*sc],[x0,y0],H+' mm',-40);
       for(const it of f.pcs){const px=x0+it.x*sc,py=y0+it.y*sc,pw=it.w*sc,ph=it.h*sc,gi=!!it.rot!==!!it.pc.gira;c.fillStyle='rgba(249,130,2,.18)';c.strokeStyle='#c05a10';c.lineWidth=2;
         c.beginPath();for(const pl of it.pc.polys)for(const rg of pl){rg.forEach((q,j)=>{const X=gi?q[1]:q[0],Y=gi?q[0]:q[1];const sx=px+X*sc,sy=py+Y*sc;j?c.lineTo(sx,sy):c.moveTo(sx,sy)});c.closePath()}c.fill('evenodd');c.stroke();
         c.setLineDash([8,6]);c.strokeStyle='#888';c.strokeRect(px,py,pw,ph);c.setLineDash([]);const fs=Math.max(18,Math.min(34,pw/8));DC.txt(c,'#'+it.pc.n,px+pw/2,py+ph/2-4,fs,'#222','center',true);DC.txt(c,it.w+' × '+it.h,px+pw/2,py+ph/2+fs,fs*.8,'#333','center')}
-      DC.txt(c,f.pcs.length+' peça(s) · serra 3 mm · medidas planificadas (maior × menor) · aproveitamento '+Math.round(f.pcs.reduce((t,x)=>t+x.pc.area,0)/(W*H)*100)+'%',x0,y0+H*sc+70,28,'#222','left')});
+      DC.txt(c,f.pcs.length+' peça(s) · serra 3 mm · medidas planificadas (maior × menor) · aproveitamento '+Math.round(f.pcs.reduce((t,x)=>t+x.pc.area,0)/(W*H)*100)+'%',x0,y0+H*sc+70,28,'#222','left')})}
     PREV=folhas.map(f=>({t:f.t,c:f.c,usa:true}));mostraPrevia()}
   catch(e){DC.aviso('Não montou o PDF: '+(e.message||e),'err');EXPL=ex0;scene.background=new THREE.Color(0xe9ecef);esc.forEach(o=>o.visible=true)}finally{FAZ_PDF=false}}
 function mostraPrevia(){const box=$('ppFolhas');box.innerHTML='';PREV.forEach((f,i)=>{if(!f.img){const t=document.createElement('canvas');t.width=700;t.height=495;t.getContext('2d').drawImage(f.c.canvas,0,0,700,495);f.img=t.toDataURL('image/jpeg',.7)}
@@ -1816,10 +1824,13 @@ def run(context):
 `;
   DC.salvar(nome.replace(/[\/:*?"<>|]+/g,'-')+'-fusion.py',new Blob([py],{type:'text/x-python'})).then(rr=>DC.aviso(rr.ok?rr.msg+' · no Fusion: Scripts e suplementos → + → este arquivo → Executar':rr.msg))}
 $('bFusion').onclick=exportaFusion;
-$('bCorte').onclick=()=>{aba('mat');setTimeout(()=>{const h=[...document.querySelectorAll('#matTab h2')].find(x=>/Plano de corte|compra/i.test(x.textContent));if(h)h.scrollIntoView({behavior:'smooth'})},80)};
-$('bPDF').onclick=fazPDF;$('bPdfMat').onclick=()=>{aba('mod');setTimeout(fazPDF,400)};
+$('bCorte').onclick=()=>{aba('mat');setTimeout(()=>{const h=$('cCompra');if(h)h.scrollIntoView({behavior:'smooth'})},80)};
+$('bPDF').onclick=()=>{$('pdfEsc').hidden=false};document.querySelectorAll('#pdfEsc [data-pdf]').forEach(b=>b.onclick=()=>{$('pdfEsc').hidden=true;const t=b.dataset.pdf;if(!t)return;if($('palco').hidden){aba('mod');setTimeout(()=>fazPDF(t),400)}else fazPDF(t)});
+$('bPdfMat').onclick=()=>{aba('mod');setTimeout(()=>fazPDF('exec'),400)};$('bPdfCompra').onclick=()=>{aba('mod');setTimeout(()=>fazPDF('compra'),400)};
+$('bCopiaCompra').onclick=()=>{try{navigator.clipboard.writeText(COMPRA_TXT);DC.aviso('Lista de compra copiada. Cole no WhatsApp do fornecedor.')}catch(e){DC.aviso('Não copiou.','err')}};
+$('bEnviaCompra').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'Lista de material',text:COMPRA_TXT});return}}catch(e){if(e&&e.name==='AbortError')return}location.href='https://wa.me/?text='+encodeURIComponent(COMPRA_TXT)};
 $('bSalva').onclick=()=>{salvaLista();DC.aviso('Salvo no aparelho (aba Novo → meus rascunhos). Ele também salva sozinho a cada mudança.')};
-window.__pdf=fazPDF;
+window.__pdf=fazPDF;window.__listas=()=>({compra:COMPRA_TXT,exec:MAT_TXT,prev:(PREV||[]).map(f=>f.t),c0:PREV&&PREV[0]&&PREV[0].c.canvas.toDataURL()});
 function laco(){requestAnimationFrame(laco);if($('palco').hidden)return;ctrl.update();if(cam===camO)ajustaOrto();
   gMenor.visible=distCam()<1.4;grade.position.set(0,0,PLANO_NIV?mm(NIVEL):0);renderer.render(scene,cam);desenhaOv();posCotas();
   cuboC.position.copy(cam.position).sub(ctrl.target).normalize().multiplyScalar(3.2);cuboC.lookAt(0,0,0);cuboR.render(cuboS,cuboC);
@@ -1841,7 +1852,7 @@ function listaImport(){let L=[];try{L=JSON.parse(localStorage.getItem('dc-rasc-l
   $('importados').innerHTML=L.length?L.map(x=>`<div><span data-id="${x.id}">${DC.esc(x.nome)}<br><small class="sub">${x.n} barra(s) · ${DC.esc(x.quando)}</small></span></div>`).join(''):'<div class="sub">Nenhum projeto trazido ainda.</div>';
   $('importados').querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>{if(abre(e.dataset.id)){aba('mod');enquadrar()}})}
 /* material: lista de corte (perfil + parede + medida de corte + pontas), varas de 6 m, chapas e peso */
-let MAT_TXT='',MAT_GRUPOS=[],PLANO={varas:[],chapas:[]};
+let MAT_TXT='',COMPRA_TXT='',MAT_GRUPOS=[],PLANO={varas:[],chapas:[]};
 /* chapa inteira comercial por material (mm); o usuário muda na aba Material */
 const CHAPA_PAD={aco:[3000,1200],galv:[3000,1200],inox:[3000,1250],alu:[3000,1250],prfv:[3000,1200],mad:[2200,1600],comp:[2200,1600],mdf:[2750,1850],acril:[2000,1000]};
 const padDe=k=>(P.chapaPad&&P.chapaPad[k])||CHAPA_PAD[k]||[3000,1200];
@@ -1858,27 +1869,27 @@ function encaixa(pcs,W,H,k){const L=pcs.slice().sort((a,b)=>Math.max(b.w,b.h)-Ma
     if((deitada.w>W||deitada.h>H)&&(deitada.h>W||deitada.w>H)){fol.push({grande:true,pcs:[{pc:deitada,x:0,y:0,w:deitada.w,h:deitada.h}],sh:[]});continue}fol.push({sh:[],pcs:[]});poe(deitada)}
   return fol}
 function material(){if(!P){$('matSub').textContent='Abra ou comece um rascunho.';$('matTab').innerHTML='';return}
-  P.chapas=P.chapas||[];CORT=calcCortes();const grupos={},semPf=P.barras.filter(q=>!q.perfil).length;let txt='LISTA DE MATERIAL · '+P.nome+(P.cliente?' · '+P.cliente:'')+'\n\nLISTA DE CORTE\n',h='',tk=0;
+  P.chapas=P.chapas||[];CORT=calcCortes();const grupos={},semPf=P.barras.filter(q=>!q.perfil).length;let txt='LISTA DE CORTE E MATERIAL · '+P.nome+(P.cliente?' · '+P.cliente:'')+'\n\nLISTA DE CORTE\n',h='',tk=0;
   const curvas={};
   for(const q of P.barras){const c0=CORT[q.id];if(!c0)continue;const pc=PECA_DE[q.id];if(!q.curva&&pc&&pc.ids[0]!==q.id)continue;const c=q.curva?c0:pc||c0;const nm=nomePerfil(q.perfil);
     if(q.curva){const cv=curvas[q.curva]=curvas[q.curva]||{nm,pf:q.perfil,L:0,n:0,th:0,R:q.curvaR};const sg=comp(q);cv.n++;if(cv.R>0){const t=2*Math.asin(Math.min(1,sg/(2*cv.R)));cv.th+=t;cv.L+=cv.R*t}else cv.L+=sg;continue}
-    const pt=[c.txtA,c.txtB].sort().join(' / '),k=nm+'|'+c.corte+'|'+pt;(grupos[k]=grupos[k]||{nm,L:c.corte,pt,q:0,pf:q.perfil}).q++}
+    const pt=[c.txtA,c.txtB].sort().join(' / ')+(c.corte>6000?' · maior que a vara: emendar':''),k=nm+'|'+c.corte+'|'+pt;(grupos[k]=grupos[k]||{nm,L:c.corte,pt,q:0,pf:q.perfil}).q++}
   /* círculo = uma peça calandrada: medida = desenvolvido na linha de centro */
   for(const cv of Object.values(curvas)){let D,L,pt;if(cv.R===undefined){D=Math.round(cv.L/(cv.n*Math.sin(Math.PI/cv.n)));L=Math.round(Math.PI*D);pt='calandrado Ø'+D+' (linha de centro)'}
     else if(cv.R>0){L=Math.round(cv.L);const g=Math.round(cv.th*180/Math.PI);pt=g>=355?'calandrado Ø'+Math.round(2*cv.R)+' (linha de centro)':'calandrado R'+Math.round(cv.R)+' · arco de '+g+'°'}
     else{L=Math.round(cv.L);pt='curva livre (desenvolvido)'}const k=cv.nm+'|'+L+'|'+pt;(grupos[k]=grupos[k]||{nm:cv.nm,L,pt,q:0,pf:cv.pf}).q++}
   const linhas=Object.values(grupos).sort((a,b)=>a.nm.localeCompare(b.nm)||b.L-a.L);MAT_GRUPOS=linhas;
   h+='<h2 style="margin-top:6px">Lista de corte</h2><table><tr><th class="n">Qtd</th><th>Perfil</th><th class="n">Medida</th><th>Cortes</th></tr>'+linhas.map(g=>`<tr><td class="n"><b>${g.q} pç</b></td><td>${DC.esc(g.nm)}</td><td class="n"><b>${g.L} mm</b></td><td>${g.pt}</td></tr>`).join('')+'</table>';
-  txt+=linhas.map(g=>`${g.q} pç — ${g.nm} — ${g.L} mm — corte ${g.pt}`).join('\n');
+  txt+=linhas.map(g=>`${g.q} pç — ${g.nm} — ${g.L} mm — corte ${g.pt}`).join('\n');const CP=[],cat=pf=>{pf=normPf(pf);if(pf.mat==='mad')return'MADEIRA';return({quad:'TUBO QUADRADO',ret:'METALON',red:'TUBO REDONDO',cant:'CANTONEIRA',u:'PERFIL U',chata:'BARRA CHATA',alu:'ALUMÍNIO',macico:'FERRO REDONDO MACIÇO'}[pf.tipo]||'PERFIS')};
   /* compra: varas de 6 m com plano de corte (disco 3 mm) */
   PLANO={varas:[],chapas:[]};const porPf={};for(const g of linhas)(porPf[g.nm]=porPf[g.nm]||{pf:g.pf,l:[]}).l.push(...Array(g.q).fill(g.L));
-  h+='<h2 style="margin-top:16px">Lista de compra</h2><table><tr><th>Perfil</th><th class="n">Varas 6 m</th><th class="n">Metros</th><th class="n">kg</th></tr>';txt+='\n\nCOMPRA\n';
+  h+='<h2 style="margin-top:16px">Como cortar as varas (6 m)</h2><table><tr><th>Perfil</th><th class="n">Varas 6 m</th><th class="n">Metros</th><th class="n">kg</th></tr>';txt+='\n\nVARAS DE 6 M\n';
   for(const nm in porPf){const s=porPf[nm],pl=DC.cortar(s.l,6000,3),m=s.l.reduce((a,b)=>a+b,0)/1000,kg=m*kgmPf(s.pf);tk+=kg;
     h+=`<tr><td>${DC.esc(nm)}</td><td class="n"><b>${pl.bars.length}</b></td><td class="n">${fmt(m)}</td><td class="n">${fmt(kg)}</td></tr><tr><td colspan="4" class="sub">${pl.bars.map((b,i)=>'vara '+(i+1)+': '+b.pcs.join(' + ')+' (sobra '+Math.round(b.livre)+')').join(' · ')}</td></tr>`;
-    txt+=`${nm}: ${pl.bars.length} varas de 6 m (${fmt(m)} m, ${fmt(kg)} kg)\n`;PLANO.varas.push({nm,bars:pl.bars})}
+    txt+=`${nm}: ${pl.bars.length} varas de 6 m (${fmt(m)} m, ${fmt(kg)} kg)\n`;PLANO.varas.push({nm,bars:pl.bars});CP.push({cat:cat(s.pf),q:pl.bars.length,un:pl.bars.length>1?'varas de 6 m':'vara de 6 m',d:nm,kg})}
   h+='</table>';
   if(P.chapas.length){h+='<h2 style="margin-top:16px">Chapas</h2><table><tr><th>Chapa</th><th class="n">Medida</th><th class="n">m²</th><th class="n">kg</th></tr>';txt+='\nCHAPAS\n';
-    for(const ch of P.chapas){const g=geomChapa(ch);if(!g)continue;const pl=DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])),nc=(ch.cortes||[]).length;if(nc||ch.bol)pl.area=areaPolys(chapaPlana(ch,g).polys);
+    for(const ch of P.chapas){if(ch.naoLista)continue;const g=geomChapa(ch);if(!g)continue;const pl=DC.planificar(g.ps.map(p=>[p.x,p.y,p.z])),nc=(ch.cortes||[]).length;if(nc||ch.bol)pl.area=areaPolys(chapaPlana(ch,g).polys);
       if(ch.aba>0){let per=0;for(let i=0;i<g.ps.length;i++)per+=g.ps[i].distanceTo(g.ps[(i+1)%g.ps.length]);pl.area+=per*ch.aba;pl.larg=Math.round(+String(pl.larg).replace(/\D/g,'')+2*ch.aba);pl.alt=Math.round(+String(pl.alt).replace(/\D/g,'')+2*ch.aba)}const kg=pl.area/1e6*ch.esp*MATS[ch.mat||'aco'][1];tk+=kg;const metal=['aco','galv','inox'].includes(ch.mat||'aco'),esp=metal?(BITOLAS.find(b=>Math.abs(b[1]-ch.esp)<.03)||[vg(ch.esp)+' mm'])[0]:MATS[ch.mat][0]+' '+vg(ch.esp)+' mm';
       h+=`<tr><td>${ch.nome?'<b>'+DC.esc(ch.nome)+'</b> · ':''}${DC.esc(!metal?esp:/^chapa/i.test(esp)?esp:'Chapa '+esp)}${metal?' ('+v2(ch.esp)+' mm)':''}</td><td class="n">${pl.larg} × ${pl.alt}${ch.aba>0?' · aba '+fmt(ch.aba)+' dobrada':''}${nc?' · '+nc+' recorte(s)':''}</td><td class="n">${vg(pl.area/1e6)}</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`${ch.nome?ch.nome+' · ':''}${!metal?esp:(/^chapa/i.test(esp)?esp:'Chapa '+esp)+' ('+v2(ch.esp)+' mm)'} ${pl.larg} × ${pl.alt} mm${ch.aba>0?' (aba '+fmt(ch.aba)+' dobrada)':''}${nc?' com '+nc+' recorte(s)':''} — ${fmt(kg)} kg\n`}h+='</table>'}
   if((P.itens||[]).length){h+='<h2 style="margin-top:16px">Ferragens e acessórios</h2><table><tr><th class="n">Qtd</th><th>Item</th></tr>'+P.itens.map(i=>`<tr><td class="n"><b>${i.qtd}</b></td><td>${DC.esc(i.nome)}</td></tr>`).join('')+'</table>';txt+='\nFERRAGENS E ACESSÓRIOS\n'+P.itens.map(i=>i.qtd+' — '+i.nome).join('\n')+'\n'}
@@ -1888,13 +1899,24 @@ function material(){if(!P){$('matSub').textContent='Abra ou comece um rascunho.'
     for(const sd of P.solidos){const cp=solidoPlano(sd),A=areaPolys(cp.polys),vol=A*Math.abs(sd.h),kg=vol/1e6*MATS[sd.mat||'aco'][1];tk+=kg;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const pl of cp.polys)for(const[x,y]of pl[0]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
       const md=Math.round(x1-x0)+' × '+Math.round(y1-y0)+' × '+Math.round(Math.abs(sd.h));h+=`<tr><td>${sd.nome?'<b>'+DC.esc(sd.nome)+'</b> · ':''}${DC.esc(MATS[sd.mat||'aco'][0])}${sd.cortes&&sd.cortes.length?' · '+sd.cortes.length+' furo(s)':''}</td><td class="n">${md}</td><td class="n">${vg(vol/1e6)} dm³</td><td class="n">${fmt(kg)}</td></tr>`;txt+=`Bloco ${MATS[sd.mat||'aco'][0]} ${md} mm — ${fmt(kg)} kg\n`}h+='</table>'}
   /* plano de corte das chapas: peças encaixadas na chapa inteira de cada material/espessura */
-  const gch={};let ni=0;for(const ch of P.chapas){const pp=pecaPlana(ch);if(!pp)continue;pp.n=++ni;pp.cortes=(ch.cortes||[]).length;const k=(ch.mat||'aco')+'|'+ch.esp;(gch[k]=gch[k]||{mat:ch.mat||'aco',esp:ch.esp,pcs:[]}).pcs.push(pp)}
+  const gch={};let ni=0;
+  if((P.placas||[]).length){const gp={};for(const pp of P.placas){const w=Math.round(Math.max(pp.w,pp.h)),hh=Math.round(Math.min(pp.w,pp.h)),k=pp.nome+'|'+w+'|'+hh+'|'+pp.esp;(gp[k]=gp[k]||{nome:pp.nome,w,h:hh,esp:pp.esp,q:0}).q++;
+      const kk='aco|'+pp.esp;(gch[kk]=gch[kk]||{mat:'aco',esp:pp.esp,pcs:[]}).pcs.push({n:++ni,w,h:hh,area:pp.area||w*hh,polys:[[[[0,0],[w,0],[w,hh],[0,hh]]]],cortes:0})}
+    const L=Object.values(gp);h+='<h2 style="margin-top:16px">Placas do chapeamento</h2><table><tr><th class="n">Qtd</th><th>Placa</th><th class="n">Medida</th></tr>'+L.map(g=>`<tr><td class="n"><b>${g.q} pç</b></td><td>${DC.esc(g.nome)} · ${vg(g.esp)} mm</td><td class="n">${g.w} × ${g.h}</td></tr>`).join('')+'</table>';
+    txt+='\nPLACAS DO CHAPEAMENTO\n'+L.map(g=>`${g.q} pç — ${g.nome} — ${g.w} × ${g.h} mm — chapa ${vg(g.esp)} mm`).join('\n')+'\n'}for(const ch of P.chapas){if(ch.naoLista)continue;const pp=pecaPlana(ch);if(!pp)continue;pp.n=++ni;pp.cortes=(ch.cortes||[]).length;const k=(ch.mat||'aco')+'|'+ch.esp;(gch[k]=gch[k]||{mat:ch.mat||'aco',esp:ch.esp,pcs:[]}).pcs.push(pp)}
   if(Object.keys(gch).length){h+='<h2 style="margin-top:16px">✂ Plano de corte das chapas</h2><table><tr><th>Material</th><th class="n">Chapa inteira</th><th class="n">Qtd</th><th class="n">Aproveit.</th></tr>';txt+='\nPLANO DE CORTE DAS CHAPAS\n';
     for(const k in gch){const G=gch[k],[W,H]=padDe(G.mat),fol=encaixa(G.pcs,W,H,3),usa=G.pcs.reduce((t,x)=>t+x.area,0),ap=Math.round(usa/(fol.filter(f=>!f.grande).length*W*H||1)*100),nm=MATS[G.mat][0].replace(' (PRFV)','')+' '+vg(G.esp)+' mm';
       PLANO.chapas.push({nm,mat:G.mat,W,H,fol});const gr=fol.filter(f=>f.grande).length;
       h+=`<tr><td>${DC.esc(nm)}</td><td class="n">${W} × ${H} <span class="bt" data-pad="${G.mat}" style="min-height:26px;padding:1px 8px">mudar</span></td><td class="n"><b>${fol.length-gr}</b>${gr?' + '+gr+' maior(es) que a chapa':''}</td><td class="n">${ap}%</td></tr><tr><td colspan="4" class="sub">${fol.map((f,i)=>(f.grande?'peça grande (emenda): ':'chapa '+(i+1)+': ')+f.pcs.map(x=>'#'+x.pc.n+' '+x.w+'×'+x.h).join(' + ')).join(' · ')}</td></tr>`;
+      if(fol.length-gr)CP.push({cat:'CHAPAS',q:fol.length-gr,un:(fol.length-gr>1?'chapas ':'chapa ')+W+' × '+H+' mm',d:nm});{const gg={};fol.filter(f=>f.grande).forEach(f=>{const k=f.pcs[0].w+' × '+f.pcs[0].h;gg[k]=(gg[k]||0)+1});for(const k in gg)CP.push({cat:'CHAPAS',q:gg[k],un:(gg[k]>1?'peças ':'peça ')+k+' mm (maior que a chapa: emenda ou sob medida)',d:nm})}
       txt+=`${nm}: ${fol.length-gr} chapa(s) de ${W} × ${H} (aproveitamento ${ap}%)\n`+fol.map((f,i)=>'  '+(f.grande?'grande':'chapa '+(i+1))+': '+f.pcs.map(x=>'#'+x.pc.n+' '+x.w+' × '+x.h+(x.pc.cortes?' ('+x.pc.cortes+' furo/recorte)':'')).join(', ')).join('\n')+'\n'}
     h+='</table><div class="sub">Peças com o número da chapa (#) e medida maior × menor, já planificadas. Serra/disco: 3 mm. Toque em "mudar" para o tamanho da chapa que você compra.</div>'}
+  for(const it of P.itens||[])CP.push({cat:'PARAFUSOS E ACESSÓRIOS',q:it.qtd,un:'',d:it.nome});
+  {const rv={};for(const v of P.revs||[]){const g=volRev(v),k=(v.nome||'Peça redonda')+' · '+MATS[v.mat||'aco'][0]+' Ø'+Math.round(g.D)+' × '+Math.round(g.H)+' mm';rv[k]=(rv[k]||0)+1}for(const k in rv)CP.push({cat:'PEÇAS SOB MEDIDA',q:rv[k],un:'',d:k})}
+  {const ords=['METALON','TUBO QUADRADO','TUBO REDONDO','CANTONEIRA','PERFIL U','BARRA CHATA','FERRO REDONDO MACIÇO','ALUMÍNIO','MADEIRA','PERFIS','CHAPAS','PARAFUSOS E ACESSÓRIOS','PEÇAS SOB MEDIDA'],gs={};for(const c of CP)(gs[c.cat]=gs[c.cat]||[]).push(c);
+    let ht='',tt='LISTA DE MATERIAL PARA COTAÇÃO\n'+P.nome+(P.cliente?' · '+P.cliente:'')+'\n';const lin=c=>(c.q+' '+c.un).trim()+' — '+c.d;
+    for(const k of ords){const L=gs[k];if(!L)continue;tt+='\n'+k+'\n'+L.map(lin).join('\n')+'\n';ht+=`<h2 style="margin-top:12px;font-size:15px">${k}</h2><table>`+L.map(c=>`<tr><td class="n" style="width:1%;white-space:nowrap"><b>${DC.esc(String(c.q))}</b></td><td>${DC.esc(c.un?c.un+' — '+c.d:c.d)}</td></tr>`).join('')+'</table>'}
+    if(!CP.length)ht='<div class="sub">Ponha perfil nas linhas (▦ Perfil) para aparecer a lista.</div>';else tt+='\nPeso aproximado: '+fmt(tk)+' kg';COMPRA_TXT=tt;$('compraTab').innerHTML=ht}
   $('matTab').innerHTML=h;$('matTab').querySelectorAll('[data-pad]').forEach(b=>b.onclick=()=>{const k=b.dataset.pad,[W,H]=padDe(k),v=prompt('Chapa inteira de '+MATS[k][0]+' (mm), ex.: 2750 x 1850',W+' x '+H);if(!v)return;const m=v.match(/(\d+)\D+(\d+)/);if(!m)return;P.chapaPad=P.chapaPad||{};P.chapaPad[k]=[+m[1],+m[2]];salvaLista();material()});$('matSub').textContent=P.nome+' · '+P.barras.length+' barras'+(semPf?' ('+semPf+' ainda só linha, sem perfil)':'')+' · total ≈ '+fmt(tk)+' kg (solda, pintura e custo: próxima fase)';
   MAT_TXT=txt+'\n\nPeso total ≈ '+fmt(tk)+' kg';
   $('bCopiaMat').onclick=()=>{try{navigator.clipboard.writeText(txt+'\n\nPeso total ≈ '+fmt(tk)+' kg');DC.aviso('Lista copiada.')}catch(e){}}}
