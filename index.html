@@ -1496,7 +1496,7 @@ function listarSalvos(){const s=store('dc-estr-salvos')||[];
 $('bSalvar').onclick=()=>{const s=store('dc-estr-salvos')||[];s.unshift({mod:MOD,val:VAL,quando:new Date().toLocaleString('pt-BR')});store('dc-estr-salvos',s.slice(0,30));listarSalvos();flash('Salvo');};
 
 // ===== modelos prontos =====
-$('chips').innerHTML=CHIPS.filter(c=>c[2]==='d').map(([n,k])=>`<span class="chip" data-k="${k}" style="border-color:var(--or)">✏️ ${n}</span>`).join('')+'<div class="sub" style="width:100%;margin-top:8px">GABARITOS</div>'+CHIPS.filter(c=>c[2]==='g').map(([n,k])=>`<span class="chip" data-k="${k}">${n}</span>`).join('')+'<div class="sub" style="width:100%;margin-top:8px">ESTRUTURAS</div>'+CHIPS.filter(c=>c[2]==='e').map(([n,k])=>`<span class="chip" data-k="${k}">${n}</span>`).join('')+'<div class="sub" style="width:100%;margin-top:8px">MÁQUINAS</div>'+CHIPS.filter(c=>c[2]==='m').map(([n,k])=>`<span class="chip" data-k="${k}">${n}</span>`).join('')+'<a class="chip" href="filamentadora.html" style="color:var(--tx);text-decoration:none">Filamentadora 3D · editável com animação</a>';
+$('chips').innerHTML=CHIPS.filter(c=>c[2]==='d').map(([n,k])=>`<span class="chip" data-k="${k}" style="border-color:var(--or)">✏️ ${n}</span>`).join('')+'<div class="sub" style="width:100%;margin-top:8px">GABARITOS</div>'+CHIPS.filter(c=>c[2]==='g').map(([n,k])=>`<span class="chip" data-k="${k}">${n}</span>`).join('')+'<div class="sub" style="width:100%;margin-top:8px">ESTRUTURAS</div>'+CHIPS.filter(c=>c[2]==='e').map(([n,k])=>`<span class="chip" data-k="${k}">${n}</span>`).join('');
 $('chips').querySelectorAll('.chip[data-k]').forEach(c=>c.onclick=()=>{carregar({...PR[c.dataset.k],preset:c.dataset.k});$('status').textContent='';});
 
 // ===== folha de projeto =====
@@ -1947,6 +1947,12 @@ function presetDe(m){if(m.preset&&PR[m.preset])return m.preset;const t=norm(m.ti
 function doPreset(k,old){const m={...clone(PR[k]),preset:k};if(old){m.ajustes=old.ajustes;m.nome=old.nome;m.esqAuto=old.esqAuto;if(old.perfilPadrao)m.perfilPadrao=old.perfilPadrao;
     const og=old.grupos||[];m.grupos=m.grupos.map(g=>{const o=og.find(x=>x.id===g.id);return o&&o.proprio?{...g,proprio:true,perfil:o.perfil}:g;}).concat(og.filter(o=>!m.grupos.some(g=>g.id===o.id)&&['ch','rf','mf'].includes(o.id)));}return m;}
 try{if(at&&at.mod){const k=presetDe(at.mod);if(at.val&&!store('dc-estr-v2')){delete at.val.aresta;delete at.val.base;delete at.val.par;store('dc-estr-v2',1);}if(k&&!at.mod.deClaude)carregar(doPreset(k,at.mod),at.val);else carregar(at.mod,at.val);}else carregar({...PR.piscina,preset:'piscina'});}catch(e){carregar({...PR.piscina,preset:'piscina'});}
-setView('3d');mostrarInicio(true);
+setView('3d');
+/* vindo do Rascunho: ?modelo=piscina&rasc=1 abre o gabarito direto e mostra a barra de volta */
+{const q=new URLSearchParams(location.search),k=q.get('modelo');
+ if(k&&PR[k]){carregar({...PR[k],preset:k});mostrarInicio(false);}else mostrarInicio(true);
+ if(q.get('rasc')){const b=document.createElement('div');b.id='barRasc';b.style.cssText='position:sticky;top:0;z-index:60;display:flex;gap:8px;padding:8px;background:#F98202;align-items:center';
+  b.innerHTML='<button id="bVoltaR" style="background:#fff;color:#222;border:0;border-radius:8px;padding:9px 12px;font-weight:700">← Voltar ao Rascunho</button><span style="flex:1;color:#1b1e21;font-size:13px">Ajuste as medidas do gabarito e depois</span><button id="bLevaR" style="background:#1b1e21;color:#fff;border:0;border-radius:8px;padding:9px 12px;font-weight:700">✏️ Levar para o Rascunho</button>';
+  document.body.prepend(b);$('bVoltaR').onclick=()=>location.href='rascunho.html';$('bLevaR').onclick=()=>$('bRasc').click();}}
 
 </script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script></body></html>
