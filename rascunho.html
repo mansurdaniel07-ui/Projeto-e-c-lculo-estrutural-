@@ -89,7 +89,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
       <div class="lista" id="importados"></div></div>
     <div class="card"><h2>Modelos paramétricos</h2><div class="sub">Mesa, bancada, base de máquina, estante, cavalete e carrinho com rodízios: próxima fase.</div></div>
   </section>
-  <section data-sec="det" hidden><div class="card"><h2>Detalhar <small style="font-weight:400;color:#777">· só a ferragem, bloco por bloco</small></h2><div class="sub" id="detSub"></div><div style="margin:8px 0"><div class="bt" id="bPdfDet">📄 PDF do detalhamento (passo a passo)</div></div></div><div id="detLista"></div></section>
+  <section data-sec="det" hidden><div class="card"><h2>Detalhar <small style="font-weight:400;color:#777">· só a ferragem, bloco por bloco</small></h2><div class="sub" id="detSub"></div><div style="margin:8px 0"><div class="bt" id="bPdfDet">📄 PDF do detalhamento (passo a passo)</div></div><div class="sub" style="margin-top:6px">Cantos dos quadros (todos os blocos):</div><div style="margin:6px 0"><div class="bt" id="bM45">◸ Meia-esquadria 45° (esquadrejado)</div> <div class="bt" id="bC90">⊓ 90° (um passa, o outro topa)</div></div></div><div id="detLista"></div></section>
   <section data-sec="mat" hidden><div class="card" id="cCompra"><h2>🛒 Lista de compra <small style="font-weight:400;color:#777">· para o fornecedor cotar</small></h2><div class="sub">Só o que comprar: quantas varas de cada perfil e bitola, chapas inteiras, parafusos e acessórios. Sem medidas de corte.</div><div id="compraTab"></div><div style="margin-top:10px"><div class="bt" id="bCopiaCompra">📋 Copiar (WhatsApp)</div> <div class="bt" id="bEnviaCompra">📤 Enviar</div> <div class="bt" id="bPdfCompra">📄 PDF da compra</div></div></div>
   <div class="card" id="cExec"><h2>🔧 Projeto de execução <small style="font-weight:400;color:#777">· para o serralheiro</small></h2><div class="sub" id="matSub"></div><div style="margin:8px 0"><div class="bt" id="bPdfMat">📄 PDF de execução (vistas, peças, cortes)</div> <div class="bt" id="bCopiaMat">📋 Copiar lista de corte</div></div><div id="matTab"></div></div></section>
   <section data-sec="apr" hidden><div class="card"><h2>Apresentar</h2><div class="sub">Modo cliente, PNG das vistas e visualizador para mandar pelo WhatsApp: fase 6.</div></div></section>
@@ -232,6 +232,20 @@ function poeLado(L){const ns=[...new Set(L.flatMap(q=>[q.a,q.b]))].map(noId),G=V
 function poeCantos(L,tipo){const ids=new Set(L.map(q=>q.id)),por={};for(const q of L)for(const k of['a','b'])(por[q[k]]=por[q[k]]||[]).push([q,k]);
   for(const nid in por){const E=por[nid];if(E.length<2)continue;if(tipo==='m45'){for(const[q,k]of E)q['corte'+k.toUpperCase()]=E.length===2?'m45':'auto';continue}
     const comp=q=>{const a=noId(q.a),b=noId(q.b);return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)};const pas=E.slice().sort((x,y)=>comp(y[0])-comp(x[0]))[0];for(const[q,k]of E)q['corte'+k.toUpperCase()]=q===pas[0]&&k===pas[1]?'passa':'r90'}}
+/* ESQUADREJAR os cantos dos quadros: tira a pontinha que a travessa inteira deixa passando do canto (o canto fica no cruzamento dos eixos)
+   e põe meia-esquadria 45° (ou 90°, a mais comprida passa) onde 2 perfis do mesmo quadro fecham em L. Reforços do meio (em T) continuam 90°. */
+function esquadreja(tipo,bloco){const dentro=q=>q.perfil&&(!bloco||q.bloco===bloco);let tirou=0,cant=0;
+  const bk=q=>q.bloco||'',grau=()=>{const g={};for(const q of P.barras){const k=bk(q);g[k+'|'+q.a]=(g[k+'|'+q.a]||0)+1;g[k+'|'+q.b]=(g[k+'|'+q.b]||0)+1;g[q.a]=(g[q.a]||0)+1;g[q.b]=(g[q.b]||0)+1}return g},dv=(q,nid)=>{const a=noId(q.a),b=noId(q.b),o=nid===q.a?[b.x-a.x,b.y-a.y,b.z-a.z]:[a.x-b.x,a.y-b.y,a.z-b.z],l=Math.hypot(...o)||1;return o.map(v=>v/l)},dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+  for(let volta=0;volta<3;volta++){const g=grau();let mudou=false;
+    for(const q of P.barras.slice()){if(!dentro(q)||q.curva)continue;for(const k of['a','b']){const solto=q[k],o=k==='a'?q.b:q.a;if(g[bk(q)+'|'+solto]!==1)continue;const pf=normPf(q.perfil),lim=1.3*Math.max(pf.a||0,pf.b||0,20);if(comp(q)>lim)continue;
+      const u=dv(q,o),viz=P.barras.filter(x=>x!==q&&bk(x)===bk(q)&&(x.a===o||x.b===o));if(!viz.some(x=>dot(dv(x,o),u)<-.999)||!viz.some(x=>Math.abs(dot(dv(x,o),u))<.1))continue;
+      const cont=viz.find(x=>dot(dv(x,o),u)<-.999);P.barras.splice(P.barras.indexOf(q),1);if(g[solto]===1)P.nos=P.nos.filter(n=>n.id!==solto);if(cont){delete cont.corteA;delete cont.corteB}tirou++;mudou=true;break}}
+    if(!mudou)break}
+  const por={};for(const q of P.barras)if(dentro(q)&&!q.curva)for(const k of['a','b'])(por[bk(q)+'|'+q[k]]=por[bk(q)+'|'+q[k]]||[]).push([q,k]);const g=grau();
+  for(const kk in por){const E=por[kk];if(E.length!==2||g[kk]!==2)continue;const nid=kk.slice(kk.indexOf('|')+1);const[x,y]=E;if(Math.abs(dot(dv(x[0],nid),dv(y[0],nid)))>.1)continue;
+    if(tipo==='m45'){x[0]['corte'+x[1].toUpperCase()]='m45';y[0]['corte'+y[1].toUpperCase()]='m45'}else{const pas=comp(x[0])>=comp(y[0])?x:y,top=pas===x?y:x;pas[0]['corte'+pas[1].toUpperCase()]='passa';top[0]['corte'+top[1].toUpperCase()]='r90'}cant++}
+  return{tirou,cant}}
+function esquadrejaBt(tipo,bloco){if(!P)return;guarda();const r=esquadreja(tipo,bloco);salvaLista&&salvaLista();try{desenha()}catch(e){}DC.aviso(r.cant?(tipo==='m45'?'Meia-esquadria 45° em ':'Canto 90° em ')+r.cant+' canto(s) dos quadros. Reforços do meio continuam 90°.':'Não achei canto de quadro para fechar.',r.cant?'':'err');if(!document.querySelector('[data-sec=det]').hidden)renderDet()}
 function novaOrd(){P.ordSeq=(P.ordSeq||0)+1;return P.ordSeq}
 function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filter(q=>q.perfil&&noId(q.a)&&noId(q.b));
   for(const q of com){F[q.id]=quadro(q);C[q.id]={a:{tipo:'reto',r:0},b:{tipo:'reto',r:0}};
@@ -1967,10 +1981,11 @@ function passosDe(g){const S=[],f=v=>Math.round(v),dir=p=>{const d=[0,1,2].map(i
   if(base.q>=2){const ds=base.ps.map(p=>{const m=p.A.map((v,i)=>(v+p.B[i])/2);return Math.hypot(...perp(m.map((v,i)=>v-ref[i])))}),D=Math.max(...ds);
     S.push(`Ponha as ${base.q} peças ${base.letra} (${f(base.L)} mm) no chão ou na mesa, paralelas${base.q===2?`, com ${f(D)} mm entre elas (de eixo a eixo)`:''}. Elas são a base deste bloco.`)}
   else S.push(`Comece pela peça ${base.letra} (${f(base.L)} mm): ela é a base deste bloco.`);
-  if(/45/.test(base.ct))S.push(`As pontas das peças ${base.letra} são chanfradas a 45° (meia-esquadria): o chanfro fica para dentro do canto.`);
+  if(/45/.test(base.ct))S.push(`As pontas das peças ${base.letra} são chanfradas a 45° (meia-esquadria), medida pela ponta longa (por fora). Confira a serra em 45° exatos antes de cortar: 1° de erro abre o canto.`);
   const nmEixo=['comprimento','fundo','altura'];
   for(const t of retas){if(t===base)continue;const d=dir(t.ps[0]),c=Math.abs(d[ax]);
     const pos=t.ps.map(p=>f((p.A[ax]+p.B[ax])/2-g.mn[ax])).sort((a,b)=>a-b);const posTxt=pos.length>8?pos.slice(0,4).join(', ')+' … '+pos.slice(-2).join(', '):pos.join(', ');
+    if(c<.3&&/45/.test(t.ct)&&/45/.test(base.ct)){S.push(`Feche o quadro com as ${t.q} peça${t.q>1?'s':''} ${t.letra} (${f(t.L)} mm, meia-esquadria 45°): chanfro com chanfro em cada canto, nas pontas das ${base.letra}.`);continue}
     if(c<.3){S.push(`Encaixe as ${t.q} peça${t.q>1?'s':''} ${t.letra} (${f(t.L)} mm, corte ${t.ct}) de través, entre as ${base.letra}${t.q>1?`, nas posições ${posTxt} mm`:` em ${posTxt} mm`} (medido no eixo, a partir da ponta do bloco).`)}
     else if(c>.95){const o=t.ps.map(p=>{const m=p.A.map((v,i)=>(v+p.B[i])/2);return f(Math.hypot(...perp(m.map((v,i)=>v-ref[i]))))}).sort((a,b)=>a-b);S.push(`Coloque as ${t.q} peça${t.q>1?'s':''} ${t.letra} (${f(t.L)} mm, corte ${t.ct}) paralela${t.q>1?'s':''} às ${base.letra}, a ${o.join(', ')} mm da primeira ${base.letra}.`)}
     else S.push(`Ponha as ${t.q} peça${t.q>1?'s':''} ${t.letra} (${f(t.L)} mm, corte ${t.ct}) na diagonal, como no desenho.`);
@@ -1983,8 +1998,15 @@ function desenhaDet(c,g,x,y,w,h){const iso=!g.UV,pr=iso?(p=>[(p[0]-p[1])*.866,(p
   const ps=g.L.flatMap(p=>(p.pts||[p.A,p.B]).map(pr)),u0=Math.min(...ps.map(q=>q[0])),u1=Math.max(...ps.map(q=>q[0])),v0=Math.min(...ps.map(q=>q[1])),v1=Math.max(...ps.map(q=>q[1]));
   const sc=Math.min((w-160)/Math.max(u1-u0,1),(h-160)/Math.max(v1-v0,1)),X=u=>x+80+(u-u0)*sc+((w-160)-(u1-u0)*sc)/2,Y=v=>y+h-80-(v-v0)*sc-((h-160)-(v1-v0)*sc)/2;
   c.lineCap='butt';
-  for(const p of g.L){const P2=(p.pts||[p.A,p.B]).map(pr);c.strokeStyle='#5d6166';c.lineWidth=Math.max(3,p.a*sc);c.beginPath();P2.forEach((q,i)=>i?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1])));c.stroke();
-    c.strokeStyle='#bfc3c7';c.lineWidth=Math.max(1,p.a*sc-4);c.stroke()}
+  /* cada peça reta = retângulo do perfil; ponta em meia-esquadria (encontra outra peça 45° em L) = chanfro até o canto de fora */
+  const m45=g.L.filter(p=>!p.pts&&/45/.test(p.ct)),par=(p,E)=>{for(const q of m45){if(q===p)continue;for(const f of[q.A,q.B])if(Math.hypot(E[0]-f[0],E[1]-f[1],E[2]-f[2])<=1)return f===q.A?q.B:q.A}return null};
+  for(const p of g.L){c.lineJoin='miter';if(p.pts){const P2=p.pts.map(pr);c.strokeStyle='#5d6166';c.lineWidth=Math.max(3,p.a*sc);c.beginPath();P2.forEach((q,i)=>i?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1])));c.stroke();c.strokeStyle='#bfc3c7';c.lineWidth=Math.max(1,p.a*sc-4);c.stroke();continue}
+    const A=pr(p.A),B=pr(p.B),L2=Math.hypot(B[0]-A[0],B[1]-A[1])||1,u=[(B[0]-A[0])/L2,(B[1]-A[1])/L2],n=[-u[1],u[0]],h=p.a/2;
+    const ponta=(E3,E,o)=>{const ot=/45/.test(p.ct)?par(p,E3):null;if(ot){const T=pr(ot),vl=Math.hypot(T[0]-E[0],T[1]-E[1])||1,v=[(T[0]-E[0])/vl,(T[1]-E[1])/vl];const s=Math.sign(n[0]*v[0]+n[1]*v[1])||1;
+        const inn=[E[0]+v[0]*h-o[0]*h,E[1]+v[1]*h-o[1]*h],out=[E[0]-v[0]*h+o[0]*h,E[1]-v[1]*h+o[1]*h];return s>0?{p:inn,m:out}:{p:out,m:inn}}
+      return{p:[E[0]+n[0]*h,E[1]+n[1]*h],m:[E[0]-n[0]*h,E[1]-n[1]*h]}};
+    const ea=ponta(p.A,A,[-u[0],-u[1]]),eb=ponta(p.B,B,u),poly=[ea.p,eb.p,eb.m,ea.m];
+    c.beginPath();poly.forEach((q,i)=>i?c.lineTo(X(q[0]),Y(q[1])):c.moveTo(X(q[0]),Y(q[1])));c.closePath();c.fillStyle='#c4c8cc';c.fill();c.strokeStyle='#2C2A2E';c.lineWidth=2;c.stroke()}
   const fs=Math.max(18,Math.min(30,w/40));c.font='700 '+fs+'px Arial';
   for(const p of g.L){const P2=(p.pts||[p.A,p.B]).map(pr),m=P2[P2.length>>1],m2=p.pts?m:[(P2[0][0]+P2[1][0])/2,(P2[0][1]+P2[1][1])/2],bx=X(m2[0]),by=Y(m2[1]);
     c.fillStyle='#fff';c.strokeStyle='#c05a10';c.lineWidth=2;c.beginPath();c.arc(bx,by,fs*.8,0,7);c.fill();c.stroke();c.fillStyle='#c05a10';c.textAlign='center';c.fillText(p.letra,bx,by+fs*.35)}
@@ -1993,13 +2015,14 @@ function desenhaDet(c,g,x,y,w,h){const iso=!g.UV,pr=iso?(p=>[(p[0]-p[1])*.866,(p
 function detEsc(t){return DC.esc(String(t))}
 function renderDet(){const L=detalhar(),box=$('detLista');$('detSub').textContent=P?(P.nome+' · '+L.length+' bloco(s) · '+L.reduce((t,g)=>t+g.L.length,0)+' peças de ferragem'+(L.length?'':' — ponha perfil nas linhas para aparecer')):'Abra um projeto.';box.innerHTML='';
   L.forEach((g,i)=>{const d=document.createElement('div');d.className='card';const cv=document.createElement('canvas');cv.width=1400;cv.height=800;cv.style='width:100%;max-width:900px;background:#fff;border-radius:8px';const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,1400,800);desenhaDet(c,g,0,0,1400,800);
-    d.innerHTML=`<h2>${i+1}. ${detEsc(g.nome)} <small style="font-weight:400;color:#777">· ${g.L.length} peças</small></h2>`;d.appendChild(cv);
+    d.innerHTML=`<h2>${i+1}. ${detEsc(g.nome)} <small style="font-weight:400;color:#777">· ${g.L.length} peças</small></h2>`+(g.k[0]==='b'?`<div style="margin:4px 0 8px"><span class="bt" data-m45="${g.k.slice(2)}">◸ Cantos em 45°</span> <span class="bt" data-c90="${g.k.slice(2)}">⊓ Cantos em 90°</span></div>`:'');d.appendChild(cv);d.querySelectorAll('[data-m45]').forEach(b=>b.onclick=()=>esquadrejaBt('m45',b.dataset.m45));d.querySelectorAll('[data-c90]').forEach(b=>b.onclick=()=>esquadrejaBt('r90',b.dataset.c90));
     d.insertAdjacentHTML('beforeend',`<table style="margin-top:8px"><tr><th>Peça</th><th class="n">Qtd</th><th>Perfil</th><th class="n">Medida</th><th>Cortes</th></tr>${g.TL.map(t=>`<tr><td><b style="color:#F98202">${t.letra}</b></td><td class="n"><b>${t.q}</b></td><td>${detEsc(t.nm)}</td><td class="n"><b>${t.L} mm</b></td><td>${detEsc(t.ct)}</td></tr>`).join('')}</table><h2 style="margin-top:10px;font-size:15px">Passo a passo</h2><ol style="margin:4px 0 0 18px;line-height:1.5">${g.passos.map(s=>'<li>'+detEsc(s)+'</li>').join('')}</ol>`);box.appendChild(d)})}
 function quebra(c,t,x,y,mw,sz,cor,b){c.font=(b?'700 ':'')+sz+"px 'IBM Plex Sans',Barlow,Arial,sans-serif";const ws=String(t).split(' ');let l='',yy=y;for(const w of ws){const tt=l?l+' '+w:w;if(c.measureText(tt).width>mw&&l){DC.txt(c,l,x,yy,sz,cor,'left',b);l=w;yy+=sz*1.3}else l=tt}if(l){DC.txt(c,l,x,yy,sz,cor,'left',b);yy+=sz*1.3}return yy}
 function folhasDet(folha){const FW=DC.FW,FH=DC.FH,MG=DC.MG;for(const[i,g]of DET.entries()){const c=folha('Detalhamento '+(i+1)+'/'+DET.length+' — '+g.nome);const dw=FW*.56;desenhaDet(c,g,MG+30,MG+110,dw,FH-2*MG-160);
     const x=MG+60+dw,mw=FW-MG-40-x;let y=MG+170;DC.txt(c,'PEÇAS',x,y,34,'#c05a10','left',true);y+=50;
     for(const t of g.TL){y=quebra(c,`${t.letra} — ${t.q} pç · ${t.nm} · ${t.L} mm · corte ${t.ct}`,x,y,mw,28,'#222',false)+4}
     y+=24;DC.txt(c,'PASSO A PASSO',x,y,34,'#c05a10','left',true);y+=50;g.passos.forEach((s,k)=>{y=quebra(c,(k+1)+'. '+s,x,y,mw,28,'#222',false)+10})}}
+$('bM45').onclick=()=>esquadrejaBt('m45');$('bC90').onclick=()=>esquadrejaBt('r90');
 $('bPdfDet').onclick=()=>{aba('mod');setTimeout(()=>fazPDF('det'),400)};
 /* abrir pelo link (?abrir=id) ou voltar ao último */
 const qs=new URLSearchParams(location.search);
