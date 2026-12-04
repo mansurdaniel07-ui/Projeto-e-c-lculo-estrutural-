@@ -2049,15 +2049,47 @@ function desenhaDet(c,g,x,y,w,h){if(g.lig)return desenhaLig(c,g,x,y,w,h);if(g.ba
   if(!iso){const W=g.fora[g.UV[0]],H=g.fora[g.UV[1]];DC.cota(c,[X(u0),Y(v0)],[X(u1),Y(v0)],W+' mm (por fora)',50);DC.cota(c,[X(u1),Y(v0)],[X(u1),Y(v1)],H+' mm (por fora)',50)}
   DC.txt(c,iso?'perspectiva':g.UV[2],x+10,y+30,Math.max(18,fs*.8),'#777','left')}
 function detEsc(t){return DC.esc(String(t))}
-function renderDet(){const L=detalhar(),box=$('detLista');$('detSub').textContent=P?(P.nome+' · '+L.length+' modelo(s) de quadro para '+L.reduce((t,g)=>t+g.n,0)+' bloco(s) · '+L.reduce((t,g)=>t+g.L.length*g.n,0)+' peças de ferragem'+(L.length?'':' — ponha perfil nas linhas para aparecer')):'Abra um projeto.';box.innerHTML='';
+function detTit(g){return g.nome.replace(/\s*—\s*×\d+ iguais$/,'').replace(/\s*\([^)]*\)\s*$/,'')}
+function detMed(g){if(g.lig||g.barras||!g.fora)return'';const d=g.UV?[g.fora[g.UV[0]],g.fora[g.UV[1]]]:g.fora;return d.join(' × ')+' mm'}
+function renderDet(){const L=detalhar(),box=$('detLista');box.innerHTML='';
+  if(!P){$('detSub').textContent='Abra um projeto.';return}
+  if(!L.length){$('detSub').textContent=P.nome+' — ponha perfil nas linhas para aparecer.';return}
+  $('detSub').textContent=P.nome;try{material()}catch(e){}
+  const Q=L.filter(g=>!g.lig&&!g.barras),nQ=Q.reduce((t,g)=>t+g.n,0);
+  /* 1) RESUMO: quadros, peças para cortar, tubo para comprar */
+  const T={};for(const g of L)for(const t of g.TL){const k=t.nm+'|'+t.L+'|'+t.ct;(T[k]=T[k]||{nm:t.nm,L:t.L,ct:t.ct,q:0}).q+=t.q*(g.n||1)}
+  const TT=Object.values(T).sort((a,b)=>a.nm.localeCompare(b.nm)||b.L-a.L);
+  const vz=String(COMPRA_TXT||'').split('\n').filter(l=>/vara/i.test(l)&&!/^\(/.test(l.trim()));for(const g of L)if(g.lig){const t=g.TL[0];vz.push(t.nm+' — '+Math.ceil(t.q*(t.L+3)/6000)+' vara'+(Math.ceil(t.q*(t.L+3)/6000)>1?'s':'')+' (para as '+t.q+' chapinhas de '+t.L+' mm)')}const XQ=L.filter(g=>g.lig||g.barras);
+  const r=document.createElement('div');r.className='card';
+  r.innerHTML=`<h2>Resumo</h2>
+  <h2 style="font-size:15px;margin-top:6px">1. Quadros para fazer — ${nQ} no total</h2>
+  <table><tr><th>Quadro</th><th class="n">Medida por fora</th><th class="n">Quantos</th></tr>${L.map((g,i)=>g.lig||g.barras?'':`<tr><td>${i+1}. ${detEsc(detTit(g))}</td><td class="n">${detMed(g)}</td><td class="n"><b style="font-size:17px;color:#F98202">${g.n}</b></td></tr>`).join('')}</table>${XQ.length?`<div style="margin-top:6px">Também: ${XQ.map(g=>`<b style="color:#F98202">${g.lig?g.TL[0].q:g.L.length}</b> ${g.lig?'cantoneiras de ligação ('+g.TL[0].L+' mm)':'barras da '+detEsc(detTit(g).toLowerCase())} (cartão ${L.indexOf(g)+1})`).join(' · ')}</div>`:''}
+  <h2 style="font-size:15px;margin-top:12px">2. Peças para cortar (todas)</h2>
+  <table><tr><th class="n">Medida</th><th>Corte</th><th class="n">Quantas</th></tr>${TT.map((t,j)=>(j===0||TT[j-1].nm!==t.nm?`<tr><td colspan="3" style="padding-top:10px;color:#F98202"><b>${detEsc(t.nm)}</b></td></tr>`:'')+`<tr><td class="n"><b>${t.L} mm</b></td><td>${detEsc(t.ct)}${t.L>6000?' · <b>emendar</b> (maior que a vara)':''}</td><td class="n"><b>${t.q}</b></td></tr>`).join('')}</table>
+  ${vz.length?`<h2 style="font-size:15px;margin-top:12px">3. Comprar (varas de 6 m)</h2><ul style="margin:4px 0 0 18px;line-height:1.6">${vz.map(l=>'<li><b>'+detEsc(l)+'</b></li>').join('')}</ul>`:''}`;
+  box.appendChild(r);
+  /* 2) um cartão por modelo: quantos, desenho, peças, montagem */
   L.forEach((g,i)=>{const d=document.createElement('div');d.className='card';const cv=document.createElement('canvas');cv.width=1400;cv.height=800;cv.style='width:100%;max-width:900px;background:#fff;border-radius:8px';const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,1400,800);desenhaDet(c,g,0,0,1400,800);
-    d.innerHTML=`<h2>${i+1}. ${detEsc(g.nome)} <small style="font-weight:400;color:#777">· ${g.lig?g.TL[0].q+' peças':g.barras?g.L.length+' barras soltas':g.L.length+' peças por quadro'}${g.n>1?' · fazer <b style="color:#F98202">'+g.n+'</b> → '+g.L.length*g.n+' peças':''}</small></h2>`+(g.n>1?`<div class="sub" style="margin:2px 0 6px">Vão em: ${g.nomes.map(detEsc).join(', ')}</div>`:'')+(g.k[0]==='b'&&!g.barras?`<div style="margin:4px 0 8px"><span class="bt" data-m45="${(g.ks||[g.k]).map(k=>k.slice(2)).join(',')}">◸ Cantos em 45°</span> <span class="bt" data-c90="${(g.ks||[g.k]).map(k=>k.slice(2)).join(',')}">⊓ 90°: deitadas passam</span> <span class="bt" data-c90m="${(g.ks||[g.k]).map(k=>k.slice(2)).join(',')}">⊏ 90°: em pé passam</span></div>`:'');d.appendChild(cv);d.querySelectorAll('[data-m45]').forEach(b=>b.onclick=()=>esquadrejaBt('m45',b.dataset.m45));d.querySelectorAll('[data-c90]').forEach(b=>b.onclick=()=>esquadrejaBt('tpassa',b.dataset.c90));d.querySelectorAll('[data-c90m]').forEach(b=>b.onclick=()=>esquadrejaBt('mpassa',b.dataset.c90m));
-    d.insertAdjacentHTML('beforeend',`<table style="margin-top:8px"><tr><th>Peça</th><th class="n">Qtd${g.n>1?' / quadro':''}</th>${g.n>1?'<th class="n">Total</th>':''}<th>Perfil</th><th class="n">Medida</th><th>Cortes</th></tr>${g.TL.map(t=>`<tr><td><b style="color:#F98202">${t.letra}</b></td><td class="n"><b>${t.q}</b></td>${g.n>1?`<td class="n"><b>${t.q*g.n}</b></td>`:''}<td>${detEsc(t.nm)}</td><td class="n"><b>${t.L} mm</b></td><td>${detEsc(t.ct)}</td></tr>`).join('')}</table><h2 style="margin-top:10px;font-size:15px">Passo a passo</h2><ol style="margin:4px 0 0 18px;line-height:1.5">${g.passos.map(s=>'<li>'+detEsc(s)+'</li>').join('')}</ol>`);box.appendChild(d)})}
+    const n=g.n||1,ks=(g.ks||[g.k]).map(k=>k.slice(2)).join(','),med=detMed(g);
+    const faz=g.lig?`Fazer <b style="color:#F98202;font-size:20px">${g.TL[0].q}</b> peças`:g.barras?`<b style="color:#F98202;font-size:20px">${g.L.length}</b> barras`:`Fazer <b style="color:#F98202;font-size:20px">${n}</b> quadro${n>1?'s':''} · <b>${med}</b> por fora`;
+    d.innerHTML=`<h2>${i+1}. ${detEsc(detTit(g))}</h2><div style="font-size:16px;margin:2px 0 6px">${faz}</div>`;d.appendChild(cv);
+    const um=n>1;
+    d.insertAdjacentHTML('beforeend',`<table style="margin-top:8px"><tr><th>Peça</th><th class="n">Medida</th><th>Corte</th><th class="n">${um?'Por quadro':'Quantas'}</th>${um?'<th class="n">Total</th>':''}</tr>${g.TL.map(t=>`<tr><td><b style="color:#F98202">${t.letra}</b> <span style="color:#888;font-size:12px">${detEsc(t.nm)}</span></td><td class="n"><b>${t.L} mm</b></td><td>${detEsc(t.ct)}</td><td class="n"><b>${t.q}</b></td>${um?`<td class="n"><b>${t.q*n}</b></td>`:''}</tr>`).join('')}</table>
+    <h2 style="margin-top:10px;font-size:15px">Como montar</h2><ol style="margin:4px 0 0 18px;line-height:1.5">${g.passos.filter(x=>!/^Separe as peças|^Faça \d+ quadros iguais|encosta em:/.test(x)).map(x=>'<li>'+detEsc(x)+'</li>').join('')}</ol>`+
+    (um?`<div class="sub" style="margin-top:6px">Onde vão: ${g.nomes.map(x=>detEsc(x.replace(/\s*\([^)]*\)\s*$/,''))).join(' · ')}</div>`:'')+
+    (g.k[0]==='b'&&!g.barras?`<div class="sub" style="margin-top:8px">Mudar cantos deste quadro: <span class="bt" data-m45="${ks}">◸ 45°</span> <span class="bt" data-c90="${ks}">⊓ 90° deitadas passam</span> <span class="bt" data-c90m="${ks}">⊏ 90° em pé passam</span></div>`:''));
+    d.querySelectorAll('[data-m45]').forEach(b=>b.onclick=()=>esquadrejaBt('m45',b.dataset.m45));d.querySelectorAll('[data-c90]').forEach(b=>b.onclick=()=>esquadrejaBt('tpassa',b.dataset.c90));d.querySelectorAll('[data-c90m]').forEach(b=>b.onclick=()=>esquadrejaBt('mpassa',b.dataset.c90m));
+    box.appendChild(d)})}
 function quebra(c,t,x,y,mw,sz,cor,b){c.font=(b?'700 ':'')+sz+"px 'IBM Plex Sans',Barlow,Arial,sans-serif";const ws=String(t).split(' ');let l='',yy=y;for(const w of ws){const tt=l?l+' '+w:w;if(c.measureText(tt).width>mw&&l){DC.txt(c,l,x,yy,sz,cor,'left',b);l=w;yy+=sz*1.3}else l=tt}if(l){DC.txt(c,l,x,yy,sz,cor,'left',b);yy+=sz*1.3}return yy}
-function folhasDet(folha){const FW=DC.FW,FH=DC.FH,MG=DC.MG;for(const[i,g]of DET.entries()){const c=folha('Detalhamento '+(i+1)+'/'+DET.length+' — '+g.nome);const dw=FW*.56;desenhaDet(c,g,MG+30,MG+110,dw,FH-2*MG-160);
+function folhasDet(folha){const FW=DC.FW,FH=DC.FH,MG=DC.MG;{const L=DET,c=folha('Detalhamento — resumo');let y=MG+150;const x=MG+40,mw=FW-2*MG-80,nQ=L.filter(g=>!g.lig&&!g.barras).reduce((t,g)=>t+g.n,0);
+    DC.txt(c,'1. QUADROS PARA FAZER — '+nQ+' NO TOTAL',x,y,32,'#c05a10','left',true);y+=46;for(const[i,g]of L.entries())if(!g.lig&&!g.barras||1)y=quebra(c,(i+1)+'. '+detTit(g)+' — '+(g.lig?g.TL[0].q+' peças de '+g.TL[0].L+' mm':g.barras?g.L.length+' barras soltas':g.n+' quadro'+(g.n>1?'s':'')+' de '+detMed(g)+' por fora'),x,y,mw,26,'#222',false)+4;
+    const T={};for(const g of L)for(const t of g.TL){const k=t.nm+'|'+t.L+'|'+t.ct;(T[k]=T[k]||{nm:t.nm,L:t.L,ct:t.ct,q:0}).q+=t.q*(g.n||1)}
+    y+=24;DC.txt(c,'2. PEÇAS PARA CORTAR (TODAS)',x,y,32,'#c05a10','left',true);y+=46;for(const t of Object.values(T).sort((a,b)=>a.nm.localeCompare(b.nm)||b.L-a.L))y=quebra(c,t.q+' × '+t.L+' mm  ('+t.ct+')  —  '+t.nm,x,y,mw,24,'#222',false)+2;
+    const vz=String(COMPRA_TXT||'').split('\n').filter(l=>/vara/i.test(l)&&!/^\(/.test(l.trim()));if(vz.length){y+=24;DC.txt(c,'3. COMPRAR (VARAS DE 6 M)',x,y,32,'#c05a10','left',true);y+=46;for(const l of vz)y=quebra(c,l,x,y,mw,26,'#222',true)+4}}
+  for(const[i,g]of DET.entries()){const c=folha('Detalhamento '+(i+1)+'/'+DET.length+' — '+detTit(g));const dw=FW*.56;desenhaDet(c,g,MG+30,MG+110,dw,FH-2*MG-160);
     const x=MG+60+dw,mw=FW-MG-40-x;let y=MG+170;DC.txt(c,'PEÇAS',x,y,34,'#c05a10','left',true);y+=50;
-    if(g.n>1){y=quebra(c,'FAZER '+g.n+' IGUAIS — vão em: '+g.nomes.join(', '),x,y,mw,26,'#c05a10',true)+10}for(const t of g.TL){y=quebra(c,`${t.letra} — ${t.q} pç${g.n>1?' (total '+t.q*g.n+')':''} · ${t.nm} · ${t.L} mm · corte ${t.ct}`,x,y,mw,28,'#222',false)+4}
-    y+=24;DC.txt(c,'PASSO A PASSO',x,y,34,'#c05a10','left',true);y+=50;g.passos.forEach((s,k)=>{y=quebra(c,(k+1)+'. '+s,x,y,mw,28,'#222',false)+10})}}
+    if(!g.lig&&!g.barras){y=quebra(c,'FAZER '+(g.n||1)+' QUADRO'+((g.n||1)>1?'S':'')+' · '+detMed(g)+' por fora',x,y,mw,30,'#c05a10',true)+10}for(const t of g.TL){y=quebra(c,`${t.letra} — ${t.q} pç${g.n>1?' (total '+t.q*g.n+')':''} · ${t.nm} · ${t.L} mm · corte ${t.ct}`,x,y,mw,28,'#222',false)+4}
+    y+=24;DC.txt(c,'PASSO A PASSO',x,y,34,'#c05a10','left',true);y+=50;g.passos.filter(x=>!/^Separe as peças|^Faça \d+ quadros iguais|encosta em:/.test(x)).forEach((s,k)=>{y=quebra(c,(k+1)+'. '+s,x,y,mw,28,'#222',false)+10})}}
 $('bM45').onclick=()=>esquadrejaBt('m45');$('bC90').onclick=()=>esquadrejaBt('tpassa');$('bC90m').onclick=()=>esquadrejaBt('mpassa');
 $('bPdfDet').onclick=()=>{aba('mod');setTimeout(()=>fazPDF('det'),400)};
 /* abrir pelo link (?abrir=id) ou voltar ao último */
