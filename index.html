@@ -132,7 +132,7 @@ textarea{width:100%;height:120px;background:#15171a;color:var(--tx);border:1px s
   <div class="sub" id="sub">—</div>
   <div class="badge" id="badge">OK</div>
   <div class="viewer" id="viewer">
-    <div class="vbtn"><button data-v="3d" class="on">3D</button><button data-v="planta">Planta</button><button data-v="lateral">Lateral</button><button data-v="frente">Frente</button><button id="bChapa" style="flex:0 0 58px">Chapa</button><button id="bLinhas" style="flex:0 0 58px">Linhas</button><button id="bTg" style="flex:0 0 42px" aria-label="Ferramentas">☰</button></div>
+    <div class="vbtn"><button data-v="3d" class="on">3D</button><button data-v="planta">Planta</button><button data-v="lateral">Lateral</button><button data-v="frente">Frente</button><button id="bChapa" style="flex:0 0 58px">Chapa</button><button id="bLinhas" style="flex:0 0 58px">Linhas</button><button id="bRascTop" style="flex:0 0 auto;background:#F98202;color:#fff;font-weight:700;padding:0 10px">✏️ Editar</button><button id="bTg" style="flex:0 0 42px" aria-label="Ferramentas">☰</button></div>
     <div class="vtools closed" id="vtools"><button id="bMao" title="Arrastar a vista com um dedo">✋</button><button id="bMais">＋</button><button id="bMenos">－</button><button id="bCentro" title="Ver tudo">⤢</button><button id="bLapis" title="Desenhar linhas">✏️</button><button id="bAnim" title="Animar" style="display:none">▶</button><button id="bFull" title="Tela cheia">⛶</button></div>
     <canvas id="ov" style="pointer-events:none;z-index:1"></canvas>
     <div class="sub" id="dicaSel" style="position:absolute;top:52px;left:12px;right:60px;z-index:2;color:#555;font-size:11px">toque na peça para marcar · ☰ ferramentas</div>
@@ -1681,6 +1681,7 @@ function paraRascunho(M){const nos=[],barras=[],chapas=[];let seq=1;const id='im
 $('bRasc').onclick=()=>{const M=LAST.M||[];if(!M.length)return;const P=paraRascunho(M),id=P.id;
   try{localStorage.setItem('dc-rasc-'+id,JSON.stringify(P));const L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]');L.unshift({id,nome:P.nome,quando:new Date().toLocaleString('pt-BR'),n:P.barras.length});localStorage.setItem('dc-rasc-lista',JSON.stringify(L.slice(0,60)))}catch(e){flash('Sem espaço para salvar');return}
   location.href='rascunho.html?abrir='+id;};
+$('bRascTop').onclick=()=>$('bRasc').click();
 $('empresa').value=EMPRESA;$('empresa').oninput=()=>{EMPRESA=$('empresa').value;store('dc-estr-empresa',EMPRESA);};
 $('bFolha').onclick=async()=>{const st=$('stFolha');st.className='status';st.innerHTML='<span class="spin"></span>Desenhando a folha…';
   await new Promise(r=>setTimeout(r,30));

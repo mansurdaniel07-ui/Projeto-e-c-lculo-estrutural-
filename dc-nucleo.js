@@ -260,5 +260,23 @@
       if(document.readyState==='complete')tira();else window.addEventListener('load',tira);setTimeout(tira,6000);};
     if(document.body)mostra();else document.addEventListener('DOMContentLoaded',mostra);
   })();
+  /* ===== levar para o Rascunho 3D (editar com a caneta) ===== */
+  DC.abreRascunho=function(P){const id=P.id;try{localStorage.setItem('dc-rasc-'+id,JSON.stringify(P));const L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]');L.unshift({id,nome:P.nome,quando:new Date().toLocaleString('pt-BR'),n:P.barras.length});localStorage.setItem('dc-rasc-lista',JSON.stringify(L.slice(0,60)))}catch(e){DC.aviso&&DC.aviso('Sem espaço no aparelho para abrir no Rascunho','err');return false}
+    location.href='rascunho.html?abrir='+id;return true};
+  /* cena 3D (three, metros, Y para cima) → barras/chapas do Rascunho (mm, Z para cima): caixas compridas = perfil, caixas finas = chapa, cilindros compridos = tubo/eixo */
+  DC.rascunhoDeCena=function(raiz,nome,pula){const T=window.THREE,nos=[],barras=[],chapas=[];let seq=1,fora=0;const id='imp'+Date.now().toString(36),r=v=>Math.round(v*10)/10;
+    const mm=v=>[r(v.x*1000),r(-v.z*1000),r(v.y*1000)],no=p=>{let n=nos.find(q=>Math.abs(q.x-p[0])<1&&Math.abs(q.y-p[1])<1&&Math.abs(q.z-p[2])<1);if(!n){n={id:'n'+(seq++),x:p[0],y:p[1],z:p[2]};nos.push(n)}return n};
+    raiz.updateMatrixWorld(true);
+    raiz.traverse(o=>{if(!o.isMesh||!o.geometry||!o.visible)return;let v=o;while(v){if(!v.visible)return;v=v.parent}if(pula&&pula(o))return;const g=o.geometry,pr=g.parameters||{},W=o.matrixWorld,pos=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3();W.decompose(pos,q,sc);
+      const ax=[new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,0,1)].map(a=>a.applyQuaternion(q)),nm=String(o.userData.nome||o.userData.tag||'peça');
+      if(g.type==='BoxGeometry'){const d=[pr.width*sc.x,pr.height*sc.y,pr.depth*sc.z],ix=[0,1,2].sort((a,b)=>d[b]-d[a]),[k0,k1,k2]=ix;
+        if(d[k2]<.02&&d[k1]>5*d[k2]){const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>pos.clone().add(ax[k0].clone().multiplyScalar(s*d[k0]/2)).add(ax[k1].clone().multiplyScalar(t*d[k1]/2)));
+          const ns=c.map(p=>{const m=mm(p),n={id:'n'+(seq++),x:m[0],y:m[1],z:m[2]};nos.push(n);return n.id});chapas.push({id:'c'+(seq++),nos:ns,esp:r(d[k2]*1000),mat:'aco',lado:'cima',exata:true,nome:nm});return}
+        if(d[k0]>2.5*d[k1]){const a=no(mm(pos.clone().add(ax[k0].clone().multiplyScalar(-d[k0]/2)))),b=no(mm(pos.clone().add(ax[k0].clone().multiplyScalar(d[k0]/2)))),A=Math.round(d[k1]*1000),B=Math.round(d[k2]*1000);
+          barras.push({id:'b'+(seq++),a:a.id,b:b.id,perfil:{tipo:A===B?'quad':'ret',a:A,b:B,t:A>=60?3:2},nome:nm});return}}
+      else if(g.type==='CylinderGeometry'){const R=Math.max(pr.radiusTop,pr.radiusBottom)*Math.max(sc.x,sc.z),h=pr.height*sc.y;if(h>3*R&&R<.25){const a=no(mm(pos.clone().add(ax[1].clone().multiplyScalar(-h/2)))),b=no(mm(pos.clone().add(ax[1].clone().multiplyScalar(h/2)))),D=Math.round(2*R*1000);
+          barras.push({id:'b'+(seq++),a:a.id,b:b.id,perfil:D<=32?{tipo:'macico',a:D,b:D,t:D}:{tipo:'red',a:D,b:D,t:3},nome:nm});return}}
+      fora++});
+    return{P:{id,nome:(nome||'Projeto')+' (editando)',nos,barras,chapas,seq,perfil:{tipo:'quad',a:40,b:40,t:2},criado:new Date().toISOString(),origem:'cena'},fora}};
   window.DC=DC;
 })();
