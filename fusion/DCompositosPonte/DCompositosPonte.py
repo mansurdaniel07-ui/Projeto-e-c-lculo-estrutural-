@@ -62,11 +62,11 @@ def design_do(projeto, ativar=True):
 
 
 def mapa(des, nome):
-    """id → entidade (pelos atributos gravados)"""
+    """id → ponto/linha do esboço (pelos atributos gravados; corpos ficam de fora)"""
     M = {}
     for a in des.findAttributes(NS, nome):
         try:
-            if a.parent and a.parent.isValid:
+            if a.parent and a.parent.isValid and not isinstance(a.parent, adsk.fusion.BRepBody):
                 M[a.value] = a.parent
         except Exception:
             pass
@@ -128,11 +128,114 @@ def corta_ponta(root, sk, corpo, vs, zup, antes):
     return bs[0]
 
 
+def assinatura(b, nos):
+    """texto que muda quando a peça muda (pontas, seção, cortes, nome)"""
+    r = lambda v: [round(float(x), 1) for x in v] if isinstance(v, (list, tuple)) else v
+    q = {'a': r(nos.get(b['a'], [])), 'b': r(nos.get(b['b'], [])), 'n': b.get('nome', ''),
+         's': b.get('secao'), 'e1': r(b.get('e1') or []), 'e2': r(b.get('e2') or []), 'D': r(b.get('D') or []),
+         'va': [r(v) for v in (b.get('va') or [])], 'vb': [r(v) for v in (b.get('vb') or [])]}
+    return json.dumps(q, sort_keys=True, separators=(',', ':'))
+
+
+def faz_corpo(root, b, nos, zup, cam):
+    """um perfil = caminho próprio no esboço cam + seção + sweep (+ corte das pontas)"""
+    feats = root.features
+    A, B = nos[b['a']], nos[b['b']]
+    D = b.get('D') or [0, 0, 0]
+    va, vb = b.get('va'), b.get('vb')
+    dv = [B[i] - A[i] for i in range(3)]
+    L = math.sqrt(sum(x * x for x in dv)) or 1.0
+    d = [x / L for x in dv]
+    corta = bool(va and vb and len(va) >= 3 and len(vb) >= 3)
+    if corta:
+        O = [A[i] + D[i] for i in range(3)]
+        tt = lambda v: sum((v[i] - O[i]) * d[i] for i in range(3))
+        t0 = min(tt(v) for v in va) - 3.0
+        t1 = max(tt(v) for v in vb) + 3.0
+    else:
+        t0, t1 = 0.0, L
+    p0 = [A[i] + d[i] * t0 for i in range(3)]
+    p1 = [A[i] + d[i] * t1 for i in range(3)]
+    cl = cam.sketchCurves.sketchLines.addByTwoPoints(cam.modelToSketchSpace(P3(p0, zup)), cam.modelToSketchSpace(P3(p1, zup)))
+    path = feats.createPath(cl, False)
+    pin = root.constructionPlanes.createInput()
+    pin.setByDistanceOnPath(cl, adsk.core.ValueInput.createByReal(0))
+    pl = root.constructionPlanes.add(pin)
+    pl.isLightBulbOn = False
+    s2 = root.sketches.add(pl)
+    s2.name = 'Seção ' + b['id']
+    perfil_no_plano(s2, b, p0, zup)
+    pr = escolhe_perfil(s2, len(b['secao']))
+    antes = set(root.bRepBodies.item(i).entityToken for i in range(root.bRepBodies.count))
+    si = feats.sweepFeatures.createInput(pr, path, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    sw = feats.sweepFeatures.add(si)
+    s2.isVisible = False
+    corpo = sw.bodies.item(0)
+    if corta:
+        for vs in (va, vb):
+            corpo = corta_ponta(root, cam, corpo, vs, zup, antes) or corpo
+    nome = (b.get('nome') or b['id'])[:60]
+    corpo.name = nome
+    corpo.attributes.add(NS, 'barra', b['id'])
+    corpo.attributes.add(NS, 'sig', assinatura(b, nos))
+    sw.name = nome
+    return corpo
+
+
+def linhas(root, m, zup, nome, so=None):
+    """esboço com os pontos e linhas do app (só as barras 'so', se dado); tira a marca das antigas"""
+    des = adsk.fusion.Design.cast(root.parentDesign)
+    velhos_n, velhos_b = mapa(des, 'no'), mapa(des, 'barra')
+    sk = root.sketches.add(root.xYConstructionPlane)
+    sk.name = nome
+    sk.isComputeDeferred = True
+    pts, lins = {}, {}
+    usa = None
+    if so is not None:
+        usa = set()
+        for b in m.get('barras', []):
+            if b['id'] in so:
+                usa.add(b['a'])
+                usa.add(b['b'])
+    for n in m.get('nos', []):
+        if usa is not None and n['id'] not in usa:
+            continue
+        o = velhos_n.get(n['id'])
+        if o:
+            try:
+                o.attributes.itemByName(NS, 'no').deleteMe()
+            except Exception:
+                pass
+        sp = sk.sketchPoints.add(sk.modelToSketchSpace(P3([n['x'], n['y'], n['z']], zup)))
+        sp.attributes.add(NS, 'no', n['id'])
+        pts[n['id']] = sp
+    for b in m.get('barras', []):
+        if so is not None and b['id'] not in so:
+            continue
+        o = velhos_b.get(b['id'])
+        if o:
+            try:
+                o.attributes.itemByName(NS, 'barra').deleteMe()
+            except Exception:
+                pass
+        if b['a'] in pts and b['b'] in pts:
+            ln = sk.sketchCurves.sketchLines.addByTwoPoints(pts[b['a']], pts[b['b']])
+            ln.attributes.add(NS, 'barra', b['id'])
+            lins[b['id']] = ln
+    sk.isComputeDeferred = False
+    return sk, pts, lins
+
+
 def montar(m):
     zup = zcima()
+    nos = {n['id']: [n['x'], n['y'], n['z']] for n in m.get('nos', [])}
+    CORTE[0] = CORTE[1] = 0
+    ERRO1[0] = ''
+    des = None if m.get('novo') else design_do(str(m.get('projeto', '')))
+    if des:
+        return atualizar(des, m, nos)
     doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
     adsk.doEvents()
-    des = None
     try:
         des = adsk.fusion.Design.cast(doc.products.itemByProductType('DesignProductType'))
     except Exception:
@@ -150,88 +253,18 @@ def montar(m):
         pass
     des.attributes.add(NS, 'projeto', str(m.get('projeto', '')))
     des.attributes.add(NS, 'zup', '1' if zup else '0')
-    sk = root.sketches.add(root.xYConstructionPlane)
-    sk.name = 'Linhas do app (não apague)'
-    sk.isComputeDeferred = True
-    pts, lins = {}, {}
-    for n in m.get('nos', []):
-        sp = sk.sketchPoints.add(sk.modelToSketchSpace(P3([n['x'], n['y'], n['z']], zup)))
-        sp.attributes.add(NS, 'no', n['id'])
-        pts[n['id']] = sp
-    for b in m.get('barras', []):
-        if b['a'] in pts and b['b'] in pts:
-            ln = sk.sketchCurves.sketchLines.addByTwoPoints(pts[b['a']], pts[b['b']])
-            ln.attributes.add(NS, 'barra', b['id'])
-            lins[b['id']] = ln
-    sk.isComputeDeferred = False
+    sk, pts, lins = linhas(root, m, zup, 'Linhas do app (não apague)')
     corpos, erros = 0, 0
-    CORTE[0] = CORTE[1] = 0
-    ERRO1[0] = ''
     if m.get('corpo', True):
-        nos = {n['id']: [n['x'], n['y'], n['z']] for n in m.get('nos', [])}
-        feats = root.features
-        caminhos = None
+        cam = None
         for k, b in enumerate(m.get('barras', [])):
-            ln = lins.get(b['id'])
-            if not ln or not b.get('secao'):
+            if b['id'] not in lins or not b.get('secao'):
                 continue
             try:
-                A, B = nos[b['a']], nos[b['b']]
-                D = b.get('D') or [0, 0, 0]
-                va, vb = b.get('va'), b.get('vb')
-                if va and vb and len(va) >= 3 and len(vb) >= 3:
-                    # peça de verdade: caminho esticado até as pontas cortadas, depois corta em 45°/90°
-                    dv = [B[i] - A[i] for i in range(3)]
-                    L = math.sqrt(sum(x * x for x in dv)) or 1.0
-                    d = [x / L for x in dv]
-                    O = [A[i] + D[i] for i in range(3)]
-                    tt = lambda v: sum((v[i] - O[i]) * d[i] for i in range(3))
-                    t0 = min(tt(v) for v in va) - 3.0
-                    t1 = max(tt(v) for v in vb) + 3.0
-                    if caminhos is None:
-                        caminhos = root.sketches.add(root.xYConstructionPlane)
-                        caminhos.name = 'Caminhos dos perfis'
-                    p0 = [A[i] + d[i] * t0 for i in range(3)]
-                    p1 = [A[i] + d[i] * t1 for i in range(3)]
-                    cl = caminhos.sketchCurves.sketchLines.addByTwoPoints(caminhos.modelToSketchSpace(P3(p0, zup)), caminhos.modelToSketchSpace(P3(p1, zup)))
-                    path = feats.createPath(cl, False)
-                    pin = root.constructionPlanes.createInput()
-                    pin.setByDistanceOnPath(cl, adsk.core.ValueInput.createByReal(0))
-                    pl = root.constructionPlanes.add(pin)
-                    pl.isLightBulbOn = False
-                    s2 = root.sketches.add(pl)
-                    s2.name = 'Seção ' + b['id']
-                    perfil_no_plano(s2, b, p0, zup)
-                    pr = escolhe_perfil(s2, len(b['secao']))
-                    antes = set(root.bRepBodies.item(i).entityToken for i in range(root.bRepBodies.count))
-                    si = feats.sweepFeatures.createInput(pr, path, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
-                    sw = feats.sweepFeatures.add(si)
-                    s2.isVisible = False
-                    corpo = sw.bodies.item(0)
-                    for vs in (va, vb):
-                        corpo = corta_ponta(root, caminhos, corpo, vs, zup, antes) or corpo
-                    corpo.name = (b.get('nome') or b['id'])[:60]
-                    corpo.attributes.add(NS, 'barra', b['id'])
-                    sw.name = (b.get('nome') or b['id'])[:60]
-                    corpos += 1
-                    continue
-                path = feats.createPath(ln, False)
-                pin = root.constructionPlanes.createInput()
-                pin.setByDistanceOnPath(ln, adsk.core.ValueInput.createByReal(0))
-                pl = root.constructionPlanes.add(pin)
-                pl.isLightBulbOn = False
-                s2 = root.sketches.add(pl)
-                s2.name = 'Seção ' + b['id']
-                perfil_no_plano(s2, b, nos[b['a']], zup)
-                pr = escolhe_perfil(s2, len(b['secao']))
-                si = feats.sweepFeatures.createInput(pr, path, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
-                sw = feats.sweepFeatures.add(si)
-                s2.isVisible = False
-                for j in range(sw.bodies.count):
-                    bd = sw.bodies.item(j)
-                    bd.name = (b.get('nome') or b['id'])[:60]
-                    bd.attributes.add(NS, 'barra', b['id'])
-                sw.name = (b.get('nome') or b['id'])[:60]
+                if cam is None:
+                    cam = root.sketches.add(root.xYConstructionPlane)
+                    cam.name = 'Caminhos dos perfis'
+                faz_corpo(root, b, nos, zup, cam)
                 corpos += 1
             except Exception:
                 erros += 1
@@ -239,17 +272,112 @@ def montar(m):
                     ERRO1[0] = traceback.format_exc().strip().splitlines()[-1]
             if k % 8 == 0:
                 adsk.doEvents()
-        if caminhos is not None:
-            caminhos.isVisible = False
-        if CORTE[1]:
-            aviso('%d ponta(s) não foram cortadas pelo Fusion (cortadas: %d).' % (CORTE[1], CORTE[0]))
-        if erros and ERRO1[0]:
-            aviso('%d perfil(is) não saíram no Fusion.\n%s' % (erros, ERRO1[0]))
+        if cam is not None:
+            cam.isVisible = False
+        avisos(erros)
     try:
         app.activeViewport.fit()
     except Exception:
         pass
     return {'cmd': 'montado', 'projeto': m.get('projeto'), 'nos': len(pts), 'barras': len(lins), 'corpos': corpos, 'erros': erros}
+
+
+def avisos(erros):
+    if CORTE[1]:
+        aviso('%d ponta(s) não foram cortadas pelo Fusion (cortadas: %d).' % (CORTE[1], CORTE[0]))
+    if erros and ERRO1[0]:
+        aviso('%d perfil(is) não saíram no Fusion.\n%s' % (erros, ERRO1[0]))
+
+
+def atualizar(des, m, nos):
+    """o arquivo deste projeto já está aberto: mexe só no que mudou (o resto fica parado na tela)"""
+    zz = des.attributes.itemByName(NS, 'zup')
+    zup = (zz.value == '1') if zz else True
+    root = des.rootComponent
+    corpos = {}
+    vivos = set(root.bRepBodies.item(i).entityToken for i in range(root.bRepBodies.count))
+    for a in des.findAttributes(NS, 'barra'):
+        try:
+            if a.parent and a.parent.isValid and isinstance(a.parent, adsk.fusion.BRepBody) and a.parent.entityToken in vivos:
+                corpos.setdefault(a.value, []).append(a.parent)
+        except Exception:
+            pass
+    quer = {b['id']: b for b in m.get('barras', []) if b.get('secao') and b['a'] in nos and b['b'] in nos} if m.get('corpo', True) else {}
+    todas = set(b['id'] for b in m.get('barras', []))
+    mudou, novas, tira = [], [], []
+    for bid, bs in corpos.items():
+        b = quer.get(bid)
+        sig = None
+        try:
+            sa = bs[0].attributes.itemByName(NS, 'sig')
+            sig = sa.value if sa else None
+        except Exception:
+            pass
+        if not b:
+            tira += bs
+        elif sig != assinatura(b, nos) or len(bs) > 1:
+            tira += bs
+            mudou.append(bid)
+    for bid in quer:
+        if bid not in corpos:
+            novas.append(bid)
+    # linhas: só as das peças novas/mudadas e das linhas sem perfil que mudaram
+    L = mapa(des, 'barra')
+    P = mapa(des, 'no')
+    so = set(mudou + novas)
+    for b in m.get('barras', []):
+        ln = L.get(b['id'])
+        if not ln:
+            so.add(b['id'])
+            continue
+        try:
+            ga, gb = ln.startSketchPoint.worldGeometry, ln.endSketchPoint.worldGeometry
+            ea, eb = P3(nos[b['a']], zup), P3(nos[b['b']], zup)
+            if min(ga.distanceTo(ea) + gb.distanceTo(eb), ga.distanceTo(eb) + gb.distanceTo(ea)) > 0.01:
+                so.add(b['id'])
+        except Exception:
+            so.add(b['id'])
+    for bid, ln in L.items():          # linha apagada no iPad: some a marca (a linha velha fica no esboço antigo, escondida)
+        if bid not in todas:
+            try:
+                ln.attributes.itemByName(NS, 'barra').deleteMe()
+            except Exception:
+                pass
+    if not so and not tira:
+        return {'cmd': 'montado', 'projeto': m.get('projeto'), 'nos': 0, 'barras': 0, 'corpos': 0, 'erros': 0, 'igual': True}
+    for x in tira:
+        try:
+            if x.isValid:
+                root.features.removeFeatures.add(x)
+        except Exception:
+            pass
+    n_esb = sum(1 for i in range(root.sketches.count) if root.sketches.item(i).name.startswith('Linhas'))
+    for i in range(root.sketches.count):
+        s = root.sketches.item(i)
+        if s.name.startswith('Linhas'):
+            s.isVisible = False
+    sk, pts, lins = linhas(root, m, zup, 'Linhas do app (mudança %d)' % n_esb, so) if so else (None, {}, {})
+    if sk is not None:
+        sk.isVisible = False
+    feitos, erros, cam = 0, 0, None
+    for k, bid in enumerate(mudou + novas):
+        try:
+            if cam is None:
+                cam = root.sketches.add(root.xYConstructionPlane)
+                cam.name = 'Caminhos (mudança %d)' % n_esb
+            faz_corpo(root, quer[bid], nos, zup, cam)
+            feitos += 1
+        except Exception:
+            erros += 1
+            if erros == 1:
+                ERRO1[0] = traceback.format_exc().strip().splitlines()[-1]
+        if k % 8 == 0:
+            adsk.doEvents()
+    if cam is not None:
+        cam.isVisible = False
+    avisos(erros)
+    return {'cmd': 'montado', 'projeto': m.get('projeto'), 'nos': len(pts), 'barras': len(lins), 'corpos': feitos, 'erros': erros,
+            'atualizado': True, 'novas': len(novas), 'mudadas': len(mudou), 'tiradas': len(tira) - len(mudou)}
 
 
 # ---------------------------------------------------------------- mudanças
