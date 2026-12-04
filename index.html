@@ -1395,7 +1395,7 @@ function migraPiscina(v){const mods=[],L=v.C||10000;
 function upd(reset){
   if(MOD&&MOD.ajustes){const gs=Date.now();MOD.ajustes.forEach(a=>{if(!a.gr)a.gr=gs;});}
   let M=[];const st=$('status');
-  try{M=construir(compilar(MOD.codigo),valComBlocos());aplicaAjustes(M);esquadrias(M);juntas(M);emPlacas(M);chapaPorFora(M);atribuiBlocos(M);if(st.dataset.erro){st.textContent='';st.className='status';delete st.dataset.erro;}}
+  try{M=construir(compilar(MOD.codigo),valComBlocos());aplicaAjustes(M);esquadrias(M);juntas(M);chapaPorFora(M);emPlacas(M);atribuiBlocos(M);if(st.dataset.erro){st.textContent='';st.className='status';delete st.dataset.erro;}}
   catch(e){st.textContent='Erro ao montar: '+e.message;st.className='status err';st.dataset.erro=1;}
   draw(SEPARA?separados(M):M);
   LAST.M=M;
@@ -1665,6 +1665,11 @@ function nomeArq(){return slug(MOD.nome||MOD.titulo||'projeto')+'_'+new Date().t
 $('cliente').oninput=()=>{MOD.cliente=$('cliente').value;store('dc-estr-atual',{mod:MOD,val:VAL});};
 /* leva o projeto para o Rascunho 3D: cada peça vira barra e cada ponta vira nó (curvas viram trechos retos) */
 /* projeto inteiro → Rascunho: peças com perfil e nome, blocos (módulos) como peça, curvas, chapas, painéis, rolos e pinos */
+/* menor retângulo que cobre a placa (medida de corte na chapa) */
+function retMin(pts){if(!pts||pts.length<3)return null;const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  let n=[0,0,0];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1])}const ln=Math.hypot(...n);if(ln<1)return null;n=n.map(v=>v/ln);let best=null;
+  for(let i=0;i<pts.length;i++){const d=sub(pts[(i+1)%pts.length],pts[i]),l=Math.hypot(...d);if(l<1)continue;const u=d.map(v=>v/l),v=crs(n,u),T=pts.map(q=>dot(sub(q,pts[0]),u)),R=pts.map(q=>dot(sub(q,pts[0]),v)),w=Math.max(...T)-Math.min(...T),h=Math.max(...R)-Math.min(...R);if(!best||w*h<best[0]*best[1]-1)best=[w,h]}
+  return best&&[Math.round(Math.max(...best)),Math.round(Math.min(...best))]}
 function paraRascunho(M){const nos=[],barras=[],chapas=[];let seq=1;const id='imp'+Date.now().toString(36),r=v=>Math.round(v*10)/10,blocos={};
   const no=p=>{let n=nos.find(q=>!q.ch&&Math.abs(q.x-p[0])<.6&&Math.abs(q.y-p[1])<.6&&Math.abs(q.z-p[2])<.6);if(!n){n={id:'n'+(seq++),x:r(p[0]),y:r(p[1]),z:r(p[2])};nos.push(n)}return n};
   const noCh=p=>{const n={id:'n'+(seq++),x:r(p[0]),y:r(p[1]),z:r(p[2]),ch:true};nos.push(n);return n};
@@ -1673,11 +1678,13 @@ function paraRascunho(M){const nos=[],barras=[],chapas=[];let seq=1;const id='im
   for(const m of M){const g=MOD.grupos.find(x=>x.id===m.g)||MOD.grupos[0],pf=pfDe(m.pf||g.perfil),bn=m.bloco?(BLN[m.bloco]||nomeBloco(m.bloco)):'';if(m.bloco)blocos[m.bloco]=bn;
     let cv=null,cr=0;if(m.curva&&m.pts.length>2){cv='k'+(seq++);const k=m.pts.length;cr=/^curva R/.test(m.nota||'')?r(raio3(m.pts[0],m.pts[k>>1],m.pts[k-1])):0}
     for(let i=1;i<m.pts.length;i++){const a=no(m.pts[i-1]),b=no(m.pts[i]);if(a.id===b.id)continue;const q={id:'b'+(seq++),a:a.id,b:b.id,perfil:pf,nome:(bn?bn+' · ':'')+(m.nota||g.nome)};if(m.bloco)q.bloco=m.bloco;if(cv){q.curva=cv;q.forma=cv;if(cr)q.curvaR=cr}barras.push(q)}}
-  for(const x of M.extras||[]){if(x.tipo==='chapa')chapas.push({id:'c'+(seq++),nos:x.pts.map(p=>noCh(p).id),esp:x.esp,mat:'aco',lado:'cima',exata:true,nome:x.nome});
+  for(const x of M.extras||[]){if(x.tipo==='chapa')chapas.push(Object.assign({id:'c'+(seq++),nos:x.pts.map(p=>noCh(p).id),esp:x.esp,mat:'aco',lado:'cima',exata:true,nome:x.nome},x.lista===false?{naoLista:true}:{}));
     else if(x.tipo==='rolo'||x.tipo==='pino'){const a=no(x.a),b=no(x.b);barras.push({id:'b'+(seq++),a:a.id,b:b.id,perfil:x.tipo==='rolo'?{tipo:'red',a:x.d,b:x.d,t:3}:{tipo:'macico',a:x.d,b:x.d,t:x.d},nome:(x.tipo==='rolo'?'Rolo ':'Pino ')+x.nome})}}
   const PN=CHAPA?M.paineis||[]:[],esp=chapaCfg().esp;PN.forEach((pts,i)=>chapas.push({id:'c'+(seq++),nos:pts.map(p=>noCh(p).id),esp,mat:'aco',lado:'cima',exata:true,nome:(PN.nomes&&PN.nomes[i])||'Chapeamento'}));
+  const placas=[];if(!CHAPA)(M.paineis||[]).forEach((pts,i)=>{const pl=DC.planificar(pts);if(pl.area<100)return;const mr=retMin(pts);placas.push({nome:(M.paineis.nomes&&M.paineis.nomes[i])||'Placa',w:mr?mr[0]:+String(pl.larg).replace(/[^\d.]/g,''),h:mr?mr[1]:+String(pl.alt).replace(/[^\d.]/g,''),area:pl.area,esp})});
+  const pc=chapaCfg().placa,chapaPad=pc===0?undefined:{aco:Array.isArray(pc)?[Math.max(...pc),Math.min(...pc)]:[2440,1220]};
   nos.forEach(n=>delete n.ch);
-  return{id,nome:(MOD.nome||MOD.titulo)+' (editando)',cliente:MOD.cliente||'',nos,barras,chapas,blocos,seq,perfil:clone(MOD.perfilPadrao),criado:new Date().toISOString(),origem:MOD.preset||'estrutura'}}
+  return{id,placas,chapaPad,nome:(MOD.nome||MOD.titulo)+' (editando)',cliente:MOD.cliente||'',nos,barras,chapas,blocos,itens:(()=>{try{return compTodos().filter(([sec,nome])=>!/^Chapeamento|Área de molde/i.test(String(nome))).map(([sec,nome,qtd])=>({qtd:String(qtd||''),nome:String(nome||'')}))}catch(e){return[]}})(),seq,perfil:clone(MOD.perfilPadrao),criado:new Date().toISOString(),origem:MOD.preset||'estrutura'}}
 $('bRasc').onclick=()=>{const M=LAST.M||[];if(!M.length)return;const P=paraRascunho(M),id=P.id;
   try{localStorage.setItem('dc-rasc-'+id,JSON.stringify(P));const L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]');L.unshift({id,nome:P.nome,quando:new Date().toLocaleString('pt-BR'),n:P.barras.length});localStorage.setItem('dc-rasc-lista',JSON.stringify(L.slice(0,60)))}catch(e){flash('Sem espaço para salvar');return}
   location.href='rascunho.html?abrir='+id;};
