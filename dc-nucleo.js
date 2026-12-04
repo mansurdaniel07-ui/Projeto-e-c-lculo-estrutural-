@@ -53,7 +53,6 @@
      pagina: onde abre · preset: configuração pronta · emBreve: aparece no menu, ainda não abre */
   DC.TIPOS=[
     {id:'livre',nome:'+ Projeto novo',desc:'Fale, escreva ou mande foto/PDF e o assistente monta',destaque:true},
-    {id:'fil',nome:'Filamentadora de tanques',desc:'3D animado, editável, vídeo e folhas',pagina:'filamentadora.html',destaque:true},
     {id:'rascunho',nome:'✏️ Rascunho 3D',desc:'iPad + Pencil: desenhe a estrutura em 3D, plano automático',pagina:'rascunho.html',destaque:true},
     {id:'branco',nome:'Em branco (desenhar)',desc:'Desenhar à mão',preset:'branco'},
     {id:'piscina',nome:'Piscina',desc:'Gabarito',preset:'piscina'},
@@ -64,7 +63,6 @@
     {id:'escada',nome:'Escada',desc:'Estrutura',preset:'escada'},
     {id:'corrimao',nome:'Corrimão',desc:'Estrutura',preset:'corrimao'},
     {id:'capota',nome:'Capota em arco',desc:'Estrutura',preset:'capota'},
-    {id:'filamentadora',nome:'Filamentadora · estrutura e corte',desc:'Máquina (estrutura)',preset:'filamentadora'},
     {id:'gradeamento',nome:'Gradeamento de molde',desc:'Rodízios, reforço e virador',emBreve:true},
     {id:'moldeTrilho',nome:'Molde escalável sobre trilho',desc:'Molde que corre em trilho',emBreve:true},
     {id:'bercoBarco',nome:'Berço de barco',desc:'Apoio do casco',emBreve:true},

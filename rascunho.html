@@ -75,7 +75,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <div class="wrap" id="paginas">
   <div class="topo"><div><b><i>D.</i> Compósitos · Rascunho 3D</b><span>Estruturas metálicas no iPad com a Pencil · chão de fábrica</span></div><a class="bt" href="index.html">⌂ Início</a></div>
   <div class="abas" id="abas">
-    <div class="bt on" data-aba="novo">Novo</div><div class="bt" data-aba="pre">Pré-projetos</div><div class="bt" data-aba="mod">Modificar</div><div class="bt" data-aba="det">Detalhar</div><div class="bt" data-aba="mat">Material</div><div class="bt" data-aba="apr">Apresentar</div>
+    <div class="bt on" data-aba="novo">Novo</div><div class="bt" data-aba="pre">Gabaritos</div><div class="bt" data-aba="mod">Modificar</div><div class="bt" data-aba="det">Detalhar</div><div class="bt" data-aba="mat">Material</div><div class="bt" data-aba="apr">Apresentar</div>
   </div>
   <section data-sec="novo">
     <div class="card"><h2>Rascunho do zero</h2>
@@ -84,10 +84,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     <div class="card"><h2>Meus rascunhos</h2><div class="lista" id="meus"></div></div>
   </section>
   <section data-sec="pre" hidden>
-    <div class="card"><h2>Projetos do app</h2>
-      <div class="sub">Piscina modular, mesas, berços, filamentadora (estrutura) e os outros modelos: abra o projeto em <b>Projetos de Estruturas</b> e toque em <b>✏️ Abrir no Rascunho 3D</b> (na parte do Projeto/PDF). Ele chega aqui como barras e nós, pronto para editar com a Pencil.</div>
+    <div class="card"><h2>Gabaritos prontos</h2><div class="sub">Escolha o modelo, ajuste as medidas e toque em <b>✏️ Levar para o Rascunho</b>. Ele volta para cá pronto para modificar.</div>
+      <div class="lista" id="gabaritos"></div></div>
+    <div class="card"><h2>Já trazidos para cá</h2>
+      <div class="sub">Gabaritos que você já levou para o Rascunho. Toque para abrir de novo.</div>
       <div class="lista" id="importados"></div></div>
-    <div class="card"><h2>Modelos paramétricos</h2><div class="sub">Mesa, bancada, base de máquina, estante, cavalete e carrinho com rodízios: próxima fase.</div></div>
+
   </section>
   <section data-sec="det" hidden><div class="card"><h2>Detalhar <small style="font-weight:400;color:#777">· só a ferragem, bloco por bloco</small></h2><div class="sub" id="detSub"></div><div style="margin:8px 0"><div class="bt" id="bPdfDet">📄 PDF do detalhamento (passo a passo)</div></div><div class="sub" style="margin-top:6px">Cantos dos quadros (todos os blocos):</div><div style="margin:6px 0"><div class="bt" id="bM45">◸ Meia-esquadria 45° (esquadrejado)</div> <div class="bt" id="bC90">⊓ 90°: as deitadas passam</div> <div class="bt" id="bC90m">⊏ 90°: as em pé passam</div></div></div><div id="detLista"></div></section>
   <section data-sec="mat" hidden><div class="card" id="cCompra"><h2>🛒 Lista de compra <small style="font-weight:400;color:#777">· para o fornecedor cotar</small></h2><div class="sub">Só o que comprar: quantas varas de cada perfil e bitola, chapas inteiras, parafusos e acessórios. Sem medidas de corte.</div><div id="compraTab"></div><div style="margin-top:10px"><div class="bt" id="bCopiaCompra">📋 Copiar (WhatsApp)</div> <div class="bt" id="bEnviaCompra">📤 Enviar</div> <div class="bt" id="bPdfCompra">📄 PDF da compra</div></div></div>
@@ -1856,6 +1858,9 @@ function laco(){requestAnimationFrame(laco);if($('palco').hidden)return;ctrl.upd
 laco();
 
 /* ===== abas ===== */
+const GABARITOS=[['piscina','Piscina','Gabarito modular em quadros'],['tanque','Tanque retangular','Gabarito'],['cilindro','Tanque cilíndrico','Gabarito · mandril'],['mesa','Mesa','Estrutura'],['molde','Berço de molde','Estrutura'],['escada','Escada','Estrutura'],['corrimao','Corrimão','Estrutura'],['capota','Capota em arco','Estrutura']];
+function gabMonta(){const el=document.getElementById('gabaritos');if(!el)return;el.innerHTML=GABARITOS.map(([k,n,d])=>`<div><span data-g="${k}" style="cursor:pointer;flex:1"><b>${n}</b><br><small class="sub">${d}</small></span></div>`).join('');el.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{location.href='index.html?modelo='+e.dataset.g+'&rasc=1'})}
+gabMonta();
 function aba(a){document.querySelectorAll('[data-aba]').forEach(b=>b.classList.toggle('on',b.dataset.aba===a));document.querySelectorAll('[data-sec]').forEach(s=>s.hidden=s.dataset.sec!==a);
   if(a==='mod'){if(!P){P=novoProjeto();}$('palco').hidden=false;document.body.style.overflow='hidden';tam();desenha();if(!P.barras.length)vista(VISTAS.iso.clone())}else{$('palco').hidden=true;document.body.style.overflow=''}
   if(a==='novo')listaMeus();if(a==='pre')listaImport();if(a==='mat')material();if(a==='det')renderDet();try{localStorage.setItem('dc-rasc-aba',a==='mod'?'mod':a)}catch(e){}}
