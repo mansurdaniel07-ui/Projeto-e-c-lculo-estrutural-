@@ -101,7 +101,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
   <div class="bt" data-pdf="det" style="text-align:left">🧩 Detalhamento (passo a passo por bloco)<br><small>só a ferragem: desenho, peças e como montar</small></div>
   <div class="bt" data-pdf="tudo" style="text-align:left">📄 Tudo junto</div><div class="bt" data-pdf="" style="text-align:center">Cancelar</div></div></div>
 <div id="palco" hidden>
-  <div class="barraTopo pal"><div class="bt" id="bSair">⟵ Abas</div><div class="nome" id="pNome"></div><div class="bt" id="bFim" hidden>Fim</div><div class="bt" id="tPerf" title="Pôr perfil nas linhas">▦ Perfil</div><div class="bt" id="tChapa" title="Pôr chapa">▰ Chapa</div><div class="bt" id="bIguais" title="Reforços sempre divididos iguais (liga/desliga)">📐 Iguais</div><div class="bt" id="mFerr" title="Outras ferramentas">⋯ Mais ▾</div><div class="bt" id="bSalva" title="Salvar no aparelho">💾 Salvar</div><div class="bt" id="bPDF" title="Gerar o PDF do projeto">📄 PDF</div><div class="bt" id="bCorte" title="Lista de compra (fornecedor) e projeto de execução (serralheiro)">📋 Listas</div><div class="bt" id="bAssist" title="Peça um desenho escrevendo ou falando">💬 Assistente</div><div class="bt" id="bFusion" title="Script para abrir as linhas no Fusion 360">⇪ Fusion</div><div class="bt" id="bLimpo" title="Esconder as barras e deixar só a tela">⤢ Só a tela</div></div>
+  <div class="barraTopo pal"><div class="bt" id="bSair">⟵ Abas</div><div class="nome" id="pNome"></div><div class="bt" id="bFim" hidden>Fim</div><div class="bt" id="tPerf" title="Pôr perfil nas linhas">▦ Perfil</div><div class="bt" id="tChapa" title="Pôr chapa">▰ Chapa</div><div class="bt" id="bIguais" title="Reforços sempre divididos iguais (liga/desliga)">📐 Iguais</div><div class="bt" id="mFerr" title="Outras ferramentas">⋯ Mais ▾</div><div class="bt" id="bSalva" title="Salvar no aparelho">💾 Salvar</div><div class="bt" id="bPDF" title="Gerar o PDF do projeto">📄 PDF</div><div class="bt" id="bCorte" title="Lista de compra (fornecedor) e projeto de execução (serralheiro)">📋 Listas</div><div class="bt" id="bFus" title="Ligar com o Fusion 360 do notebook">⇄ Fusion <span id="fusPonto" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#888;vertical-align:middle"></span></div><div class="bt" id="bAssist" title="Peça um desenho escrevendo ou falando">💬 Assistente</div><div class="bt" id="bFusion" title="Script para abrir as linhas no Fusion 360">⇪ Fusion</div><div class="bt" id="bLimpo" title="Esconder as barras e deixar só a tela">⤢ Só a tela</div></div>
   <div id="tb" class="pal">
     <div class="g"><small>&nbsp;</small><div class="bt ic on" id="tSel">↖<i>Selecionar</i></div></div>
     
@@ -354,7 +354,7 @@ function desenha(){iguaisSinc();
   const todos=MODO==='pmenos'||MODO==='pmais',soEx=new Set();for(const c of P.chapas||[])if(c.exata)c.nos.forEach(x=>{if(!grau[x])soEx.add(x)});const RV=(P.revs||[]).filter(v=>v.perfil&&v.perfil.length>1&&Math.max(...v.perfil.map(p=>p[0]))>300).map(v=>{const k='xyz'.indexOf(v.eixo||'z'),hs=v.perfil.map(p=>p[1]);return{k,c:v.c,R:Math.min(...v.perfil.map(p=>p[0]))-5,h0:Math.min(...hs),h1:Math.max(...hs)}});if(RV.length)for(const n of P.nos){const p=[n.x,n.y,n.z];for(const v of RV){const h=p[v.k]-v.c[v.k],rr=Math.hypot(...[0,1,2].filter(i=>i!==v.k).map(i=>p[i]-v.c[i]));if(h>v.h0&&h<v.h1&&rr<v.R){soEx.add(n.id);break}}}for(const n of P.nos){if(soEx.has(n.id)&&!SEL.nos.has(n.id))continue;if(!SEL.nos.has(n.id)&&!todos&&!((n.ref||n.marca)&&!EXPL)&&(!PONTOS||(grau[n.id]===2&&soCurva[n.id])||P.esbocoFechado||EXPL>0))continue;const sl=SEL.nos.has(n.id),s=new THREE.Mesh(geoNo,sl?matNoSel:matNo);s.scale.setScalar(sl?r*1.6:r);s.renderOrder=12;s.position.set(mm(n.x),mm(n.y),mm(n.z));s.userData.no=n.id;grupo.add(s)}
   {const sp=splAtual();if(sp)for(const p of sp.ctrl){const h=new THREE.Mesh(geoNo,matNoSel);h.scale.setScalar(r*2.6);h.renderOrder=13;h.position.set(mm(p[0]),mm(p[1]),mm(p[2]));grupo.add(h)}}
   const semPf=P.barras.filter(q=>!q.perfil).length;$('pNome').textContent=P.nome+' · '+P.barras.length+' barra(s)'+(semPf?' · '+semPf+' só linha':'')+(P.chapas.length?' · '+P.chapas.length+' chapa(s)':'');
-  salvaLista();atualizaPainel();marcaEsboco()}
+  salvaLista();atualizaPainel();marcaEsboco();fusAgenda()}
 /* chapa por cima dos nós marcados (ou do lado de fora do plano deles), na espessura escolhida */
 function geomChapa(ch){const EX=!!ch.exata,ps=ch.nos.map(noId).filter(Boolean).map(n=>V(n.x,n.y,n.z));if(ps.length<3)return null;let n=V(0,0,0);
   for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)}n.normalize();if(n.z<-.1||(Math.abs(n.z)<.1&&n.x+n.y<0))n.negate();
@@ -2092,6 +2092,59 @@ function folhasDet(folha){const FW=DC.FW,FH=DC.FH,MG=DC.MG;{const L=DET,c=folha(
     y+=24;DC.txt(c,'PASSO A PASSO',x,y,34,'#c05a10','left',true);y+=50;g.passos.filter(x=>!/^Separe as peças|^Faça \d+ quadros iguais|encosta em:/.test(x)).forEach((s,k)=>{y=quebra(c,(k+1)+'. '+s,x,y,mw,28,'#222',false)+10})}}
 $('bM45').onclick=()=>esquadrejaBt('m45');$('bC90').onclick=()=>esquadrejaBt('tpassa');$('bC90m').onclick=()=>esquadrejaBt('mpassa');
 $('bPdfDet').onclick=()=>{aba('mod');setTimeout(()=>fazPDF('det'),400)};
+/* ===== Ponte com o Fusion 360 (add-in no notebook ⇄ servidor /api/fusion ⇄ app) ===== */
+const FUS={cfg:(()=>{try{return JSON.parse(localStorage.getItem('dc-fusion')||'{}')}catch(e){return{}}})(),on:false,laco:false,t:null,pend:{},seq:0,aviso1:false};
+const fusGrava=()=>{try{localStorage.setItem('dc-fusion',JSON.stringify(FUS.cfg))}catch(e){}};
+const fusPar=()=>!!(FUS.cfg.canal&&FUS.cfg.tok);
+async function fusPede(o,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||15000);try{const r=await fetch('/api/fusion',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),signal:c.signal});let j={};try{j=await r.json()}catch(e){j={erro:'resp',msg:'O servidor da ponte não respondeu certo ('+r.status+').'}}return j}catch(e){return{erro:'rede',msg:'Sem internet ou servidor fora.'}}finally{clearTimeout(t)}}
+function fusPinta(){const p=$('fusPonto');if(p)p.style.background=!fusPar()?'#888':FUS.on?'#2fb344':'#d93d3d';const e=$('fusEst');if(e)e.innerHTML=!fusPar()?'Não conectado':FUS.on?'<b style="color:#1d8a33">● Fusion ligado</b> no notebook':'<b style="color:#c62f2f">● Fusion desligado</b> (abra o Fusion no notebook com a Ponte ligada)'}
+async function fusLaco(){if(FUS.laco)return;FUS.laco=true;let falha=0;
+  while(fusPar()){const r=await fusPede({a:'receber',canal:FUS.cfg.canal,tok:FUS.cfg.tok,de:FUS.cfg.de||0,espera:20},35000);
+    if(r.erro==='chave'){FUS.cfg={};fusGrava();FUS.on=false;fusPinta();DC.aviso('A conexão com o Fusion foi desfeita. Pareie de novo (⇄ Fusion).','err');break}
+    if(r.erro){FUS.on=false;fusPinta();if(r.erro==='sem_banco'){DC.aviso(r.msg,'err');break}await new Promise(o=>setTimeout(o,Math.min(30000,2000*(++falha))));continue}
+    falha=0;FUS.on=!!r.outro_online;fusPinta();for(const m of r.msgs||[]){FUS.cfg.de=Math.max(FUS.cfg.de||0,m._n||0);fusGrava();fusChegou(m)}}
+  FUS.laco=false}
+function fusChegou(m){const pf=FUS.pend[m.ref];delete FUS.pend[m.ref];FUS.on=true;fusPinta();
+  if(m.cmd==='montado'){DC.aviso('Fusion: projeto montado — '+m.barras+' linhas'+(m.corpos?', '+m.corpos+' perfis':'')+(m.erros?' ('+m.erros+' perfis não deram)':'')+'.');if(window.__fusLog)window.__fusLog.push(m)}
+  else if(m.cmd==='movidos'||m.cmd==='comprimento'){const md=m.medidas||(m.barra?{[m.barra]:m.mm}:{}),ks=Object.keys(md);const nm=id=>{const q=P&&P.barras.find(x=>x.id===id);return q&&q.nome?q.nome.split(/ · /).pop():'peça'};
+    DC.aviso('Fusion atualizado'+(ks.length&&ks.length<=3?': '+[...new Set(ks.map(k=>nm(k)+' '+fmt(md[k])+' mm'))].join(' · '):(m.n?' ('+m.n+' ponto'+(m.n>1?'s':'')+')':''))+(m.falta&&m.falta.length?' · '+m.falta.length+' ponto(s) que o Fusion não tem: mande o projeto de novo':'')+' ✔');if(window.__fusLog)window.__fusLog.push(m)}
+  else if(m.cmd==='erro'){DC.aviso(m.msg||'Erro no Fusion.','err');if(window.__fusLog)window.__fusLog.push(m)}
+  else if(window.__fusLog)window.__fusLog.push(m)}
+async function fusManda(m){if(!fusPar())return false;m.ref='r'+Date.now().toString(36)+(++FUS.seq);FUS.pend[m.ref]=Date.now();const r=await fusPede({a:'enviar',canal:FUS.cfg.canal,tok:FUS.cfg.tok,msg:m});if(r.erro){DC.aviso(r.msg||'Não consegui mandar para o Fusion.','err');return false}return true}
+async function fusParear(cod){const r=await fusPede({a:'parear',codigo:cod});if(r.erro){DC.aviso(r.msg||'Código não aceito.','err');return false}FUS.cfg={canal:r.canal,tok:r.tok,de:0,auto:true};fusGrava();FUS.on=true;fusPinta();fusLaco();DC.aviso('Conectado ao Fusion ✔ Agora toque em “Mandar este projeto”.');return true}
+/* seção do perfil em laços (mm) no plano e1/e2 da barra */
+function fusSecao(q){const p=normPf(q.perfil),s=secao(q.perfil),w=s.w,h=s.h,t=Math.max(.5,+p.t||2),W=w/2,H=h/2,R=(a,b)=>[[-a,-b],[a,-b],[a,b],[-a,b]];
+  switch(p.tipo){case'quad':case'ret':return[{p:R(W,H)},{p:R(W-t,H-t)}];case'red':return[{r:w/2},{r:Math.max(.5,w/2-t)}];case'macico':return[{r:w/2}];
+    case'cant':return[{p:[[-W,-H],[W,-H],[W,-H+t],[-W+t,-H+t],[-W+t,H],[-W,H]]}];case'u':return[{p:[[-W,-H],[W,-H],[W,H],[W-t,H],[W-t,-H+t],[-W+t,-H+t],[-W+t,H],[-W,H]]}];default:return[{p:R(W,H)}]}}
+function fusModelo(corpo){const C=calcCortes(),usa=new Set();P.barras.forEach(q=>{usa.add(q.a);usa.add(q.b)});
+  const r3=v=>[+v.x.toFixed(5),+v.y.toFixed(5),+v.z.toFixed(5)];
+  return{cmd:'montar',projeto:P.id,nome:P.nome,corpo,nos:P.nos.filter(n=>usa.has(n.id)).map(n=>({id:n.id,x:n.x,y:n.y,z:n.z})),
+    barras:P.barras.filter(q=>noId(q.a)&&noId(q.b)).map(q=>{const o={id:q.id,a:q.a,b:q.b,nome:q.nome||''};const c=C[q.id];if(q.perfil&&c&&c.f){o.secao=fusSecao(q);o.e1=r3(c.f.e1);o.e2=r3(c.f.e2);if(c.f.D)o.D=r3(c.f.D)}return o})}}
+const fusFoto=()=>{const S={};for(const n of P.nos)S[n.id]=[n.x,n.y,n.z];return S},fusTopo=()=>P.barras.map(q=>q.id+':'+q.a+'-'+q.b).sort().join(',');
+async function fusMontar(corpo){if(!P||!P.barras.length)return DC.aviso('O projeto não tem linhas ainda.','err');if(!FUS.on)DC.aviso('O Fusion parece desligado: vou deixar o projeto esperando, ele monta quando a Ponte ligar.');
+  const m=fusModelo(corpo);if(await fusManda(m)){P.fus={foto:fusFoto(),topo:fusTopo(),quando:Date.now()};try{localStorage.setItem('dc-rasc-'+P.id,JSON.stringify(P))}catch(e){}DC.aviso('Mandado para o Fusion ('+m.barras.length+' linhas'+(corpo?', com os perfis — pode levar 1 ou 2 minutos':'')+')…')}}
+/* mudança feita aqui (mover, esticar, medida) → vai sozinha para o Fusion */
+function fusAgenda(){if(!P||!P.fus||!fusPar()||FUS.cfg.auto===false)return;clearTimeout(FUS.t);FUS.t=setTimeout(fusSync,500)}
+function fusSync(){if(!P||!P.fus)return;const F=P.fus.foto||{},mv=[],ids=new Set();
+  for(const n of P.nos){const o=F[n.id];if(o&&Math.hypot(n.x-o[0],n.y-o[1],n.z-o[2])>.01){mv.push({id:n.id,x:n.x,y:n.y,z:n.z});ids.add(n.id)}}
+  const topo=fusTopo()!==P.fus.topo;if(topo&&!FUS.aviso1){FUS.aviso1=true;DC.aviso('Tem linha nova ou apagada: para o Fusion receber, toque em ⇄ Fusion → Mandar de novo.')}
+  if(!mv.length)return;const estica=P.barras.filter(q=>ids.has(q.a)!==ids.has(q.b)),medir=(estica.length?estica:P.barras.filter(q=>ids.has(q.a)&&ids.has(q.b))).map(q=>q.id).slice(0,3);
+  for(const q of mv)F[q.id]=[q.x,q.y,q.z];P.fus.foto=F;try{localStorage.setItem('dc-rasc-'+P.id,JSON.stringify(P))}catch(e){}
+  fusManda({cmd:'mover_nos',projeto:P.id,nos:mv,medir})}
+function fusPainel(){let d=$('fusPn');if(!d){d=document.createElement('div');d.id='fusPn';d.style='position:fixed;z-index:60;right:12px;top:60px;width:min(330px,calc(100% - 24px));background:#fbfbf9;color:#222;border:1px solid #d6d6d0;border-radius:14px;padding:12px;box-shadow:0 8px 26px rgba(0,0,0,.25);font-size:14px';document.body.appendChild(d)}
+  else if(!d.hidden){d.hidden=true;return}d.hidden=false;const bt='display:block;width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid #ccc;background:#fff;font-size:15px;text-align:left';
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">⇄ Fusion 360</b><span id="fusX" style="cursor:pointer;font-size:20px;padding:0 4px">✕</span></div><div id="fusEst" style="margin:6px 0 8px"></div>`+
+   (!fusPar()?`<div style="line-height:1.45">0. Primeira vez: no notebook, baixe e instale a <a href="fusion/DCompositosPonte.zip" download style="color:#c05a10;font-weight:700">Ponte para o Fusion</a>.<br>1. No notebook, no Fusion: <b>Utilitários → Ponte iPad</b> mostra um código de 6 números.<br>2. Digite aqui:</div><input id="fusCod" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" style="width:100%;font-size:26px;letter-spacing:4px;text-align:center;margin:8px 0;padding:8px;border-radius:10px;border:1px solid #bbb"><button id="fusOk" style="${bt};background:#F98202;color:#fff;border:0;text-align:center"><b>Conectar</b></button>`
+   :`<button id="fusM1" style="${bt};background:#F98202;color:#fff;border:0"><b>▶ Mandar este projeto para o Fusion</b><br><small>linhas + perfis (tubos) — pode levar 1 a 2 min</small></button><button id="fusM0" style="${bt}">╱ Mandar só as linhas (rápido)</button>
+     <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="fusAuto" ${FUS.cfg.auto!==false?'checked':''}> Mudanças de medida vão sozinhas para o Fusion</label>
+     <div style="color:#666;font-size:12px;line-height:1.4">${P&&P.fus?'Este projeto já foi mandado em '+new Date(P.fus.quando).toLocaleString('pt-BR')+'.':'Este projeto ainda não foi mandado.'} No Fusion abre um arquivo novo; não apague o esboço “Linhas do app”.</div>
+     <button id="fusSair" style="${bt};color:#c62f2f;margin-top:10px">Desconectar este iPad</button>`);
+  fusPinta();$('fusX').onclick=()=>d.hidden=true;
+  if(!fusPar()){const i=$('fusCod');setTimeout(()=>i.focus(),50);$('fusOk').onclick=async()=>{const c=i.value.replace(/\D/g,'');if(c.length!==6)return DC.aviso('O código tem 6 números.','err');if(await fusParear(c)){d.hidden=true;fusPainel()}}}
+  else{$('fusM1').onclick=()=>{d.hidden=true;fusMontar(true)};$('fusM0').onclick=()=>{d.hidden=true;fusMontar(false)};$('fusAuto').onchange=e=>{FUS.cfg.auto=e.target.checked;fusGrava()};
+    $('fusSair').onclick=async()=>{await fusPede({a:'sair',canal:FUS.cfg.canal,tok:FUS.cfg.tok});FUS.cfg={};fusGrava();FUS.on=false;fusPinta();d.hidden=true;DC.aviso('Desconectado do Fusion.')}}}
+$('bFus').onclick=fusPainel;fusPinta();if(fusPar())fusLaco();
+window.__fus={FUS,fusModelo,fusSync,fusParear,fusMontar,ajustaDist:(...a)=>ajustaDist(...a)};
 /* abrir pelo link (?abrir=id) ou voltar ao último */
 const qs=new URLSearchParams(location.search);
 if(qs.get('abrir')&&abre(qs.get('abrir'))){aba('mod');setTimeout(enquadrar,60)}
