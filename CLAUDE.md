@@ -1,6 +1,6 @@
 # D. Compósitos Projetos de Estruturas – briefing
 
-Daniel Mansur (D. Compósitos). Responder em português, medidas em mm. Testar primeiro; depois de testado, publicar direto na main (o Daniel pediu em 03/12/2026: ele abre o aplicativo, não o link de teste). Instruções completas do app em `PROMPT-CLAUDE-CODE.md` (seções 1 a 6).
+Daniel Mansur (D. Compósitos). Responder em português, medidas em mm. Testar primeiro; depois de testado, publicar direto na main (o Daniel pediu em 03/12/2026: ele abre o aplicativo, não o link de teste). **Guiar o Daniel em instalação/configuração: UM passo pequeno por mensagem (uma ação só, explicando onde clicar), esperar a foto/resposta dele antes do próximo.** Instruções completas do app em `PROMPT-CLAUDE-CODE.md` (seções 1 a 6).
 
 - Base: ramificação `dcompositos-projetos-v2` (versão feita como página do Claude). Trabalho em `ccr-53178d52-k1ej2l`. A `main` já recebeu a versão nova (merges #1–#3).
 - `index.html` (projetos de estrutura) e `filamentadora.html` (filamentadora 3D). Bibliotecas por CDN (three r128, jsPDF 2.5.1, pdf.js 3.11.174).
