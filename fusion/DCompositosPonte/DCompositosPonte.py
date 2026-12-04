@@ -102,6 +102,26 @@ def escolhe_perfil(sk, n_lacos):
             best, area = pr, a
     return best
 
+ERRO1 = ['']
+
+
+def corta_ponta(root, sk, corpo, vs, zup):
+    """corta o corpo no plano das 4 quinas da ponta (vs, mm) e fica com o pedaço maior"""
+    pts = [sk.sketchPoints.add(sk.modelToSketchSpace(P3(v, zup))) for v in vs[:3]]
+    pin = root.constructionPlanes.createInput()
+    pin.setByThreePoints(pts[0], pts[1], pts[2])
+    pl = root.constructionPlanes.add(pin)
+    pl.isLightBulbOn = False
+    si = root.features.splitBodyFeatures.createInput(corpo, pl, True)
+    sp = root.features.splitBodyFeatures.add(si)
+    bs = [sp.bodies.item(i) for i in range(sp.bodies.count)]
+    if len(bs) < 2:
+        return corpo
+    bs.sort(key=lambda x: x.volume, reverse=True)
+    for x in bs[1:]:
+        root.features.removeFeatures.add(x)
+    return bs[0]
+
 
 def montar(m):
     zup = zcima()
@@ -143,11 +163,50 @@ def montar(m):
     if m.get('corpo', True):
         nos = {n['id']: [n['x'], n['y'], n['z']] for n in m.get('nos', [])}
         feats = root.features
+        caminhos = None
         for k, b in enumerate(m.get('barras', [])):
             ln = lins.get(b['id'])
             if not ln or not b.get('secao'):
                 continue
             try:
+                A, B = nos[b['a']], nos[b['b']]
+                D = b.get('D') or [0, 0, 0]
+                va, vb = b.get('va'), b.get('vb')
+                if va and vb and len(va) >= 3 and len(vb) >= 3:
+                    # peça de verdade: caminho esticado até as pontas cortadas, depois corta em 45°/90°
+                    dv = [B[i] - A[i] for i in range(3)]
+                    L = math.sqrt(sum(x * x for x in dv)) or 1.0
+                    d = [x / L for x in dv]
+                    O = [A[i] + D[i] for i in range(3)]
+                    tt = lambda v: sum((v[i] - O[i]) * d[i] for i in range(3))
+                    t0 = min(tt(v) for v in va) - 3.0
+                    t1 = max(tt(v) for v in vb) + 3.0
+                    if caminhos is None:
+                        caminhos = root.sketches.add(root.xYConstructionPlane)
+                        caminhos.name = 'Caminhos dos perfis'
+                    p0 = [A[i] + d[i] * t0 for i in range(3)]
+                    p1 = [A[i] + d[i] * t1 for i in range(3)]
+                    cl = caminhos.sketchCurves.sketchLines.addByTwoPoints(caminhos.modelToSketchSpace(P3(p0, zup)), caminhos.modelToSketchSpace(P3(p1, zup)))
+                    path = feats.createPath(cl, False)
+                    pin = root.constructionPlanes.createInput()
+                    pin.setByDistanceOnPath(cl, adsk.core.ValueInput.createByReal(0))
+                    pl = root.constructionPlanes.add(pin)
+                    pl.isLightBulbOn = False
+                    s2 = root.sketches.add(pl)
+                    s2.name = 'Seção ' + b['id']
+                    perfil_no_plano(s2, b, p0, zup)
+                    pr = escolhe_perfil(s2, len(b['secao']))
+                    si = feats.sweepFeatures.createInput(pr, path, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+                    sw = feats.sweepFeatures.add(si)
+                    s2.isVisible = False
+                    corpo = sw.bodies.item(0)
+                    for vs in (va, vb):
+                        corpo = corta_ponta(root, caminhos, corpo, vs, zup) or corpo
+                    corpo.name = (b.get('nome') or b['id'])[:60]
+                    corpo.attributes.add(NS, 'barra', b['id'])
+                    sw.name = (b.get('nome') or b['id'])[:60]
+                    corpos += 1
+                    continue
                 path = feats.createPath(ln, False)
                 pin = root.constructionPlanes.createInput()
                 pin.setByDistanceOnPath(ln, adsk.core.ValueInput.createByReal(0))
@@ -168,8 +227,14 @@ def montar(m):
                 corpos += 1
             except Exception:
                 erros += 1
+                if erros == 1:
+                    ERRO1[0] = traceback.format_exc().strip().splitlines()[-1]
             if k % 8 == 0:
                 adsk.doEvents()
+        if caminhos is not None:
+            caminhos.isVisible = False
+        if erros and ERRO1[0]:
+            aviso('%d perfil(is) não saíram no Fusion.\n%s' % (erros, ERRO1[0]))
     try:
         app.activeViewport.fit()
     except Exception:

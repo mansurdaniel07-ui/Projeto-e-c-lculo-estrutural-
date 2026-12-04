@@ -2119,7 +2119,7 @@ function fusSecao(q){const p=normPf(q.perfil),s=secao(q.perfil),w=s.w,h=s.h,t=Ma
 function fusModelo(corpo){const C=calcCortes(),usa=new Set();P.barras.forEach(q=>{usa.add(q.a);usa.add(q.b)});
   const r3=v=>[+v.x.toFixed(5),+v.y.toFixed(5),+v.z.toFixed(5)];
   return{cmd:'montar',projeto:P.id,nome:P.nome,corpo,nos:P.nos.filter(n=>usa.has(n.id)).map(n=>({id:n.id,x:n.x,y:n.y,z:n.z})),
-    barras:P.barras.filter(q=>noId(q.a)&&noId(q.b)).map(q=>{const o={id:q.id,a:q.a,b:q.b,nome:q.nome||''};const c=C[q.id];if(q.perfil&&c&&c.f){o.secao=fusSecao(q);o.e1=r3(c.f.e1);o.e2=r3(c.f.e2);if(c.f.D)o.D=r3(c.f.D)}return o})}}
+    barras:P.barras.filter(q=>noId(q.a)&&noId(q.b)).map(q=>{const o={id:q.id,a:q.a,b:q.b,nome:q.nome||''};const c=C[q.id];if(q.perfil&&c&&c.f){o.secao=fusSecao(q);o.e1=r3(c.f.e1);o.e2=r3(c.f.e2);if(c.f.D)o.D=r3(c.f.D);if(c.va&&c.vb&&!q.curva){o.va=c.va.map(r3);o.vb=c.vb.map(r3)}}return o})}}
 const fusFoto=()=>{const S={};for(const n of P.nos)S[n.id]=[n.x,n.y,n.z];return S},fusTopo=()=>P.barras.map(q=>q.id+':'+q.a+'-'+q.b).sort().join(',');
 async function fusMontar(corpo){if(!P||!P.barras.length)return DC.aviso('O projeto não tem linhas ainda.','err');if(!FUS.on)DC.aviso('O Fusion parece desligado: vou deixar o projeto esperando, ele monta quando a Ponte ligar.');
   const m=fusModelo(corpo);if(await fusManda(m)){P.fus={foto:fusFoto(),topo:fusTopo(),quando:Date.now()};try{localStorage.setItem('dc-rasc-'+P.id,JSON.stringify(P))}catch(e){}DC.aviso('Mandado para o Fusion ('+m.barras.length+' linhas'+(corpo?', com os perfis — pode levar 1 ou 2 minutos':'')+')…')}}
