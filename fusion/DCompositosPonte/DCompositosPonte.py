@@ -260,7 +260,7 @@ def estado(e):
 class Botao(adsk.core.CommandCreatedEventHandler):
     def notify(self, args):
         try:
-            if ponte.pareado() and ponte.cfg.get('tok'):
+            if ponte.pareado():
                 r = ui.messageBox('Conectado ao iPad' + (' (iPad online agora)' if ponte.ipad_online else ' (iPad fora agora)') +
                                   '.\n\nQuer conectar OUTRO iPad (gera um código novo)?', 'D. Compósitos — Ponte iPad',
                                   adsk.core.MessageBoxButtonTypes.YesNoButtonType)

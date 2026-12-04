@@ -59,21 +59,25 @@ class Ponte:
                 return {'erro': 'http', 'msg': 'Erro %s no servidor' % e.code}
 
     # ---------- pareamento ----------
-    def pareado(self):
+    def tem_canal(self):
         return bool(self.cfg.get('canal') and self.cfg.get('tok'))
+
+    def pareado(self):          # só depois que o iPad digitou o código
+        return self.tem_canal() and bool(self.cfg.get('ipad'))
 
     def novo_codigo(self):
         r = self.pedido({'a': 'novo', 'canal': self.cfg.get('canal'), 'tok': self.cfg.get('tok')})
         if r.get('canal'):
             if r['canal'] != self.cfg.get('canal'):
                 self.cfg['de'] = 0
+                self.cfg['ipad'] = False
             self.cfg.update({'canal': r['canal'], 'tok': r['tok'], 'codigo': r['codigo']})
             self._grava()
         return r
 
     def esquece(self):
         try:
-            if self.pareado():
+            if self.tem_canal():
                 self.pedido({'a': 'sair', 'canal': self.cfg['canal'], 'tok': self.cfg['tok']}, 10)
         except Exception:
             pass
@@ -106,7 +110,7 @@ class Ponte:
     def _laco_entrada(self):
         falhas = 0
         while not self.parar.is_set():
-            if not self.pareado():
+            if not self.tem_canal():
                 time.sleep(2)
                 continue
             try:
@@ -114,6 +118,7 @@ class Ponte:
                                  'de': self.cfg.get('de', 0), 'espera': 20}, 40)
                 if r.get('erro') == 'chave':
                     self.cfg.pop('tok', None)
+                    self.cfg.pop('ipad', None)
                     self._grava()
                     self.ao_estado({'erro': 'desfeito'})
                     continue
@@ -126,6 +131,8 @@ class Ponte:
                     self.ao_estado({'ipad': on})
                 for m in r.get('msgs', []):
                     self.cfg['de'] = max(self.cfg.get('de', 0), m.get('_n', 0))
+                    if m.get('cmd') == 'pareado':
+                        self.cfg['ipad'] = True
                     self._grava()
                     try:
                         self.ao_receber(m)
