@@ -1,0 +1,13 @@
+{
+	"autodeskProduct": "Fusion",
+	"type": "addin",
+	"id": "5b1d6a2e-7c3f-4b8e-9d21-dc0a5e7f3a11",
+	"author": "D. Compósitos",
+	"description": {
+		"": "Ponte iPad ⇄ Fusion: recebe os projetos do app D. Compósitos e as mudanças de medida."
+	},
+	"version": "1.0.0",
+	"runOnStartup": true,
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}
