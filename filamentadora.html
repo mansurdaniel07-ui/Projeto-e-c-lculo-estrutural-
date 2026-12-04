@@ -270,7 +270,7 @@ const pisoTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height
   for(let i=0;i<9000;i++){const v=170+Math.random()*60|0;c.fillStyle=`rgba(${v},${v+2},${v+4},${Math.random()*.25})`;c.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1+Math.random()*2)}
   c.strokeStyle='rgba(120,124,128,.35)';c.lineWidth=2;c.strokeRect(0,0,512,512);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(20,20);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t})();
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0xffffff,map:pisoTex,roughness:.92,metalness:0}));
-floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);window.FIL={scene,pula:o=>o===floor||(()=>{try{return o===band}catch(e){return false}})()};
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);window.FIL={scene,pula:o=>o===floor||/Fibra|fibra|Tanque|parede interna|Gotas|olhal|borda 1|borda 2|bobina de roving|liner|roving/i.test(o.userData.nome||'')||(()=>{try{return o===band}catch(e){return false}})()};
 const gridH=new THREE.GridHelper(40,40,0x80868c,0x959ba1);gridH.position.y=0.002;gridH.material.transparent=true;gridH.material.opacity=.35;scene.add(gridH);
 
 const M=(c,r=0.6,m=0.15,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},x));
@@ -286,7 +286,7 @@ function add(g,geo,m,x,y,z){const o=new THREE.Mesh(geo,m);o.userData.tag=TAG;o.u
 const box=(g,w,h,d,m,x,y,z)=>add(g,new THREE.BoxGeometry(w,h,d),m,x,y,z);
 /* cordão de solda: 4 filetes em volta do perfil de largura w, na posição p, com o eixo do perfil em dir */
 const FIL=new THREE.BoxGeometry(1,1,1);
-function solda(g,p,dir,w,w2){const sg=new THREE.Group();sg.position.set(...p);sg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...dir).normalize());g.add(sg);
+function solda(g,p,dir,w,w2){const sg=new THREE.Group();sg.userData.solda=1;sg.position.set(...p);sg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...dir).normalize());g.add(sg);
   const f=0.011,a=w/2,b=(w2||w)/2;
   for(const[sx,sz,lx,lz]of[[0,b,w+f,f],[0,-b,w+f,f],[a,0,f,2*b+f],[-a,0,f,2*b+f]]){const o=new THREE.Mesh(FIL,mt.solda);o.userData.nome=NOME;o.scale.set(lx,f,lz);o.position.set(sx,0,sz);
     if(lx>lz)o.rotation.x=Math.PI/4;else o.rotation.z=Math.PI/4;o.castShadow=true;sg.add(o)}return sg}
