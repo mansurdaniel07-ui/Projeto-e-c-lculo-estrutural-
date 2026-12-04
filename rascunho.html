@@ -2116,7 +2116,7 @@ function fusChegou(m){const pf=FUS.pend[m.ref];delete FUS.pend[m.ref];FUS.on=tru
   else if(m.cmd==='erro'){DC.aviso(m.msg||'Erro no Fusion.','err');if(window.__fusLog)window.__fusLog.push(m)}
   else if(window.__fusLog)window.__fusLog.push(m)}
 async function fusManda(m){if(!fusPar())return false;m.ref='r'+Date.now().toString(36)+(++FUS.seq);FUS.pend[m.ref]=Date.now();const r=await fusPede({a:'enviar',canal:FUS.cfg.canal,tok:FUS.cfg.tok,msg:m});if(r.erro){DC.aviso(r.msg||'Não consegui mandar para o Fusion.','err');return false}return true}
-async function fusParear(cod){const r=await fusPede({a:'parear',codigo:cod});if(r.erro){DC.aviso(r.msg||'Código não aceito.','err');return false}FUS.cfg={canal:r.canal,tok:r.tok,de:0,auto:true};fusGrava();FUS.on=true;fusPinta();fusLaco();DC.aviso('Conectado ao Fusion ✔ Agora toque em “Mandar este projeto”.');return true}
+async function fusParear(cod){const r=await fusPede({a:'parear',codigo:cod});if(r.erro){DC.aviso(r.msg||'Código não aceito.','err');return false}FUS.cfg={canal:r.canal,tok:r.tok,de:0};fusGrava();FUS.on=true;fusPinta();fusLaco();DC.aviso('Conectado ao Fusion ✔ Agora toque em “Mandar este projeto”.');return true}
 /* seção do perfil em laços (mm) no plano e1/e2 da barra */
 function fusSecao(q){const p=normPf(q.perfil),s=secao(q.perfil),w=s.w,h=s.h,t=Math.max(.5,+p.t||2),W=w/2,H=h/2,R=(a,b)=>[[-a,-b],[a,-b],[a,b],[-a,b]];
   switch(p.tipo){case'quad':case'ret':return[{p:R(W,H)},{p:R(W-t,H-t)}];case'red':return[{r:w/2},{r:Math.max(.5,w/2-t)}];case'macico':return[{r:w/2}];
@@ -2129,7 +2129,7 @@ const fusFoto=()=>{const S={};for(const n of P.nos)S[n.id]=[n.x,n.y,n.z];return 
 async function fusMontar(corpo){if(!P||!P.barras.length)return DC.aviso('O projeto não tem linhas ainda.','err');if(!FUS.on)DC.aviso('O Fusion parece desligado: vou deixar o projeto esperando, ele monta quando a Ponte ligar.');
   const m=fusModelo(corpo);if(await fusManda(m)){P.fus={foto:fusFoto(),topo:fusTopo(),quando:Date.now()};try{localStorage.setItem('dc-rasc-'+P.id,JSON.stringify(P))}catch(e){}DC.aviso('Mandado para o Fusion ('+m.barras.length+' linhas'+(corpo?', com os perfis — pode levar 1 ou 2 minutos':'')+')…')}}
 /* mudança feita aqui (mover, esticar, medida) → vai sozinha para o Fusion */
-function fusAgenda(){if(!P||!P.fus||!fusPar()||FUS.cfg.auto===false)return;clearTimeout(FUS.t);FUS.t=setTimeout(fusSync,500)}
+function fusAgenda(){if(!P||!P.fus||!fusPar()||FUS.cfg.vivo!==true)return;clearTimeout(FUS.t);FUS.t=setTimeout(fusSync,500)}
 function fusSync(){if(!P||!P.fus)return;const F=P.fus.foto||{},mv=[],ids=new Set();
   for(const n of P.nos){const o=F[n.id];if(o&&Math.hypot(n.x-o[0],n.y-o[1],n.z-o[2])>.01){mv.push({id:n.id,x:n.x,y:n.y,z:n.z});ids.add(n.id)}}
   const topo=fusTopo()!==P.fus.topo;if(topo&&!FUS.aviso1){FUS.aviso1=true;DC.aviso('Tem linha nova ou apagada: para o Fusion receber, toque em ⇄ Fusion → Mandar de novo.')}
@@ -2141,12 +2141,12 @@ function fusPainel(){let d=$('fusPn');if(!d){d=document.createElement('div');d.i
   d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">⇄ Fusion 360</b><span id="fusX" style="cursor:pointer;font-size:20px;padding:0 4px">✕</span></div><div id="fusEst" style="margin:6px 0 8px"></div>`+
    (!fusPar()?`<div style="line-height:1.45">0. Primeira vez: no notebook, baixe e instale a <a href="fusion/DCompositosPonte.zip" download style="color:#c05a10;font-weight:700">Ponte para o Fusion</a>.<br>1. No notebook, no Fusion: <b>Utilitários → Ponte iPad</b> mostra um código de 6 números.<br>2. Digite aqui:</div><input id="fusCod" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" style="width:100%;font-size:26px;letter-spacing:4px;text-align:center;margin:8px 0;padding:8px;border-radius:10px;border:1px solid #bbb"><button id="fusOk" style="${bt};background:#F98202;color:#fff;border:0;text-align:center"><b>Conectar</b></button>`
    :`<button id="fusM1" style="${bt};background:#F98202;color:#fff;border:0"><b>▶ Mandar este projeto para o Fusion</b><br><small>linhas + perfis (tubos) — pode levar 1 a 2 min</small></button><button id="fusM0" style="${bt}">╱ Mandar só as linhas (rápido)</button>
-     <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="fusAuto" ${FUS.cfg.auto!==false?'checked':''}> Mudanças de medida vão sozinhas para o Fusion</label>
+     <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="fusAuto" ${FUS.cfg.vivo===true?'checked':''}> Mudar no Fusion ao vivo (a cada mudança aqui)</label><div style="color:#666;font-size:12px;line-height:1.4;margin:-4px 0 6px">Desligado: você desenha à vontade aqui e o Fusion só recebe quando tocar em ▶ Mandar.</div>
      <div style="color:#666;font-size:12px;line-height:1.4">${P&&P.fus?'Este projeto já foi mandado em '+new Date(P.fus.quando).toLocaleString('pt-BR')+'.':'Este projeto ainda não foi mandado.'} No Fusion abre um arquivo novo; não apague o esboço “Linhas do app”.</div>
      <button id="fusSair" style="${bt};color:#c62f2f;margin-top:10px">Desconectar este iPad</button>`);
   fusPinta();$('fusX').onclick=()=>d.hidden=true;
   if(!fusPar()){const i=$('fusCod');setTimeout(()=>i.focus(),50);$('fusOk').onclick=async()=>{const c=i.value.replace(/\D/g,'');if(c.length!==6)return DC.aviso('O código tem 6 números.','err');if(await fusParear(c)){d.hidden=true;fusPainel()}}}
-  else{$('fusM1').onclick=()=>{d.hidden=true;fusMontar(true)};$('fusM0').onclick=()=>{d.hidden=true;fusMontar(false)};$('fusAuto').onchange=e=>{FUS.cfg.auto=e.target.checked;fusGrava()};
+  else{$('fusM1').onclick=()=>{d.hidden=true;fusMontar(true)};$('fusM0').onclick=()=>{d.hidden=true;fusMontar(false)};$('fusAuto').onchange=e=>{FUS.cfg.vivo=e.target.checked;fusGrava()};
     $('fusSair').onclick=async()=>{await fusPede({a:'sair',canal:FUS.cfg.canal,tok:FUS.cfg.tok});FUS.cfg={};fusGrava();FUS.on=false;fusPinta();d.hidden=true;DC.aviso('Desconectado do Fusion.')}}}
 $('bFus').onclick=fusPainel;fusPinta();if(fusPar())fusLaco();
 window.__fus={FUS,fusModelo,fusSync,fusParear,fusMontar,ajustaDist:(...a)=>ajustaDist(...a)};
