@@ -103,9 +103,10 @@ def escolhe_perfil(sk, n_lacos):
     return best
 
 ERRO1 = ['']
+CORTE = [0, 0]   # pontas cortadas, pontas que o Fusion não dividiu
 
 
-def corta_ponta(root, sk, corpo, vs, zup):
+def corta_ponta(root, sk, corpo, vs, zup, antes):
     """corta o corpo no plano das 4 quinas da ponta (vs, mm) e fica com o pedaço maior"""
     pts = [sk.sketchPoints.add(sk.modelToSketchSpace(P3(v, zup))) for v in vs[:3]]
     pin = root.constructionPlanes.createInput()
@@ -113,13 +114,17 @@ def corta_ponta(root, sk, corpo, vs, zup):
     pl = root.constructionPlanes.add(pin)
     pl.isLightBulbOn = False
     si = root.features.splitBodyFeatures.createInput(corpo, pl, True)
-    sp = root.features.splitBodyFeatures.add(si)
-    bs = [sp.bodies.item(i) for i in range(sp.bodies.count)]
+    root.features.splitBodyFeatures.add(si)
+    # pedaços = corpos que não existiam antes deste perfil
+    bs = [root.bRepBodies.item(i) for i in range(root.bRepBodies.count)]
+    bs = [x for x in bs if x.entityToken not in antes]
     if len(bs) < 2:
-        return corpo
+        CORTE[1] += 1
+        return bs[0] if bs else corpo
     bs.sort(key=lambda x: x.volume, reverse=True)
     for x in bs[1:]:
         root.features.removeFeatures.add(x)
+    CORTE[0] += 1
     return bs[0]
 
 
@@ -160,6 +165,8 @@ def montar(m):
             lins[b['id']] = ln
     sk.isComputeDeferred = False
     corpos, erros = 0, 0
+    CORTE[0] = CORTE[1] = 0
+    ERRO1[0] = ''
     if m.get('corpo', True):
         nos = {n['id']: [n['x'], n['y'], n['z']] for n in m.get('nos', [])}
         feats = root.features
@@ -196,12 +203,13 @@ def montar(m):
                     s2.name = 'Seção ' + b['id']
                     perfil_no_plano(s2, b, p0, zup)
                     pr = escolhe_perfil(s2, len(b['secao']))
+                    antes = set(root.bRepBodies.item(i).entityToken for i in range(root.bRepBodies.count))
                     si = feats.sweepFeatures.createInput(pr, path, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
                     sw = feats.sweepFeatures.add(si)
                     s2.isVisible = False
                     corpo = sw.bodies.item(0)
                     for vs in (va, vb):
-                        corpo = corta_ponta(root, caminhos, corpo, vs, zup) or corpo
+                        corpo = corta_ponta(root, caminhos, corpo, vs, zup, antes) or corpo
                     corpo.name = (b.get('nome') or b['id'])[:60]
                     corpo.attributes.add(NS, 'barra', b['id'])
                     sw.name = (b.get('nome') or b['id'])[:60]
@@ -233,6 +241,8 @@ def montar(m):
                 adsk.doEvents()
         if caminhos is not None:
             caminhos.isVisible = False
+        if CORTE[1]:
+            aviso('%d ponta(s) não foram cortadas pelo Fusion (cortadas: %d).' % (CORTE[1], CORTE[0]))
         if erros and ERRO1[0]:
             aviso('%d perfil(is) não saíram no Fusion.\n%s' % (erros, ERRO1[0]))
     try:
