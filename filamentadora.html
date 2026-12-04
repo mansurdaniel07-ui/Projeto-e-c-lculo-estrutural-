@@ -89,6 +89,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:14px}t
   <a class="back" href="index.html">← Projetos</a>
   <div class="logo">D.<b> Compósitos</b></div>
   <h1 id="ttl">Filamentadora</h1>
+  <button id="bRascF" style="margin-left:auto;background:#F98202;color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer">✏️ Editar no Rascunho 3D</button>
   <small>Projeto de máquina · D. Compósitos</small>
 </header>
 
@@ -269,7 +270,7 @@ const pisoTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height
   for(let i=0;i<9000;i++){const v=170+Math.random()*60|0;c.fillStyle=`rgba(${v},${v+2},${v+4},${Math.random()*.25})`;c.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1+Math.random()*2)}
   c.strokeStyle='rgba(120,124,128,.35)';c.lineWidth=2;c.strokeRect(0,0,512,512);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(20,20);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t})();
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0xffffff,map:pisoTex,roughness:.92,metalness:0}));
-floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);window.FIL={scene,pula:o=>o===floor||(()=>{try{return o===band}catch(e){return false}})()};
 const gridH=new THREE.GridHelper(40,40,0x80868c,0x959ba1);gridH.position.y=0.002;gridH.material.transparent=true;gridH.material.opacity=.35;scene.add(gridH);
 
 const M=(c,r=0.6,m=0.15,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},x));
@@ -1220,6 +1221,10 @@ preenche();build();go('iso',true);requestAnimationFrame(loop);
 window.DCF={simula(t1,h){h=h||0.05;for(let t=tt;t<t1;t+=h){tt=t;rot.rotation.x=-D.wm*t;posCarro();rot.updateMatrixWorld(true);placeBand();pintaBobina()}tt=t1;WB.tex.needsUpdate=true;medeBob();return WB.cob},get tt(){return tt},set tt(v){tt=v},WB,camera,controls,get D(){return D},get car(){return car},get S(){return S},set S(v){S=v},build,nomesPecas,apagaNomes,mostraNomes,comandoPecas,pecas3D,gerarFolhas,get FOLHAS(){return FOLHAS},G,KEYS,get band(){return band},get feed(){return feed},calc,materiais,comando,preenche,aplicar};
 }
 }
+</script>
+<script>
+document.getElementById('bRascF').onclick=()=>{if(!window.FIL)return;const r=DC.rascunhoDeCena(FIL.scene,(document.getElementById('ttl')||{}).textContent||'Filamentadora',FIL.pula);
+  if(!r.P.barras.length&&!r.P.chapas.length)return DC.aviso&&DC.aviso('Nada para levar ao Rascunho','err');DC.abreRascunho(r.P)};
 </script>
 </body>
 </html>
