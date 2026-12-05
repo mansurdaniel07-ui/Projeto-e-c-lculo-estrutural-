@@ -1,0 +1,822 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<div id="dcVolta" style="position:fixed;left:max(8px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:50;display:flex;gap:6px">
+<a href="rascunho.html" style="font:600 13px system-ui,sans-serif;background:#d9771f;color:#fff;text-decoration:none;padding:8px 12px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.25)">&larr; Voltar aos gabaritos</a></div>
+<title>Gabarito Universal EL 600</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: oficina — viewport 3D grande à esquerda, prancheta de parâmetros à direita (empilha no celular) */
+:root{
+  --bg:#e7e9e6; --panel:#f6f7f5; --fg:#1d2326; --muted:#5d676b; --line:#c9cfcc;
+  --steel:#202426; --rail:#2a2e30; --accent:#d9771f; --fiber:#a9aeb2; --ok:#2f7d5b;
+  --scene:#dfe3e0;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15191b; --panel:#1d2326; --fg:#e6ebe9; --muted:#9aa5a8; --line:#323b3f;
+  --steel:#3a4044; --rail:#43494d; --accent:#ef8d36; --fiber:#8d9499; --ok:#5cc495; --scene:#1a1f21; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15191b; --panel:#1d2326; --fg:#e6ebe9; --muted:#9aa5a8; --line:#323b3f;
+  --steel:#3a4044; --rail:#43494d; --accent:#ef8d36; --fiber:#8d9499; --ok:#5cc495; --scene:#1a1f21; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;height:100%;box-sizing:border-box;
+  padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.view{position:relative;min-width:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--scene)}
+#cv{display:block;width:100%;height:100%}
+.hud{position:absolute;left:12px;top:10px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;flex-wrap:wrap}
+.hud h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.02em;margin:0;line-height:1}
+.hud .sub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px}
+.fase{font-family:var(--display);font-weight:600;font-size:18px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);text-align:right}
+.legend{position:absolute;left:12px;bottom:10px;right:12px;display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.cap{position:absolute;right:12px;bottom:40px;max-width:min(360px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:5px;padding:10px 12px;font-size:13px;line-height:1.45}
+.cap b{display:block;font-family:var(--display);font-size:16px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-2px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;overflow:auto;min-width:0;display:flex;flex-direction:column;gap:16px}
+aside h2{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;color:var(--muted)}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin-bottom:10px}
+.ctl label{font-weight:500}
+.ctl output{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.ctl small{grid-column:1/-1;color:var(--muted);font-size:11px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:600 13px var(--body);padding:9px 10px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;grid-column:1/-1}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+ol.steps li{display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:4px;font-size:13px;color:var(--muted);cursor:pointer}
+ol.steps li b{font-family:var(--mono);font-weight:500;font-size:11px;width:18px}
+ol.steps li.done{color:var(--fg)}
+ol.steps li.done b{color:var(--ok)}
+ol.steps li.now{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--fg)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:4px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:0}
+.note b{color:var(--fg);font-weight:600}
+@media (max-width:820px){
+  .wrap{grid-template-columns:1fr;height:auto}
+  .view{height:62vh;min-height:360px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="view">
+    <canvas id="cv" aria-label="Modelo 3D do gabarito da piscina"></canvas>
+    <div class="hud">
+      <div><h1>Gabarito universal · EL 600</h1><div class="sub" id="dims"></div></div>
+      <div class="fase" id="fase">Pronto</div>
+    </div>
+    <div class="cap" id="cap" hidden></div>
+    <div class="legend">
+      <span><i style="background:var(--steel)"></i>Metalon (pintado de preto)</span>
+      <span><i style="background:#c4cacf"></i>Parafuso / borboleta</span>
+      <span><i style="background:#d9822b"></i>Batente / identificação</span>
+      <span><i style="background:var(--fiber)"></i>Placa de fibra 4 mm</span>
+    </div>
+  </div>
+  <aside>
+    <section>
+      <h2>Montagem</h2>
+      <div class="btns">
+        <button class="primary" id="play">▶ Montar passo a passo</button>
+        <button id="tudo">Mostrar tudo</button>
+        <button id="placas" aria-pressed="true">Placas</button>
+        <button id="desm">Desmoldar e virar</button>
+        <button id="regul">Ver regulagem</button>
+        <button id="entra">Portais entram pelo trilho</button>
+        <button id="sai">Desmontar pelo trilho</button>
+        <button id="cunha" hidden>Desmoldar com fuso</button>
+        <button id="motor">Motores: recolher e voltar</button>
+        <button id="reset">Recomeçar</button>
+      </div>
+    </section>
+    <section>
+      <h2>Detalhes da montagem</h2>
+      <div class="btns" id="dets">
+        <button data-d="0">Base cruzada</button>
+        <button data-d="1">Frente (prainha)</button>
+        <button data-d="6">Trás (fundo)</button>
+        <button data-d="2">Pé no trilho</button>
+        <button data-d="3">Luva do montante</button>
+        <button data-d="4">Emenda da viga</button>
+        <button data-d="5">Par de portais</button>
+        <button data-d="7">Degraus</button>
+        <button data-d="9">Trilho e trava</button>
+        <button data-d="11">Motor da largura</button>
+        <button data-d="12">Motor do comprimento</button>
+        <button data-d="10">Grampo de alívio</button>
+        <button data-d="-1">Vista geral</button>
+      </div>
+    </section>
+    <section>
+      <h2>Etapas</h2>
+      <ol class="steps" id="steps"></ol>
+    </section>
+    <section>
+      <h2>Medidas internas da piscina</h2>
+      <div class="ctl"><label for="L">Comprimento</label><output id="oL"></output><input type="range" id="L" min="4673.6" max="7673.6" step="50" value="5673.6"><small>EL 600 = 5673,6 · faixa −1 m a +2 m</small></div>
+      <div class="ctl"><label for="W">Largura</label><output id="oW"></output><input type="range" id="W" min="2400" max="3900" step="10" value="2442.8"><small>EL 600 = 2442,8 · um jogo de tubo da viga: 2,4 a 3,9 m (acima disso, outro jogo)</small></div>
+      <div class="ctl"><label for="D">Profundidade</label><output id="oD"></output><input type="range" id="D" min="1200" max="1500" step="10" value="1418.4"><small>EL 600 = 1418,4 · montante externo 50×50 até 1000 + interno 40×40 até 1500</small></div>
+      <div class="ctl"><label for="PR">Comprimento da prainha</label><output id="oPR"></output><input type="range" id="PR" min="1000" max="2600" step="50" value="1654.8"><small>EL 600 = 1654,8 · escada fica padrão (2 degraus 315,2)</small></div>
+      <div class="ctl"><label for="V">Vão máx. entre portais</label><output id="oV"></output><input type="range" id="V" min="400" max="600" step="10" value="500"></div>
+    </section>
+    <section>
+      <h2>Resumo do gabarito</h2>
+      <table id="tab"></table>
+    </section>
+    <section>
+      <h2>Chapas de fibra (corte)</h2>
+      <table id="chapas"></table>
+    </section>
+    <p class="note"><b>Regulagem milimétrica:</b> metalon 40×40×2 com rasgo de 11 mm no meio, encaixado dentro do metalon 50×50×4,75 de parede grossa (vão interno 40,5 mm, folga de 0,25 mm por lado). O parafuso M10 entra pelo lado de dentro, passa pelo rasgo e rosqueia numa porca dentro do tubo fino: apertou, travou em qualquer medida. Montante sobe até 1500 mm; na viga o rasgo fica para baixo e o aperto é por baixo.</p>
+    <p class="note"><b>Base:</b> perfis U apoiados no chão e dois trilhos no comprimento. O pé em L de cada portal encaixa no trilho e trava com castanha. Cada degrau tem o seu gabarito: um par de portais soldados (embaixo, no meio e em cima) no início e no fim do piso. O comprimento do piso é o mesmo em todos; regula só a altura (pescoço curto) e a largura; a prainha usa os mesmos portais e muda só o comprimento.</p>
+    <p class="note"><b>Travamento no outro sentido:</b> os portais vão em pares soldados a 400 mm, com metalons soldados embaixo, no meio e em cima (sobre o montante e na viga). Cada par é uma peça só, apoiada no trilho, e regula só altura e largura. Para mudar o comprimento, põe ou tira pares.</p>
+    <p class="note"><b>Desmoldar:</b> por dentro, afrouxa todas as borboletas, recolhe vigas e longarinas e o gabarito fecha; a piscina sai solta.</p>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- parâmetros (mm) ----------
+const P = {L:5673.6, W:2442.8, D:1418.4, prL:1654.8, prD:394, nDeg:2, piso:315.2, esp:315.2, borda:200, vao:500, zb:150, m:40, Hout:1000, Lviga:1100, yIn:320, Wcen:99999, LO:1120, LI:2200, WMINg:2400, WMAXg:3900};
+
+// ---------- three ----------
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+cam.position.set(-6.2, 4.4, -6.6);
+const ctr = new THREE.OrbitControls(cam, cv);
+ctr.target.set(0, 0.8, 0); ctr.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-5, 9, -3); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(6, 4, 7); scene.add(fill);
+const grid = new THREE.GridHelper(20, 40, 0x888888, 0xbbbbbb); grid.material.opacity = .35; grid.material.transparent = true; scene.add(grid);
+
+function themeColors(){
+  scene.background = new THREE.Color(css('--scene'));
+  const dark = scene.background.getHSL({}).l < .3;
+  grid.material.color.set(dark ? 0x3a4448 : 0xaab2b0);
+}
+themeColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{themeColors(); build();});
+new MutationObserver(()=>{themeColors(); build();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function resize(){
+  const r = cv.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(cv.parentElement);
+
+// ---------- auxiliares ----------
+let stats;
+function mat(color, opts={}){ return new THREE.MeshStandardMaterial(Object.assign({color, metalness:.35, roughness:.6, transparent:true, opacity:1}, opts)); }
+// caixa em mm, coords da piscina: x = comprimento, y = largura, z = altura
+function box(g, x0,y0,z0,x1,y1,z1, material, kind){
+  const [ax,bx]=[Math.min(x0,x1),Math.max(x0,x1)], [ay,by]=[Math.min(y0,y1),Math.max(y0,y1)], [az,bz]=[Math.min(z0,z1),Math.max(z0,z1)];
+  const dx=bx-ax, dy=by-ay, dz=bz-az; if(dx<=0||dy<=0||dz<=0) return null;
+  const me = new THREE.Mesh(new THREE.BoxGeometry(dx/1000, dz/1000, dy/1000), material);
+  me.position.set((ax+dx/2-P.L/2)/1000, (az+dz/2)/1000, (ay+dy/2-P.W/2)/1000);
+  g.add(me);
+  if(kind==='metalon') stats.metalon += Math.max(dx,dy,dz)/1000;
+  if(kind==='ext') stats.ext += Math.max(dx,dy,dz)/1000;
+  if(kind==='int') stats.int += Math.max(dx,dy,dz)/1000;
+  if(kind==='trav') stats.trav += Math.max(dx,dy,dz)/1000;
+  if(kind==='trilho') stats.trilho += Math.max(dx,dy,dz)/1000;
+  return me;
+}
+function divs(a,b,vao){ const n=Math.max(1,Math.ceil((b-a)/vao - 1e-9)); const s=(b-a)/n; return Array.from({length:n+1},(_,i)=>a+i*s); }
+function segs(){
+  const s=[{x0:0,x1:P.prL,h:P.prD}]; let x=P.prL;
+  for(let i=0;i<P.nDeg;i++){ s.push({x0:x,x1:x+P.piso,h:P.prD+(i+1)*P.esp}); x+=P.piso; }
+  s.push({x0:x,x1:P.L,h:P.D}); return s;
+}
+
+// ---------- etapas ----------
+const ETAPAS = [
+  {id:'base', nome:'Base: trilhos de largura chumbados, carros e motores'},
+  {id:'cab',  nome:'Cabeceiras (soleira em L + montantes)'},
+  {id:'pra',  nome:'Portais da prainha'},
+  {id:'esc',  nome:'Degraus: um gabarito por degrau (regula altura e largura)'},
+  {id:'fun',  nome:'Portais do fundo'},
+  {id:'pl1',  nome:'Placa 1: lateral A (dentes da escada recortados)'},
+  {id:'pl2',  nome:'Placa 2: lateral B'},
+  {id:'pl3',  nome:'Placa 3: prainha'},
+  {id:'pl4',  nome:'Placa 4: escada (espelhos e pisos)'},
+  {id:'pl5',  nome:'Placa 5: fundo (teto do gabarito)'},
+  {id:'pl6',  nome:'Placa 6: cabeceiras (traseira e da prainha)'},
+  {id:'pl7',  nome:'Placa 7: bordas'},
+];
+const PLS = ['pl1','pl2','pl3','pl4','pl5','pl6','pl7'];
+const G = {}; let root = new THREE.Group(); scene.add(root);
+let plates = new THREE.Group();
+let outerMats = []; let portaisX = []; let longAnim = []; let lgA = null; let lenMovers = []; let tl = 1; let linkSlides = []; let unidades0 = []; let det_base = null; let explode = []; let exT = 0, exV = 0; let rol = null, rolOff = null, rolHide = null; let baseSide = null; let motPinsW=[], motCantB=null; let motPin1=null, motPin2=null, motGrp=null, motXg=0, mW=0, mL=0, mot=null; const VISm=3, CURm=15; let grDet=null, grFrame=null, grHandles=[], grCat=null, grDetInfo=null, grT=null; let mecBar=null, mecCrank=null, mecNut=null, tcV=0, cun=null; const FOLGA=40, VIS=2;
+function borboleta(parent, mt, x, z, y, axis){ // porca borboleta (aperto à mão): cubo + 2 asas
+  const W2=P.W, L2=P.L, gp=new THREE.Group(); parent.add(gp);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.008,12),mt);
+  if(axis==='y') hub.rotation.x=Math.PI/2; if(axis==='x') hub.rotation.z=Math.PI/2; gp.add(hub);
+  const w=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?.003:.03, axis==='z'?.003:.012, axis==='y'?.003:(axis==='x'?.03:.012)), mt);
+  w.position.y = axis==='z' ? 0 : 0; gp.add(w);
+  gp.position.set((x-L2/2)/1000, z/1000, (y-W2/2)/1000); return gp; }
+let retractables = []; let teles = []; let bolts = []; let th=1, tw=1, tb=1; let det = null, camTw = null;
+let plateList = [];
+function shade(hex, d){ const c=new THREE.Color(hex); const h=c.getHSL({}); c.setHSL(h.h,h.s,Math.min(1,Math.max(0,h.l+d))); return '#'+c.getHexString(); }
+
+function build(){
+  scene.remove(root); root.traverse(o=>{ if(o.geometry) o.geometry.dispose(); });
+  root = new THREE.Group(); scene.add(root); retractables = []; teles = []; bolts = []; outerMats = []; portaisX = []; longAnim = []; lenMovers = []; linkSlides = []; unidades0 = []; explode = [];
+  stats = {metalon:0, ext:0, int:0, trilho:0, trav:0, chapas:0, portais:0, cavaletes:0, montantes:0, area:0, parafusos:0};
+  const steel = css('--steel'), rail = css('--rail'), acc = css('--accent'), fib = css('--fiber');
+  const m=P.m, zb=P.zb, L=P.L, W=P.W, D=P.D, V=P.vao, b=P.borda, Z=z=>zb+54+z;
+  for(const e of ETAPAS){ G[e.id]=new THREE.Group(); G[e.id].userData.mats=[]; }
+  const M = (id,c) => { const k=mat(c||steel, c===0xc4cacf?{metalness:.9,roughness:.28}:{}); G[id].userData.mats.push(k); return k; };
+  const chapaY = (g,k,x,side,z) => { const h=50,t=2; if(side<0) box(g,x-h,-t,Z(z)-h,x+h,0,Z(z)+h,k); else box(g,x-h,W,Z(z)-h,x+h,W+t,Z(z)+h,k); stats.chapas++; };
+  const chapaX = (g,k,y,side,z) => { const h=50,t=2, x=side<0?0:L; if(side<0) box(g,-t,y-h,Z(z)-h,0,y+h,Z(z)+h,k); else box(g,L,y-h,Z(z)-h,L+t,y+h,Z(z)+h,k); stats.chapas++; };
+  const chapaTop = (g,k,x,y,z) => { const h=50; box(g,x-h,y-h,Z(z),x+h,y+h,Z(z)+2,k); stats.chapas++; };
+  const S = segs();
+
+  // BASE no chão: transversais telescópicas (regulam a LARGURA) + trilhos C duplos de cada lado (regulam o COMPRIMENTO) + trilho central nas larguras grandes
+  //  transversal = metalon 50x50x4,75 de cada lado + metalon 40x40x2 com rasgo no meio; aperto pela lateral com borboleta
+  { const g=G.base, k=M('base',rail), kO=M('base',shade(rail,-0.08)), kI=M('base',shade(rail,0.1)), kb=M('base',0xc4cacf), kh=M('base',0x0b0b0b), yRail=[90, P.yIn, W-P.yIn, W-90].concat(W>P.Wcen?[W/2]:[]);
+    outerMats.push(kO);
+    const yo0=-b, yo1=W+b, lo2=(yo1-yo0)/2*0.55;
+    // lado esquerdo e direito da base andam junto com os portais quando a largura regula (trilhos + metalon grosso + grampos)
+    const loP = Math.max(300, Math.min(P.Lviga, (W-100)/2 - 250)), dwB = Math.max(0, Math.min(350, loP-280));
+    const gS = {}; for(const sd of [-1,1]){ gS[sd]=new THREE.Group(); g.add(gS[sd]); teles.push({obj:gS[sd], kind:'w', s:sd, dw:dwB}); retractables.push({obj:gS[sd], dir:sd}); }
+    baseSide = gS; const gy = y => Math.abs(y-W/2)<1 ? g : gS[y<W/2?-1:1];
+    const kp = M('base',0xe9e6df);
+    // BASE CRUZADA: trilhos de largura fixos no chão (chumbados); os trilhos de comprimento ficam sobre selas e carrinhos que correm neles
+    //  lado y=0 = REFERÊNCIA (fixo, travado com pino); lado y=W = MÓVEL (motores de portão + cremalheira fixa no chão)
+    const xsT = divs(m/2,L-m/2,1200), yA = -b-250, yB = P.WMAXg + b + 250, kR = M('base',shade(rail,-0.04));
+    det_base = {x: xsT[4]+60, y: W-205};
+    for(const x of xsT){
+      box(g,x-25,yA,8,x+25,yB,12,kR,'trilho'); box(g,x-25,yA,12,x-21,yB,58,kR); box(g,x+21,yA,12,x+25,yB,58,kR); box(g,x-21,yA,54,x-8,yB,58,kR); box(g,x+8,yA,54,x+21,yB,58,kR);
+      box(g,x-32,yA-8,8,x+32,yA,64,M('base',0xd9822b)); box(g,x-32,yB,8,x+32,yB+8,64,M('base',0xd9822b));
+      for(const y of [yA+150, (yA+yB)/2, yB-150]){ box(g,x-80,y-70,0,x+80,y+70,8,kO); for(const dx of [-55,55]){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.022,10),kb); c.position.set((x+dx-L/2)/1000,.014,(y-W/2)/1000); g.add(c);} }
+      for(const sd of [-1,1]){ const gg=gS[sd], yi = v => sd<0 ? v : W-v;
+        box(gg,x-30,Math.min(yi(40),yi(370)),zb-62,x+30,Math.max(yi(40),yi(370)),zb-50,kO);                       // sela que liga os 2 trilhos de comprimento
+        box(gg,x-4,yi(205)-8,54,x+4,yi(205)+8,zb-62,kb); box(gg,x-14,yi(205)-26,38,x+14,yi(205)+26,50,kh);         // carrinho preso dentro do trilho de largura
+        if(sd<0) box(gg,x+30,yi(90)-8,zb-56,x+46,yi(90)+8,zb+6,M('base',0xd9822b)); }                              // pino de trava do lado de referência
+    }
+    for(const y of yRail){ const x0=-b, x1=L+b, g=gy(y);   // trilho de portão (perfil fechado 50x50 com fenda de 16 mm em cima): o carrinho corre PRESO por dentro
+      box(g,x0,y-25,zb-50,x1,y+25,zb-46,k,'trilho'); box(g,x0,y-25,zb-46,x1,y-21,zb,k); box(g,x0,y+21,zb-46,x1,y+25,zb,k);
+      box(g,x0,y-21,zb-4,x1,y-8,zb,k); box(g,x0,y+8,zb-4,x1,y+21,zb,k);
+      { const kq=M('base',0xd9822b);                                                     // boca de entrada (frente) e fim de curso (trás)
+        box(g,x0-60,y-35,zb-50,x0,y-25,zb,kq); box(g,x0-60,y+25,zb-50,x0,y+35,zb,kq);   // boca de entrada: o carrinho entra pela ponta
+        box(g,x1,y-25,zb-50,x1+8,y+25,zb,kq); }                                        // tampa / fim de curso
+      if(y===90||y===W-90){ const ky=M('base',0xe8c547); box(g,x0,y-21,zb,x1,y-11,zb+1.5,ky);                  // fita métrica colada em cima do trilho
+        for(let xm=0; xm<=L; xm+=100) box(g,xm-1,y-21,zb+1.5,xm+1,y-(xm%500?17:11),zb+2.5,kh); } }
+    // FECHAMENTO PARA DESMOLDAR: um fuso de rosca direita/esquerda na frente + barra central com cames (rasgo a 45°)
+    //  girando o fuso, a barra vem para a frente (puxa a cabeceira de trás) e a cabeceira da frente vai para trás;
+    //  os cames da barra puxam os dois lados da base (e com eles trilhos e portais) para dentro. Altura não muda.
+    if(false){ const yB = W/2 + (W>P.Wcen ? 140 : 0), kq=M('base',0xd9822b), kf=M('base',0xc4cacf), kd=M('base',0x111416);
+      const bar = new THREE.Group(); g.add(bar); mecBar = bar;
+      box(bar, 200, yB-25, 55, L-m, yB+25, 95, kO);                                          // barra central 50x50 (corre no comprimento)
+      box(bar, L-m-60, yB-60, 55, L-m, yB+60, 105, kq);                                     // engate na soleira da cabeceira de trás
+      box(bar, 160, yB+20, 60, 240, yB+95, 100, kq);                                        // porca do fuso (rosca esquerda) presa na barra
+      for(const x of divs(m/2,L-m/2,1200).slice(1,-1)){
+        box(bar, x-170, yB-170, 95, x+170, yB+170, 101, kq);                                // chapa came
+        for(const sd of [-1,1]){ const sl=new THREE.Mesh(new THREE.BoxGeometry(.22,.0015,.024),kd); sl.rotation.y = sd*Math.PI/4;
+          sl.position.set((x-L/2)/1000, .1015, (yB+sd*100-W/2)/1000); bar.add(sl); }
+        for(const sd of [-1,1]){ const gg=gS[sd], y0 = sd<0 ? -b+lo2 : W+b-lo2, yp = yB+sd*100;     // braço do lado da base até o pino no came
+          box(gg, x-15, Math.min(y0,yp+sd*10), 50, x+15, Math.max(y0,yp+sd*10), 72, kO);
+          const pn=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.06,14),kf); pn.position.set((x-L/2)/1000,.09,(yp-W/2)/1000); gg.add(pn); }
+        box(g, x-30, yB-30, 45, x+30, yB+30, 55, kO); }                                    // guia da barra em cada transversal (parada)
+      // fuso na frente, fora da borda: caixa fixa na base + manivela/sextavado para parafusadeira
+      const xh0 = -b-220, xh1 = -b-110, yf = yB+57;
+      box(g, xh0, yf-45, 40, xh1, yf+45, 120, kO); box(g, xh1, yf-20, 40, 20, yf+20, 50, kO);   // caixa do mancal + braço até a transversal
+      const fu=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,(260-xh1)/1000,16),kf); fu.rotation.z=Math.PI/2; fu.position.set(((xh1+260)/2-L/2)/1000,.08,(yf-W/2)/1000); g.add(fu);
+      const crank=new THREE.Group(); crank.position.set((xh0-25-L/2)/1000,.08,(yf-W/2)/1000); g.add(crank); mecCrank=crank;
+      box(crank, P.L/2-25, W/2-12+0, -12, P.L/2+5, W/2+12, 12, kq);                     // sextavado
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.16),kq); arm.position.set(-.012,0,.07); crank.add(arm);
+      const hd=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.06,12),kf); hd.rotation.z=Math.PI/2; hd.position.set(-.04,0,.15); crank.add(hd);
+      mecNut = new THREE.Group(); g.add(mecNut);                                            // porca da frente (rosca direita) presa na soleira da cabeceira da frente
+      box(mecNut, 30, yf-35, 40, 100, yf+35, 115, kq); }
+  }
+
+
+
+  // PORTAL telescópico com regulagem contínua:
+  //  montante = tubo externo 50x50x3 (até Hout) + perfilado C 41x41 por dentro, fenda virada para o lado de dentro do gabarito
+  //  viga     = tubo externo 50x50x3 de cada lado + perfilado C 41x41 no meio, fenda virada para baixo
+  //  aperto: parafuso M10 pelo lado de dentro, atravessa o tubo e rosqueia na castanha que corre dentro do C
+  const steelO = shade(steel, 0.07);
+  function cProfile(parent, k, axis, a0, a1, c1, c2, open, kind){
+    // perfilado C 41x41: axis = eixo do comprimento; c1/c2 = centro nas outras duas direções; open = lado da fenda
+    const w=41, t=2.5, lip=10, H=w/2;
+    const B = (u0,u1,v0,v1,kk) => { // u,v = deslocamentos no plano da seção
+      const [p,q] = open; // p: eixo "fundo->fenda" (+1/-1 em v), q: qual coordenada é v
+      let x0,x1,y0,y1,z0,z1;
+      if(axis==='z'){ x0=c1+u0; x1=c1+u1; y0=c2+p*v0; y1=c2+p*v1; z0=a0; z1=a1; }
+      else          { x0=c1+u0; x1=c1+u1; z0=c2+p*v0; z1=c2+p*v1; y0=a0; y1=a1; }
+      box(parent, Math.min(x0,x1),Math.min(y0,y1),Math.min(z0,z1),Math.max(x0,x1),Math.max(y0,y1),Math.max(z0,z1), k, kk);
+    };
+    // metalon 40x40x2 fechado com rasgo de 11 mm no meio da face virada para o aperto
+    const T=2, R=5.5, Q=20;
+    B(-Q,Q,-Q,-Q+T, kind);                  // face oposta ao rasgo
+    B(-Q,-Q+T,-Q,Q); B(Q-T,Q,-Q,Q);         // faces laterais
+    B(-Q,-R,Q-T,Q); B(R,Q,Q-T,Q);           // face com o rasgo (duas tiras)
+  }
+  const TOPO = 200; // topo de metalon 50x50 soldado embaixo da viga: o pescoço fino entra nele
+  const hoOf = h => Math.min(P.Hout, h - 50 - TOPO - 40);
+  function portal(id, x, h, opts={}){
+    const g=G[id], kO=M(id,steelO), kI=M(id,steel), kc=M(id,acc), kb=M(id,0xc4cacf), kh=M(id,0x0b0b0b);
+    const xa=x, xb=x+m, xc = x+m/2;
+    outerMats.push(kO);
+    const tele = opts.tele || h > P.Hout + 60, Ho = tele ? hoOf(h) : h;
+    const lo = Math.max(300, Math.min(P.LO, (W-100)/2 - 30));
+    const sides = []; const pg = new THREE.Group(); g.add(pg); lenMovers.push({obj:pg, x: opts.lenX ?? x});
+    const cyl = (parent, x, z, y, axis, len, r, isBolt=true) => { const c=new THREE.Mesh(new THREE.CylinderGeometry(r/1000,r/1000,len/1000,10),kb);
+      if(axis==='y') c.rotation.x=Math.PI/2; if(axis==='x') c.rotation.z=Math.PI/2;
+      c.position.set((x-P.L/2)/1000, z/1000, (y-W/2)/1000); parent.add(c); if(isBolt) bolts.push(c); return c; };
+    // parafuso M10 + cabeça + castanha
+    const fix = (parent, x, z, y, axis, dir, len) => { // dir: sentido da cabeça para a ponta
+      const off = (v,d) => axis==='y' ? [x, z, y+d*v] : axis==='z' ? [x, z+d*v, y] : [x+d*v, z, y];
+      cyl(parent, ...off(len/2, dir), axis, len, 5);
+      { const [bx,bz,by] = off(-5, dir); const wn = borboleta(parent, kb, bx, bz, by, axis); bolts.push(wn); }
+      const [cx,cz,cy] = off(len-6, dir); box(parent, cx-(axis==='x'?5:14), cy-(axis==='y'?5:14), cz-(axis==='z'?5:10), cx+(axis==='x'?5:14), cy+(axis==='y'?5:14), cz+(axis==='z'?5:10), kh); // castanha
+      stats.parafusos++; };
+    // carrinho de portão: 4 rodinhas correndo PRESAS dentro do trilho fechado; a haste sai pela fenda e é soldada no pé
+    const kr = M(id,0x6f7a80);
+    const rodas = (parent, y) => { for(const dx of [-18,18]) for(const dy of [-13,13]){ const r=new THREE.Mesh(new THREE.CylinderGeometry(.010,.010,.008,16),kr); r.rotation.x=Math.PI/2; r.position.set((xc+dx-P.L/2)/1000,(zb-35)/1000,(y+dy-W/2)/1000); parent.add(r); }
+      box(parent, xc-26, y-7, zb-40, xc+26, y+7, zb-28, kh); box(parent, xc-8, y-4, zb-28, xc+8, y+4, zb, kh); };   // corpo do carrinho + haste pela fenda
+    // trava na medida: borboleta em cima do pé, castanha por dentro do trilho; apertou, a castanha prende nas abas
+    const trava = (parent, y, s) => fix(parent, xc+36, Z(-4)+3, y, 'z', -1, 75);
+    // chapa de apoio 150x100x3 com 2 janelas para a cola quente pelo lado de dentro
+    const chapaParede = (parent, sd, z) => { return; const [y0,y1] = sd<0?[-3,0]:[W,W+3]; box(parent,xc-75,y0,Z(z)-50,xc+75,y1,Z(z)+50,kc); stats.chapas++;
+      for(const dx of [-52,52]){ const j=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.0035,16),kh); j.rotation.x=Math.PI/2; j.position.set((xc+dx-P.L/2)/1000, Z(z)/1000, ((sd<0?-1.5:W+1.5)-W/2)/1000); parent.add(j);} };
+    const chapaTopo = (parent, y, zt) => { return; box(parent,xc-75,y-50,zt,xc+75,y+50,zt+3,kc); stats.chapas++;
+      for(const dx of [-52,52]){ const j=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.0035,16),kh); j.position.set((xc+dx-P.L/2)/1000, (zt+1.5)/1000, (y-W/2)/1000); parent.add(j);} };
+    for(const sd of [-1,1]){
+      const side = new THREE.Group(), up = new THREE.Group(); side.add(up); pg.add(side);
+      const Y = (p,q) => sd<0 ? [p,q] : [W-q, W-p];
+      const yy = v => sd<0 ? v : W-v;     // espelha uma coordenada
+      let y0,y1;
+      [y0,y1]=Y(-b,P.yIn+40); box(side,xa-5,y0,Z(-54),xb+5,y1,Z(-4),kO,'ext');          // pé em L: sai para fora (borda) e entra até o 2º trilho (apoio duplo)
+      for(const yr of [90, P.yIn]){ trava(side, yy(yr), sd<0?1:-1); rodas(side, yy(yr)); } // roldana + trava em cada trilho
+      [y0,y1]=Y(0,50);       box(side,xa-5,y0,Z(-4),xb+5,y1,Z(tele?Ho:h-50),kO,'ext');      // montante externo 50x50
+      if(tele){
+        cProfile(up, kI, 'z', Z(Ho-250), Z(h-50), xc, yy(25), [sd<0?1:-1], 'int');        // perfilado C por dentro, fenda para o lado de dentro
+        for(const zz of [Ho-45, Ho-120]) fix(side, xc, Z(zz), yy(50)+ (sd<0?3:-3), 'y', sd<0?-1:1, 40); // parafuso pelo lado de dentro
+        box(up,xa-5,y0,Z(h-50-TOPO),xb+5,y1,Z(h-50),kO,'ext');                                 // topo de metalon 50x50 (200 mm) soldado na viga: metalon casa com metalon
+        for(const zz of [h-50-TOPO+45, h-50-TOPO+120]) fix(up, xc, Z(zz), yy(50)+ (sd<0?3:-3), 'y', sd<0?-1:1, 40); // aperto do topo, pelo lado de dentro
+      }
+      [y0,y1]=Y(0,50+lo);    box(up,xa-5,y0,Z(h-50),xb+5,y1,Z(h),kO,'ext');                 // tubo externo da viga
+      for(const v of [50+lo-45, 50+lo-120]) fix(up, xc, Z(h-50)-3, yy(v), 'z', 1, 40);     // parafusos da viga, por baixo
+      { const sm = new THREE.Mesh(new THREE.BoxGeometry((m+12)/1000, 1.6/1000, 50*Math.SQRT2/1000), kh);   // canto em esquadria: montante e viga cortados a 45° e soldados
+        sm.rotation.x = sd<0 ? Math.PI/4 : -Math.PI/4; sm.position.set((xc-P.L/2)/1000, Z(h-25)/1000, (yy(25)-W/2)/1000); up.add(sm); }
+      for(const z of divs(100,h-100,V)) chapaParede(tele&&z>Ho?up:side, sd, z);
+      sides.push({side, up, sd});
+    }
+    const mid = new THREE.Group(); pg.add(mid);
+    cProfile(mid, kI, 'y', W/2-P.LI/2, W/2+P.LI/2, xc, Z(h-25), [-1], 'int');               // perfilado C da viga, fenda para baixo
+    if(!opts.semTopo) for(const y of divs(100,W-100,V)){ const ext = y<50+lo || y>W-50-lo;
+      chapaTopo(ext?(y<W/2?sides[0].up:sides[1].up):mid, y, Z(h)-(ext?0:4)); }
+    const dz = tele ? (h-50-TOPO-Ho) : 0, dw = Math.max(0, Math.min(350, lo-280));
+    for(const q of sides){ teles.push({obj:q.side, kind:'w', s:q.sd, dw}); teles.push({obj:q.up, kind:'h', dz}); retractables.push({obj:q.side, dir:q.sd}); }
+    teles.push({obj:mid, kind:'h', dz});
+    if(W > P.Wcen){ const yc=W/2;                                                            // pé central auxiliar (larguras grandes): mesmo montante, no trilho do meio
+      box(pg, xa-5, yc-60, Z(-54), xb+5, yc+60, Z(-4), kO, 'ext'); trava(pg, yc, 1); rodas(pg, yc);
+      if(tele){ box(pg, xa-5, yc-25, Z(-4), xb+5, yc+25, Z(Ho), kO, 'ext');
+        box(mid, xa, yc-20, Z(Ho-250), xb, yc+20, Z(h-50), kI, 'int');
+        box(mid, xa-5, yc-25, Z(h-50-TOPO), xb+5, yc+25, Z(h-50), kO, 'ext');
+        fix(pg, xc, Z(Ho-80), yc-25-3, 'y', 1, 40); fix(mid, xc, Z(h-50-TOPO+80), yc-25-3, 'y', 1, 40); }
+      else box(pg, xa-5, yc-25, Z(-4), xb+5, yc+25, Z(h-50), kO, 'ext');
+      stats.montantes++; }
+    stats.portais++; stats.montantes+=2; portaisX.push({x, h, id});
+  }
+  const xR = S.slice(1).map(s=>s.x0);              // linhas dos espelhos
+  // PARES DE PORTAIS: dois portais soldados um no outro (a 400 mm) formam um cavalete rígido; entre um par e outro, ligação telescópica
+  const PAR = 400; let unidades = [];
+  function pares(a, bq){ const w = PAR + m;
+    for(let n=1;n<20;n++){ const gp=(bq-a-n*w)/(n+1); if(gp<=V){ if(gp<60) break; const out=[]; let x=a+gp; for(let i=0;i<n;i++){ out.push([x, x+PAR]); x+=w+gp; } return out; } }
+    return null; }
+  function fazerPares(id, a, bq, h){
+    const ps = pares(a, bq); if(!ps){ divs(a-m/2,bq+m/2,V).slice(1,-1).forEach(x=>{ portal(id, x-m/2, h); unidades.push({a:x-m/2, b:x-m/2, h, lenX:x-m/2}); }); return; }
+    for(const [x1,x2] of ps){
+      portal(id, x1, h, {lenX:x1}); portal(id, x2, h, {lenX:x1}); stats.pares=(stats.pares||0)+1;
+      soldaPar(id, x1, x2, h, x1);
+      unidades.push({a:x1, b:x2, h, lenX:x1});
+    }
+  }
+  function soldaPar(id, x1, x2, h, lx, forceTele){
+    { const lo = Math.max(300, Math.min(P.LO, (W-100)/2 - 30)), dw = Math.max(0, Math.min(350, lo-280)), k=M(id,steelO);
+      for(const sd of [-1,1]){ const wg=new THREE.Group(); G[id].add(wg); teles.push({obj:wg, kind:'w', s:sd, dw}); retractables.push({obj:wg, dir:sd});
+        const xg=new THREE.Group(); wg.add(xg); lenMovers.push({obj:xg, x:lx});
+        const [y0,y1] = sd<0 ? [0,50] : [W-50,W];
+        box(xg, x1+m, y0, Z(-54), x2, y1, Z(-4), k, 'ext');                                      // dois metalons soldados embaixo (no pé)
+        box(xg, x1+m, y0, Z(-4), x2, y1, Z(36), k, 'ext');
+        const hm = Math.min(h-140, 600); if(hm>120) box(xg, x1+m, y0, Z(hm), x2, y1, Z(hm+40), k, 'ext'); // e um no meio
+        const teleP = forceTele || h > P.Hout + 60, hgp = new THREE.Group(); wg.add(hgp); teles.push({obj:hgp, kind:'h', dz: teleP ? h-50-TOPO-hoOf(h) : 0});
+        const xt = new THREE.Group(); hgp.add(xt); lenMovers.push({obj:xt, x:lx});
+        box(xt, x1+m, y0, Z(h-50), x2, y1, Z(h), k, 'ext');                                       // metalon soldado em cima, sobre o montante
+        box(xt, x1+m, sd<0?50+lo*0.5:W-50-lo*0.5-50, Z(h-50), x2, sd<0?50+lo*0.5+50:W-50-lo*0.5, Z(h), k, 'ext'); // e outro na viga
+      }
+    }
+  }
+  unidades.push({a:0, b:0, h:P.prD, lenX:0});                                      // cabeceira rasa
+  fazerPares('pra', PAR + m, P.prL - m - PAR, P.prD);          // a cabeceira já vem em par (0 e 400)
+  // ESCADA: cada degrau tem o seu gabarito separado = par de portais soldados (início e fim do piso),
+  // mesmo comprimento do piso em todos; só a altura muda (regulagem curta pelo pescoço) e a largura
+  const unidadeSep = (id, off, fn) => { const g=G[id], n0=g.children.length; fn(); const ug=new THREE.Group(); g.children.slice(n0).forEach(c=>ug.add(c)); g.add(ug); explode.push({obj:ug, off}); };
+  unidadeSep('pra', -240, ()=>{ const xa=P.prL-m-PAR, xb=P.prL-m;                                                   // fim da prainha (pé do 1º espelho): par soldado próprio
+    portal('pra', xa, P.prD, {lenX:xa}); portal('pra', xb, P.prD, {lenX:xa}); soldaPar('pra', xa, xb, P.prD, xa); stats.pares=(stats.pares||0)+1; });
+  S.slice(1,-1).forEach((s,i,arr)=>{ unidadeSep('esc', arr.length>1 ? -80+160*i/(arr.length-1) : 0, ()=>{
+    const xa = s.x0, xb = s.x1 - m;
+    portal('esc', xa, s.h, {tele:true, lenX:P.prL-m}); portal('esc', xb, s.h, {tele:true, lenX:P.prL-m});
+    soldaPar('esc', xa, xb, s.h, P.prL-m, true);
+    stats.cavaletes++; }); });
+  unidadeSep('esc', 240, ()=>{ const xa=S[S.length-1].x0, xb=xa+PAR;                                               // pé do último espelho: par soldado regulável, encostado no último degrau
+    portal('esc', xa, P.D, {lenX:P.prL-m}); portal('esc', xb, P.D, {lenX:P.prL-m}); soldaPar('esc', xa, xb, P.D, P.prL-m); stats.pares=(stats.pares||0)+1; });
+  // FUNDO: pares de portais entre o último espelho e a cabeceira
+  const xDeep = S[S.length-1].x0;
+  unidades.push({a:P.prL-m, b:xDeep, h:P.prD, lenX:P.prL-m, esc:true});            // bloco da escada (como uma unidade)
+  fazerPares('fun', xDeep + PAR + m, L - m - PAR, D);          // a cabeceira do fundo já vem em par
+  unidades.push({a:L-m, b:L-m, h:D, lenX:L-m});                                    // cabeceira funda
+  { const kq=M('base',0xd9822b), kb2=M('base',0xc4cacf);                                  // batentes: presos no trilho na medida da trena; o par rola até encostar e trava
+    for(const u of unidades){ if(u.a<=0 || u.a>=L-m-1) continue;
+      for(const y of [90, W-90]){ const gb=baseSide[y<W/2?-1:1]; box(gb, u.a-34, y-30, P.zb, u.a-8, y+30, P.zb+30, kq); borboleta(gb, kb2, u.a-21, P.zb+36, y+18, 'z'); stats.parafusos++; } } }
+
+  // CABECEIRAS: mesmo portal telescópico (regula a largura) + soleira telescópica em L para fora (borda da cabeceira)
+  //  + montantes intermediários que correm na viga e na soleira e travam com borboleta
+  for(const [x0,h,sx] of [[0,P.prD,-1],[L-m,D,1]]){
+    portal('cab', x0, h); stats.portais--;
+    { const xp = sx<0 ? x0 + PAR : x0 - PAR; portal('cab', xp, h, {lenX:x0}); stats.portais--;     // cabeceira em par: soldada no portal vizinho
+      soldaPar('cab', Math.min(x0,xp), Math.max(x0,xp), h, x0); }
+    const g=G.cab, kO=M('cab',steelO), kI=M('cab',steel), kb=M('cab',0xc4cacf); outerMats.push(kO);
+    const xf0 = sx<0 ? -b : x0+m, xf1 = sx<0 ? x0 : L+b;              // pés em L para fora (borda da cabeceira)
+    const lo = Math.max(300, Math.min(P.LO, (W-100)/2 - 30)), dw = Math.max(0, Math.min(350, lo-280));
+    const grp = {};
+    for(const sd of [-1,1]){ const sg=new THREE.Group(); g.add(sg); lenMovers.push({obj:sg, x:x0}); grp[sd]=sg;
+      const [y0,y1] = sd<0 ? [0, 50+lo] : [W-50-lo, W];
+      box(sg, x0-5, y0, Z(-54), x0+m+5, y1, Z(-4), kO, 'ext');                          // soleira: metalon externo 50x50 ao longo da largura
+      const yt = sd<0 ? 90 : W-90;                                                    // cruza o trilho: castanha + borboleta
+      box(sg, x0+m/2-14, yt-14, zb-32, x0+m/2+14, yt+14, zb-22, M('cab',0x0b0b0b));
+      borboleta(sg, kb, x0+m/2, Z(-4)+6, yt, 'z'); stats.parafusos++;
+      teles.push({obj:sg, kind:'w', s:sd, dw}); retractables.push({obj:sg, dir:sd}); }
+    const mid = new THREE.Group(); g.add(mid); lenMovers.push({obj:mid, x:x0});
+    box(mid, x0, 50+lo-250, Z(-49), x0+m, W-50-lo+250, Z(-9), kI, 'int');               // soleira interna 40x40 com rasgo
+    for(const y of divs(25, W-25, V)){                                                   // pés da borda a cada <= vão
+      const tgt = y < 50+lo ? grp[-1] : y > W-50-lo ? grp[1] : mid;
+      box(tgt, xf0, y-20, Z(-54), xf1, y+20, Z(-4), kO, 'ext');
+      // pé nivelador embaixo da soleira: sapata no chão + fuso M16 + manípulo (regula a altura sem chave)
+      const xn = x0 + m/2, kn = M('cab',0x2b2f31);
+      const sap=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.01,20),kn); sap.position.set((xn-L/2)/1000,.005,(y-W/2)/1000); tgt.add(sap);
+      const fu=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,(zb-10)/1000,10),kb); fu.position.set((xn-L/2)/1000,(10+(zb-10)/2)/1000,(y-W/2)/1000); tgt.add(fu);
+      const mn=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.012,5),kb); mn.position.set((xn-L/2)/1000,.06,(y-W/2)/1000); tgt.add(mn);
+      stats.niveladores=(stats.niveladores||0)+1; }
+    const xc0 = x0+m/2;                                                              // montantes do meio: bem embaixo da viga, na mesma largura (40), sem sobrar para os lados
+    for(const y of divs(m/2, W-m/2, V).slice(1,-1)){ const ya=y-m/2;
+      if(h > P.Hout + 60){ const Ho=hoOf(h), hm=new THREE.Group(); mid.add(hm); teles.push({obj:hm, kind:'h', dz:h-50-TOPO-Ho});
+        box(mid, x0, ya, Z(-9), x0+m, ya+m, Z(Ho), kO, 'ext');                           // 40x40 parede grossa embaixo (em cima da soleira)
+        box(hm, x0+5, ya+5, Z(Ho-250), x0+m-5, ya+m-5, Z(h-50-TOPO+200), kI, 'int');      // pescoço 30x30 por dentro
+        box(hm, x0, ya, Z(h-50-TOPO), x0+m, ya+m, Z(h-50), kO, 'ext');                    // topo 40x40 de 200, encostado embaixo da viga
+        borboleta(mid, kb, xc0, Z(Ho-80), ya+m/2+30, 'y'); borboleta(hm, kb, xc0, Z(h-50-TOPO+80), ya+m/2+30, 'y');
+      } else box(mid, x0, ya, Z(-9), x0+m, ya+m, Z(h-50), kI, 'metalon');
+      stats.montantes++; }
+  }
+
+
+
+
+
+
+  // PLACAS de fibra 4 mm, peça por peça, por fora do gabarito (largura máx. da mesa = 1800)
+  const t=4, o=2, gap=1.5, MAXP=1800;
+  plateList = [];
+  for(const id of PLS){ G[id]=new THREE.Group(); G[id].userData.mats=[]; G[id].userData.plates=[]; }
+  const tons = [fib, shade(fib,-0.06), shade(fib,0.05)];
+  let ti = 0;
+  const PF = () => mat(tons[(ti++)%3],{metalness:0,roughness:.35,opacity:.86,side:THREE.DoubleSide});
+  const add = (id, mesh, nome, a, c) => { if(!mesh) return; mesh.userData.base = mesh.position.clone(); G[id].add(mesh); G[id].userData.plates.push(mesh);
+    plateList.push({nome, a, c, fase:id}); stats.area += a*c/1e6; };
+  const extr = (pts, yy, k) => { const sh=new THREE.Shape(); sh.moveTo(pts[0][0]/1000,pts[0][1]/1000); pts.slice(1).forEach(p=>sh.lineTo(p[0]/1000,p[1]/1000));
+    const me=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:t/1000,bevelEnabled:false}),k); me.position.set(-L/2000, (zb+54)/1000, (yy-W/2)/1000); return me; };
+  const xD = S[S.length-1].x0;
+  // laterais: uma chapa inteira de cada lado, com os dentes da escada recortados
+  const lat = [[0,0]];
+  S.forEach(s=>{ lat.push([s.x0, s.h]); lat.push([s.x1, s.h]); });
+  lat.push([L,0]);
+  const latLimpo = lat.filter((p,i)=> i===0 || p[0]!==lat[i-1][0] || p[1]!==lat[i-1][1]);
+  for(const [lado,yy,id] of [['A',-(o+t),'pl1'],['B',W+o,'pl2']])
+    add(id, extr(latLimpo, yy, PF()), `Lateral ${lado} inteira (dentes da escada recortados)`, L, D);
+  // cabeceiras
+  add('pl6', box(G.pl6,-(o+t),-(o+t),Z(0),-o,W+o+t,Z(P.prD),PF()), 'Cabeceira rasa (prainha)', W+2*(o+t), P.prD);
+  add('pl6', box(G.pl6,L+o,-(o+t),Z(0),L+o+t,W+o+t,Z(D),PF()), 'Cabeceira funda', W+2*(o+t), D);
+  // borda: 2 tiras compridas + 2 curtas
+  add('pl7', box(G.pl7,-b,-b,Z(-t),L+b,-o-gap,Z(0),PF()), 'Borda lateral A', L+2*b, b-o);
+  add('pl7', box(G.pl7,-b,W+o+gap,Z(-t),L+b,W+b,Z(0),PF()), 'Borda lateral B', L+2*b, b-o);
+  add('pl7', box(G.pl7,-b,-o,Z(-t),-o-gap,W+o,Z(0),PF()), 'Borda cabeceira rasa', W+2*o, b-o);
+  add('pl7', box(G.pl7,L+o+gap,-o,Z(-t),L+b,W+o,Z(0),PF()), 'Borda cabeceira funda', W+2*o, b-o);
+  // prainha, pisos e espelhos dos degraus, fundo (fundo dividido em faixas <= 1800 com emenda sobre um portal)
+  S.forEach((s,i)=>{
+    const ult = i===S.length-1;
+    if(!ult){
+      const nome = i===0 ? 'Prainha' : `Piso do degrau ${i}`;
+      add(i===0?'pl3':'pl4', box(i===0?G.pl3:G.pl4,s.x0+(i?gap:0),0,Z(s.h+o),s.x1-o-t-gap,W,Z(s.h+o+t),PF()), nome, s.x1-s.x0, W);
+      const n=S[i+1]; const ne = i===S.length-2 ? `Espelho ${i+1} (degrau ${i} → fundo)` : (i===0?'Espelho 1 (prainha → degrau 1)':`Espelho ${i+1} (degrau ${i} → degrau ${i+1})`);
+      add('pl4', box(G.pl4,s.x1-o-t,0,Z(s.h),s.x1-o,W,Z(n.h+o+t),PF()), ne, n.h-s.h, W);
+    } else {
+      add('pl5', box(G.pl5,s.x0,0,Z(s.h+o),L,W,Z(s.h+o+t),PF()), 'Fundo inteiro (sem emenda)', L-s.x0, W);
+    }
+  });
+  const fmm = v => Math.round(v).toLocaleString('pt-BR');
+  $('chapas').innerHTML = '<tr><td><b>Peça</b></td><td><b>mm</b></td></tr>' + plateList.map(p=>{ const over = Math.min(p.a,p.c) > MAXP;
+    return `<tr><td>${p.nome}${over?' <span style="color:var(--accent)">· passa de 1800</span>':''}</td><td>${fmm(p.a)} × ${fmm(p.c)}</td></tr>`; }).join('');
+
+  { const xDp=S[S.length-1].x0, fx=divs(xDp,L,V); det = {xd: xDp, xp: (unidades.filter(u=>u.a>xDp+PAR+1)[0]||{a:fx[1]}).b + m + 60, lo: Math.max(300, Math.min(P.Lviga, (W-100)/2 - 250)), zLow: Math.min(250, P.prD-120), Z}; }
+  for(const e of ETAPAS) root.add(G[e.id]);
+  plates = new THREE.Group(); for(const id of PLS) plates.add(G[id]); root.add(plates);
+  // MOTORIZADO: largura = 2 motores de portão no lado MÓVEL (y=W), pinhão em cremalheira FIXA no chão; comprimento = motor 2 parado puxa o bloco prainha+escada pela garra
+  { const gS=baseSide, gb=G.base, kq=M('base',0xd9822b), kz=M('base',0xc4cacf), km=M('base',0x3b5b75), kp=M('base',0xe9e6df), kd=M('base',0x111416), kk=M('base',0x2a2e30);
+    const xs = divs(m/2,L-m/2,1200);
+    const pinh = (parent, x,y,z, axis) => { const g=new THREE.Group(); g.position.set((x-L/2)/1000, z/1000, (y-W/2)/1000); parent.add(g);
+      const c=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.022,24),kp); if(axis==='x') c.rotation.z=Math.PI/2; else c.rotation.x=Math.PI/2; g.add(c);
+      for(let i=0;i<12;i++){ const t=new THREE.Mesh(new THREE.BoxGeometry(axis==='x'?.022:.006, .008, axis==='x'?.006:.022),kp); const a=i/12*Math.PI*2;
+        if(axis==='x'){ t.position.set(0, Math.cos(a)*.02, Math.sin(a)*.02); t.rotation.x=a; } else { t.position.set(Math.sin(a)*.02, Math.cos(a)*.02, 0); t.rotation.z=-a; } g.add(t); }
+      return g; };
+    motPinsW = [];
+    for(const xi of [1,4]){ const xk = xs[xi]+60, r0 = P.WMINg-405, r1 = P.WMAXg-5;
+      box(gb, xk-10, r0, 8, xk+10, r1, 45, kq); for(let y=r0+4; y<r1-4; y+=6.28) box(gb, xk-10, y-1.4, 45, xk+10, y+1.4, 50, kq);   // cremalheira fixa no chão
+      box(gb, xk+12, r0+15, 8, xk+42, r0+45, 50, kq); box(gb, xk+12, r1-45, 8, xk+42, r1-15, 50, kq);                           // fins de curso
+      motPinsW.push(pinh(gS[1], xk, W-205, 70, 'x'));
+      box(gS[1], xk-200, W-265, 15, xk-50, W-145, zb-62, km);                                                                      // motorredutor (azul), anda com o lado
+      { const c=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,.11,18),km); c.rotation.x=Math.PI/2; c.position.set((xk-125-L/2)/1000,.05,(W-90-W/2)/1000); gS[1].add(c); } }
+    motPin1 = motPinsW[0];
+    // COMPRIMENTO: bloco prainha + escada parafusado (cantoneira embaixo dos dois lados + elos em cima) — anda junto
+    const xDp = S[S.length-1].x0, xG = xDp + 400 + m, lg = new THREE.Group(); gb.add(lg); motGrp = lg; motXg = xDp;
+    const cantB = new THREE.Group(); gb.add(cantB); motCantB = cantB; retractables.push({obj:cantB, dir:1});
+    for(const [gc, sd] of [[lg,-1],[cantB,1]]){ const yi = v => sd<0 ? v : W-v, ya=Math.min(yi(300),yi(350)), yb=Math.max(yi(300),yi(350));
+      box(gc, -m, ya, Z(-4), xG, yb, Z(2), kq); box(gc, -m, Math.min(yi(300),yi(306)), Z(2), xG, Math.max(yi(300),yi(306)), Z(46), kq);   // cantoneira 2"x1/4"
+      box(gc, 460, Math.min(yi(318),yi(332)), Z(2), P.prL-m-420, Math.max(yi(318),yi(332)), Z(3), kd);                                  // rasgo: regula a prainha
+      for(let x=480; x<P.prL-m-430; x+=50) box(gc, x-1, Math.min(yi(334),yi(345)), Z(2), x+1, Math.max(yi(334),yi(345)), Z(3), kd);
+      const fr = portaisX.filter(q=>q.x<=xDp+401 && q.id!=='fun').sort((a,c)=>a.x-c.x);
+      for(const q of fr){ borboleta(gc, kz, q.x+m/2, Z(10), yi(325), 'z'); }
+      for(let i=1;i+1<fr.length;i+=2){ const A=fr[i], Bq=fr[i+1], zz = Z(Math.min(A.h,Bq.h)-90);                                       // elo com rasgo entre unidades
+        box(gc, A.x-30, Math.min(yi(52),yi(60)), zz, Bq.x+m+30, Math.max(yi(52),yi(60)), zz+50, kq);
+        box(gc, A.x-10, Math.min(yi(60),yi(61)), zz+20, Bq.x+m+10, Math.max(yi(60),yi(61)), zz+30, kd); } }
+    // linha que puxa (livre em 3 luvas fixas) + garra no último par + cremalheira 2 + motor 2 parado
+    const yL = 520; box(lg, -m, yL-25, 100, xG, yL+25, 140, kk);
+    for(const xl of [300, 1300, Math.min(2450, xDp-200)]){ box(gb, xl, yL-38, 92, xl+160, yL+38, 98, kk); box(gb, xl, yL-38, 142, xl+160, yL+38, 148, kk);
+      box(gb, xl, yL-38, 98, xl+160, yL-32, 142, kk); box(gb, xl, yL+32, 98, xl+160, yL+38, 142, kk); box(gb, xl+40, yL-30, 0, xl+120, yL+30, 92, kk); }
+    { const xg = xDp+220, hm = Math.min(P.D-140, 600);
+      box(lg, xg-20, yL-25, 140, xg+20, yL+25, Z(hm+40), kq);
+      for(const zz of [Z(-4), Z(hm)]){ box(lg, xg-20, 52, zz, xg+20, yL-25, zz+40, kq); borboleta(lg, kz, xg, zz+20, 64, 'y'); } }
+    box(lg, xG-560, yL+25, 112, xG-40, yL+45, 134, kq); for(let x=xG-556; x<xG-44; x+=6.28) box(lg, x-1.4, yL+25, 134, x+1.4, yL+45, 139, kq);   // cremalheira 2
+    const xP2 = xG-220; motPin2 = pinh(gb, xP2, yL+35, 159, 'y');
+    box(gb, xP2-60, yL+48, 110, xP2+60, yL+150, 220, km); box(gb, xP2-70, yL+50, 0, xP2+70, yL+150, 110, kk);                     // motor 2 no pedestal chumbado
+    box(gb, xG+60, yL-25, 100, xG+80, yL+25, 140, kq);                                                                          // batente
+  }
+  // BANCADA DE TESTE: 1 lado de um par com DOBRADIÇA em cima, GRAMPO DE ALAVANCA no pé, BATENTE e CABO até a catraca
+  { const g = new THREE.Group(); root.add(g); grDet = g; const X0 = L + 1500, VISg = 3;
+    const mk = c => mat(c), kF=mk('#202426'), kB=mk('#2a2e30'), kO2=mk('#d9771f'), kZ=mat(0xc4cacf,{metalness:.9,roughness:.28}), kD=mk('#0e1011'), kR=mk('#e9e6df');
+    const cylW = (parent, x, y, z, axis, len, r, k) => { const c=new THREE.Mesh(new THREE.CylinderGeometry(r/1000,r/1000,len/1000,18),k);
+      if(axis==='y') c.rotation.x=Math.PI/2; if(axis==='x') c.rotation.z=Math.PI/2; c.position.set((x-P.L/2)/1000, z/1000, (y-W/2)/1000); parent.add(c); return c; };
+    const pivotar = (grp, x, y, z) => { const pv=new THREE.Vector3((x-P.L/2)/1000, z/1000, (y-W/2)/1000); for(const c of grp.children) c.position.sub(pv); grp.position.copy(pv); };
+    const Hh = 1300, xs = [X0, X0+400];
+    // base: pedaço da transversal + 2 trilhos (fixos)
+    for(const x of [X0-60, X0+460]) box(g, x-25, -200, 0, x+25, 560, 50, kB);          // transversais da base
+    for(const y of [90,320]){ box(g, X0-520, y-25, 50, X0+640, y+25, 96, kB); box(g, X0-520, y-21, 96, X0+640, y-8, 100, kB); box(g, X0-520, y+8, 96, X0+640, y+21, 100, kB); }
+    // viga de cima (fixa, travada na medida) com orelhas da dobradiça
+    box(g, X0-5, 0, Hh+40, X0+405+40, 900, Hh+90, kB);
+    for(const x of xs){ box(g, x-12, -10, Hh+10, x-4, 60, Hh+40, kB); box(g, x+44, -10, Hh+10, x+52, 60, Hh+40, kB); }
+    // pés em L presos no trilho (fixos) + guia da corrediça + BATENTE laranja
+    for(const x of xs){ box(g, x-5, -200, 100, x+45, 360, 150, kB);
+      box(g, x-10, -8, 150, x-5, 330, 172, kZ); box(g, x+45, -8, 150, x+50, 330, 172, kZ);   // guia em U
+      box(g, x-5, -34, 150, x+45, -4, 210, kO2); }                                           // batente: define a medida
+    // QUADRO DO PAR (montantes + metalons soldados) — gira na dobradiça
+    const fr = new THREE.Group(); g.add(fr); grFrame = fr;
+    for(const x of xs){ box(fr, x, 0, 150, x+40, 50, Hh, kF); }
+    for(const z of [160, 640, Hh-50]) box(fr, X0+40, 0, z, X0+400, 50, z+40, kF);
+    for(const x of xs){ cylW(fr, x+20, 25, Hh+25, 'x', 56, 16, kZ);                    // dobradiça: pino de aço
+      box(fr, x+4, 5, Hh-4, x+36, 45, Hh+25, kF); }
+    for(const x of xs) box(fr, x+5, 50, 165, x+35, 64, 195, kO2);                          // olhal do êmbolo no montante
+    for(const x of xs) cylW(fr, x+20, 64+60, 180, 'y', 120, 8, kZ);                       // êmbolo do grampo
+    pivotar(fr, X0+200, 25, Hh+25);
+    // GRAMPO DE ALAVANCA (empurra-puxa) em cada pé
+    grHandles = [];
+    for(const x of xs){
+      box(g, x-2, 184, 150, x+42, 264, 158, kO2);                                         // base do grampo (parafusada no pé)
+      box(g, x+5, 184, 158, x+35, 224, 200, kO2);                                         // corpo / bucha do êmbolo
+      const hd = new THREE.Group(); g.add(hd);
+      box(hd, x+12, 222, 200, x+28, 236, 360, kO2);                                       // alavanca
+      cylW(hd, x+20, 229, 368, 'x', 34, 12, kD);                                          // manopla
+      box(hd, x+18, 229, 355, x+22, 233, 370, kD);
+      pivotar(hd, x+20, 229, 206); grHandles.push(hd);
+      cylW(g, x+20, 229, 206, 'x', 50, 6, kZ); }                                          // pino da alavanca
+    // CABO de aço: da alavanca até a roldana e corre até a catraca na frente
+    for(const x of xs){ cylW(g, x+20, 330, 150, 'x', 18, 22, kZ); }
+    box(g, X0-460, 328, 148, X0+420, 332, 152, kD);                                       // cabo (no trilho de dentro)
+    box(g, X0-500, 300, 50, X0-420, 360, 110, kB);                                        // suporte da catraca
+    const cat = new THREE.Group(); g.add(cat); grCat = cat;
+    box(cat, X0-470, 322, 110, X0-450, 338, 420, kO2); cylW(cat, X0-460, 330, 430, 'y', 90, 14, kD);
+    pivotar(cat, X0-460, 330, 115);
+    grDetInfo = {X0, Hh, VISg};
+  }
+  applyState();
+  const f = v => v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  $('oL').textContent=f(L); $('oW').textContent=f(W); $('oD').textContent=f(D); $('oV').textContent=f(V); $('oPR').textContent=f(P.prL);
+  $('dims').textContent = `Interno ${f(L)} × ${f(W)} × ${f(D)} mm · externo c/ borda ${f(L+2*b)} × ${f(W+2*b)}`;
+  $('tab').innerHTML = [
+    ['Portais em L (prainha + fundo)', stats.portais],
+    ['Gabaritos de degrau (par soldado cada)', stats.cavaletes],
+    ['Montantes verticais (total)', stats.montantes],
+    ['Metalon 50×50×4,75 (externo, aprox.)', f(stats.ext)+' m'],
+    ['Metalon 40×40×2 com rasgo (interno, aprox.)', f(stats.int)+' m'],
+    ['Parafusos M10 com castanha', stats.parafusos],
+    ['Metalon 40×40 cabeceiras (aprox.)', f(stats.metalon)+' m'],
+    ['Base e trilhos (aprox.)', f(stats.trilho)+' m'],
+    ['Pares de portais soldados', stats.pares||0],
+    ['Pés niveladores (cabeceiras)', stats.niveladores||0],
+    ['Área de placa de fibra', f(stats.area)+' m²'],
+  ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
+
+// ---------- estado ----------
+let shown = ETAPAS.length, anim = null, showPlates = true;
+let desm = 0, desmDir = 0;   // 0..2 : 0-1 recolhe portais, 1-2 piscina sobe e vira
+const easeOut = x => 1-Math.pow(1-x,3);
+function setGroup(id, p){
+  const g=G[id]; if(!g) return; g.visible = p>0;
+  const pl = g.userData.plates;
+  if(pl){ const n=pl.length; g.position.y=0;
+    pl.forEach((me,i)=>{ const q=Math.min(1,Math.max(0,p*n-i)); me.visible=q>0; me.position.copy(me.userData.base); me.position.y += (1-easeOut(q))*0.9; me.material.opacity=.86*Math.min(1,q*1.5); });
+    return; }
+  g.position.y = (1-easeOut(p))*1.2;
+  for(const k of g.userData.mats) k.opacity = Math.min(1,p*1.4);
+}
+const dur = i => { const pl=G[ETAPAS[i].id]&&G[ETAPAS[i].id].userData.plates; return pl ? 450*pl.length+300 : 900; };
+function applyState(){
+  if(motGrp){ const vis = shown > ETAPAS.findIndex(e=>e.id==='pra') || (anim && anim.i>ETAPAS.findIndex(e=>e.id==='pra')); motGrp.visible = vis; motCantB.visible = vis; }
+  ETAPAS.forEach((e,i)=>{
+    let p = i<shown ? 1 : 0;
+    if(anim && i===anim.i) p = Math.min(1,(performance.now()-anim.t0)/dur(i));
+    if(e.id.startsWith('pl') && !showPlates) p = 0;
+    setGroup(e.id,p);
+  });
+  [...document.querySelectorAll('#steps li')].forEach((li,i)=>{ li.className = i<shown ? 'done' : (anim && i===anim.i ? 'now' : ''); });
+  $('fase').textContent = anim ? ETAPAS[anim.i].nome
+    : desm>1.98 ? 'Piscina solta, na posição de uso'
+    : desm>0.98 ? 'Portais recolhidos'
+    : (shown>=ETAPAS.length ? 'Gabarito chapeado' : (shown? ETAPAS[shown-1].nome : 'Pronto'));
+}
+$('steps').innerHTML = ETAPAS.map((e,i)=>`<li data-i="${i}"><b>${String(i+1).padStart(2,'0')}</b>${e.nome}</li>`).join('');
+$('steps').addEventListener('click', ev=>{ const li=ev.target.closest('li'); if(!li) return; anim=null; desm=0; desmDir=0; shown=+li.dataset.i+1; applyState(); });
+
+function setPlates(v){ showPlates=v; $('placas').setAttribute('aria-pressed',String(v)); }
+$('play').onclick = ()=>{ rol=null; mot=null; mW=mL=0; grT=null; cun=null; tcV=0; lgA=null; $('cap').hidden=true; desm=0; desmDir=0; setPlates(true); if(reduce){ shown=ETAPAS.length; applyState(); return; } shown=0; anim={i:0,t0:performance.now()}; };
+$('tudo').onclick = ()=>{ lgA=null; anim=null; shown=ETAPAS.length; applyState(); };
+let reg = null;
+
+const DET = [
+  {t:'Base cruzada (largura)', p:false, f:d=>[det_base.x, det_base.y, 60], e:[-0.32,0.22,-0.45],
+   x:'Base cruzada: 6 trilhos de largura chumbados no chão (perfil fechado com fenda, como portão suspenso). Em cima de cada um, uma sela liga os 2 trilhos de comprimento de cada lado, e embaixo da sela um carrinho de 4 rodinhas corre preso dentro do trilho de largura. O lado de cá (y = 0) é a referência, travado com pino; o outro lado anda. No lado móvel, 2 motores de portão (azul) andam junto com o carro, cada um com o pinhão numa cremalheira fixa no chão (laranja), nos trilhos 2 e 5. O mesmo motor regula a largura do modelo e recolhe 15 mm para desmoldar. Parado, o sem-fim segura.'},
+  {t:'Frente: cabeceira da prainha', p:false, f:d=>[-P.borda/2, 140, d.Z(-25)], e:[0.85,0.55,0.75],
+   x:'A cabeceira vem em par: o portal da ponta soldado no vizinho a 400 mm (embaixo, no meio e em cima). A soleira 50×50 telescópica fica na largura e tem um pé nivelador a cada 500 mm (sapata no chão, fuso M16 e manípulo), então não fica vão livre. Os pés em L saem para fora segurando a borda. Nos trilhos, castanha e borboleta.'},
+  {t:'Pé em L no trilho', p:false, f:d=>[d.xp, 90, P.zb-10], e:[0.35,0.32,0.5],
+   x:'O pé em L sai para fora embaixo da borda e entra até o trilho, que fica do lado de dentro. O parafuso M10 desce pelo pé e prende na castanha dentro do trilho C. Aperto com borboleta, pelo lado de dentro.'},
+  {t:'Luva do montante', p:false, f:d=>[d.xp, 50, d.Z(P.Hout+60)], e:[0.5,0.2,0.6],
+   x:'Metalon externo 50×50 de parede grossa (4,75 mm, vão interno 40,5) com 1000 mm. Por dentro corre o metalon 40×40×2 com rasgo de 11 mm no meio, folga de 0,25 mm por lado. Em cima, um topo de metalon 50×50 com 200 mm fica soldado embaixo da viga. O tubo fino é só o pescoço: entra pelo menos 200 mm no montante de baixo e 200 mm no topo. Quando baixa tudo, o topo encosta no montante (metalon casa com metalon). Dois parafusos M10 em baixo e dois no topo entram pelo lado de dentro, passam pelo rasgo e prendem na porca dentro do tubo fino. Aperto com borboleta, sem chave. O tubo de fora fica transparente neste detalhe para ver o encaixe.'},
+  {t:'Emenda da viga de topo', p:false, f:d=>[d.xp, 50+d.lo, d.Z(P.D-40)], e:[0.45,-0.28,0.32],
+   x:'De cada montante sai um metalon 50×50×4,75. O metalon 40×40×2 com rasgo corre por dentro dos dois, com o rasgo para baixo. Dois parafusos M10 de cada lado, com borboleta por baixo, travam a largura no milímetro.'},
+  {t:'Par de portais soldado', p:false, f:d=>[d.xp-230, 25, d.Z(P.D*0.55)], e:[0.9,0.6,1.3],
+   x:'Dois portais soldados um no outro a 400 mm: metalons soldados embaixo (no pé), no meio e em cima (sobre o montante e na viga). Vira uma peça só, apoiada no trilho, que não fica bamba. Cada par regula só a altura (montante) e a largura (viga). Para mudar o comprimento, põe ou tira pares.'},
+  {t:'Trás: cabeceira do fundo', p:false, f:d=>[P.L-P.m/2, 25, d.Z(P.D*0.55)], e:[1.6,0.5,-1.9],
+   x:'Mesmo sistema da frente, na altura do fundo: cabeceira em par soldado, com o canto de cima em esquadria (montante e viga cortados a 45° e soldados), soleira telescópica com pé nivelador a cada 500 mm, pés em L para fora segurando a borda e castanha + borboleta nos trilhos. Os montantes do meio correm na soleira e na viga e travam com borboleta.'},
+  {t:'Degraus: um gabarito por degrau', p:false, f:d=>[(P.prL+d.xd)/2, 25, d.Z(P.prD+P.esp*0.6)], e:[-0.9,1.0,-2.3],
+   x:'Cada degrau é um gabarito separado: dois portais soldados (embaixo, no meio e em cima) no começo e no fim do piso, todos com o mesmo comprimento de piso. Um degrau só encosta no outro, sem solda entre eles, e entra e sai sozinho (neste detalhe eles aparecem afastados para ver cada um). Cada um regula a altura pelo pescoço (metalon fino dentro do grosso, com topo de 200 mm) e a largura pela viga, com borboleta pelo lado de dentro. No pé do primeiro espelho fica o par do fim da prainha e no pé do último espelho fica um par regulável na altura do fundo, encostado no último degrau.'},
+  {t:'Fuso e cames (desmoldar)', p:false, f:d=>[-P.borda-60, P.W/2+40, 90], e:[-0.55,0.55,-0.95],
+   x:'Para desmoldar sem soltar borboleta: na frente, fora da borda, um fuso de rosca direita e esquerda num mancal preso na base. A porca de rosca direita fica na soleira da cabeceira da frente e a de rosca esquerda numa barra central 50×50 que corre no comprimento, guiada em cada transversal e engatada na cabeceira de trás. Girando o fuso (manivela ou parafusadeira), a cabeceira da frente vai para trás e a barra puxa a cabeceira de trás para a frente: o comprimento encolhe. Na barra, em cada transversal, uma chapa com dois rasgos a 45° (came) pega o pino do braço de cada lado da base: quando a barra anda, os pinos são puxados para dentro, e com os lados da base vêm os trilhos e os portais. A altura não muda. Folga de 40 mm (no 3D o movimento aparece em dobro para ver). A medida de cada modelo continua nas borboletas; o fuso só abre e fecha a folga.'},
+  {t:'Trilho de portão, roldana e trava', p:false, f:d=>[d.xp, 200, P.zb-20], e:[0.6,0.4,-0.8],
+   x:'Cada lado tem dois trilhos C 50×50: um a 90 mm da parede e outro a 320 mm, os dois em cima do metalon grosso da transversal, antes das borboletas da largura (o espaço de regulagem fica livre e os trilhos andam junto com a parede quando a largura muda). O pé em L sai para fora segurando a borda e entra até o segundo trilho, então o portal apoia em dois pontos e não tomba para dentro. O trilho é o de portão com carrinho por dentro (como o trilho de portão suspenso, só que no chão e de boca para cima): perfil fechado 50×50 com fenda de 16 mm em cima. Embaixo de cada pé vai um carrinho de 4 rodinhas que corre PRESO dentro do trilho; só a haste sai pela fenda. Não desalinha e não sai do trilho, por isso o portal entra pela ponta da frente (boca de entrada) e a ponta de trás tem tampa de fim de curso. Para travar na medida: fita métrica colada em cima do trilho de fora; o batente (laranja) é preso no trilho na medida da trena; o par rola até encostar e aí aperta a borboleta do pé, que puxa a castanha contra as abas do trilho. Acima de 3000 mm de largura entra um trilho no meio e cada portal ganha um pé central com o mesmo montante (grosso embaixo, pescoço, topo de 200), para a viga não fechar no meio.'},
+  {t:'Grampo de alívio (bancada de teste: 1 lado de um par)', p:false, f:d=>[P.L+1700, 250, 640], e:[1.45,0.75,2.05],
+   x:'Montado ao lado da piscina para ver de perto (movimento em triplo). Cinza escuro = quadro do par (os 2 montantes soldados), que GIRA numa DOBRADIÇA em cima (pino de aço no canto): a viga fica travada na medida e não se mexe. Embaixo, cada pé em L fica preso no trilho. No pé: o BATENTE laranja do lado de fora, que define a medida, e a guia em U onde o montante corre. O GRAMPO DE ALAVANCA empurra-puxa (laranja, tipo De-Sta-Co) fica no pé, com o êmbolo preso no olhal do montante: travado, a alavanca passa do ponto morto e segura o quadro contra o batente, sem folga. Para desmoldar: puxa a CATRACA na frente, o CABO DE AÇO destrava todos os grampos e eles puxam os pés 15 mm para dentro; o quadro bascula e a parede fica com folga embaixo. Com a piscina fora, rearme: empurra cada alavanca de volta e o quadro volta exato no batente.'},
+  {t:'Motor da largura', p:false, f:d=>[(divs(P.m/2,P.L-P.m/2,1200)[4])+60, P.W-205, 60], e:[-0.32,0.2,-0.42],
+   x:'Lado móvel: o motor de portão (azul) fica pendurado no carro e anda junto com o lado; o pinhão engrena na cremalheira fixa no chão. Um motor em cada cremalheira (trilhos 2 e 5), comandados juntos para o lado andar reto. Para desmoldar, recolhe 15 mm (aqui em triplo); o lado de referência fica parado.'},
+  {t:'Motor do comprimento', p:false, f:d=>[S0x()+400+P.m-220, 555, 160], e:[-0.42,0.3,-0.45],
+   x:'Prainha e degraus parafusados num bloco: cantoneira 2"x1/4" (laranja) embaixo dos dois lados, por dentro, parafusada em cada pé, com rasgo e régua no trecho da prainha para regular o tamanho; em cima, um elo com rasgo entre cada unidade. A linha que puxa corre livre em 3 luvas de perfil quadrado fixas no chão e tem uma garra que pega o último par (pé do último espelho) nas soldas de baixo e do meio. O motor 2 fica parado num pedestal chumbado e puxa a linha 15 mm: o bloco todo recua e os espelhos e a cabeceira da prainha descolam.'}
+];
+const S0x = () => { const s=segs(); return s[s.length-1].x0; };
+const to3 = (x,y,z) => new THREE.Vector3((x-P.L/2)/1000, z/1000, (y-P.W/2)/1000);
+function flyTo(tgt, eye){ camTw = {t0:performance.now(), ft:ctr.target.clone(), fe:cam.position.clone(), tt:tgt, te:eye}; if(reduce){ ctr.target.copy(tgt); cam.position.copy(eye); camTw=null; } }
+const d0 = i => i===7 ? 1 : 0;
+$('dets').addEventListener('click', ev=>{ const bt=ev.target.closest('button'); if(!bt||!det) return; const i=+bt.dataset.d;
+  anim=null; reg=null; desm=0; desmDir=0; th=tw=tb=tl=1; shown=ETAPAS.length; cun = i===8 ? {t0:performance.now(), semIcar:true} : null; tcV=0; grT = i===10 ? {t0:performance.now()} : null; mW=mL=0; mot = i===11 ? {t0:performance.now(), modo:'w'} : i===12 ? {t0:performance.now(), modo:'l'} : null;
+  if(i<0){ exT=0; $('cap').hidden=true; setPlates(true); applyState(); flyTo(new THREE.Vector3(0,0.8,0), new THREE.Vector3(-6.2,4.4,-6.6)); return; }
+  exT = d0(i); const d=DET[i]; setPlates(d.p); applyState(); for(const k of outerMats) k.opacity = 0.28;
+  const tg=to3(...d.f(det)); flyTo(tg, tg.clone().add(new THREE.Vector3(...d.e)));
+  $('cap').innerHTML = `<b>${d.t}</b>${d.x}`; $('cap').hidden=false; $('fase').textContent = 'Detalhe: '+d.t; });
+$('regul').onclick = ()=>{ exT=0; rol=null; mot=null; mW=mL=0; grT=null; cun=null; tcV=0; lgA=null; anim=null; desm=0; desmDir=0; $('cap').hidden=true; shown=ETAPAS.findIndex(e=>e.id==='fun')+1; setPlates(false); applyState();
+  const S0 = segs(), xd = S0[S0.length-1].x0, x3=((xd+P.L)/2-P.L/2)/1000;
+  flyTo(new THREE.Vector3(x3, (P.zb+P.D*0.5)/1000, 0), new THREE.Vector3(x3-1.6, (P.zb+P.D)/1000+1.6, -3.9));
+  th=0; tw=0; tl=0; tb=0; reg = reduce ? null : {t0:performance.now()}; if(reduce){ th=tw=tl=tb=1; } };
+$('entra').onclick = ()=>{ exT=0; mot=null; mW=mL=0; grT=null; cun=null; tcV=0; lgA=null; anim=null; reg=null; desm=0; desmDir=0; $('cap').hidden=true; shown=ETAPAS.findIndex(e=>e.id==='fun')+1; setPlates(false); applyState();
+  th=0; tw=0; tb=0; tl=1; rol={t0:performance.now(), dir:1}; flyTo(new THREE.Vector3(-1.2,0.6,0), new THREE.Vector3(-6.8,2.6,-3.4)); };
+$('sai').onclick = ()=>{ exT=0; mot=null; mW=mL=0; grT=null; cun=null; tcV=0; lgA=null; anim=null; reg=null; desm=0; desmDir=0; $('cap').hidden=true; shown=ETAPAS.length; setPlates(true); applyState();
+  th=tw=tb=tl=1; rol={t0:performance.now(), dir:-1}; flyTo(new THREE.Vector3(-1.2,0.9,0), new THREE.Vector3(-7.4,3.6,-4.2)); };
+$('cunha').onclick = ()=>{ exT=0; grT=null; rol=null; lgA=null; anim=null; reg=null; desm=0; desmDir=0; $('cap').hidden=true; shown=ETAPAS.length; setPlates(true); applyState();
+  th=tw=tb=tl=1; tcV=0; cun={t0:performance.now()}; flyTo(new THREE.Vector3(-1.4,0.9,0), new THREE.Vector3(-7.6,3.9,-4.9)); };
+$('motor').onclick = ()=>{ exT=0; rol=null; lgA=null; anim=null; reg=null; desm=0; desmDir=0; cun=null; tcV=0; grT=null; $('cap').hidden=true; shown=ETAPAS.findIndex(e=>e.id==='fun')+1; setPlates(false); applyState();
+  th=tw=tb=tl=1; mW=mL=0; mot={t0:performance.now(), modo:'tudo'}; flyTo(new THREE.Vector3(-0.3,0.35,0), new THREE.Vector3(-3.9,3.4,-4.6)); };
+$('reset').onclick = ()=>{ mot=null; mW=mL=0; grT=null; cun=null; tcV=0; rol=null; exT=0; lgA=null; $('cap').hidden=true; anim=null; shown=0; desm=0; desmDir=0; reg=null; th=tw=tb=tl=1; applyState(); };
+$('placas').onclick = ()=>{ setPlates(!showPlates); applyState(); };
+$('desm').onclick = ()=>{ rol=null; mot=null; mW=mL=0; grT=null; cun=null; tcV=0; anim=null; shown=ETAPAS.length; setPlates(true); desmDir = desm>1 ? -1 : 1; if(reduce){ desm = desmDir>0?2:0; desmDir=0; } applyState(); };
+
+for(const [id,key] of [['L','L'],['W','W'],['D','D'],['V','vao'],['PR','prL']]){
+  $(id).addEventListener('input', e=>{ P[key]=+e.target.value; P.D=Math.max(P.D, P.prD+P.nDeg*P.esp+150); P.prL=Math.min(P.prL, P.L-P.nDeg*P.piso-1000); desm=0; desmDir=0; reg=null; th=tw=tb=tl=1; build(); });
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  if(anim){
+    if(performance.now()-anim.t0 > dur(anim.i)+150){ shown=anim.i+1; anim = anim.i+1<ETAPAS.length ? {i:anim.i+1,t0:performance.now()} : null; }
+    applyState();
+  }
+  if(desmDir){ const prev=desm; desm=Math.min(2,Math.max(0,desm+desmDir*0.012)); if(desm===0||desm===2||(prev<1)!==(desm<1)) applyState(); if(desm===0||desm===2) desmDir=0; }
+  // 1) portais recolhem (exagerado 60 mm para ver); 2) piscina sobe, gira 180° e assenta ao lado
+  const r = Math.min(1,desm);
+  if(reg){ const tt=(performance.now()-reg.t0)/1000;
+    th = Math.min(1,Math.max(0,(tt-0.8)/2.0)); tw = Math.min(1,Math.max(0,(tt-3.0)/1.8)); tl = Math.min(1,Math.max(0,(tt-5.0)/2.0)); tb = Math.min(1,Math.max(0,(tt-7.2)/0.6));
+    const msg = tt<2.9 ? '1 · Altura: montante interno sobe' : tt<4.9 ? '2 · Largura: viga abre' : tt<7.1 ? '3 · Comprimento: os pares correm no trilho' : '4 · Travando com borboleta';
+    $('fase').textContent = msg; if(tt>8){ reg=null; $('fase').textContent='Altura, largura e comprimento regulados'; } }
+  { const S1=segs(), xd=S1[S1.length-1].x0, dL=600, f=1-easeOut(tl);
+    for(const q of lenMovers){ q.obj.position.x = (q.x>=xd-1 ? -dL*((q.x-xd)/Math.max(1,P.L-xd))*f/1000 : 0) + (rolOff ? (rolOff.get(q.x)||0)/1000 : 0) + (q.x<1 ? 1 : q.x>P.L-P.m-1 ? -1 : 0)*FOLGA*VIS*tcV/1000 + (q.x < motXg+1 ? CURm*VISm*mL/1000 : 0);
+      q.obj.visible = !(rolHide && rolHide.has(q.x)); } }
+  if(mot){ const tt=(performance.now()-mot.t0)/1000, E=x=>Math.min(1,Math.max(0,x)), ez=x=>{x=E(x);return x*x*(3-2*x);};
+    if(mot.modo==='w'||mot.modo==='l'){ const k=tt%8, v = ez((k-0.8)/2.4)*(1-ez((k-4.6)/2.4)); if(mot.modo==='w') mW=v; else mL=v;
+      $('fase').textContent = k<0.8 ? 'Na medida, motor parado = travado' : k<3.2 ? 'Motor gira: o pinhão anda na cremalheira e recolhe 15 mm' : k<4.6 ? 'Recolhido 15 mm' : 'Volta à medida'; }
+    else { mW = ez((tt-0.8)/1.6)*(1-ez((tt-7.4)/1.6)); mL = ez((tt-2.8)/1.6)*(1-ez((tt-7.4)/1.6));
+      $('fase').textContent = tt<0.8 ? 'Laminado: os dois motores parados seguram tudo na medida'
+        : tt<2.6 ? 'Motor 1 (largura): o lado móvel inteiro recolhe 15 mm; o outro lado fica fixo'
+        : tt<4.6 ? 'Motor 2 (comprimento): cabeceira da prainha + escada vêm juntas em direção ao fundo, os espelhos descolam'
+        : tt<7.2 ? 'Tudo descolado: guindaste tira a piscina por cima' : tt<9.2 ? 'Os dois motores voltam à medida (chegando sempre abrindo)' : 'Pronto para a próxima laminação';
+      if(tt>9.6) mot=null; } }
+  if(grDet) grDet.visible = !!grT;
+  if(grFrame){ let a=0, h=0;
+    if(grT){ const tt=((performance.now()-grT.t0)/1000)%8, E=x=>Math.min(1,Math.max(0,x));
+      const pull = easeOut(E((tt-1)/1.2)) * (1-easeOut(E((tt-5)/1.2)));
+      a = pull; h = pull;
+      $('fase').textContent = tt<1 ? 'Travado: grampo passou do ponto morto, quadro encostado no batente'
+        : tt<2.3 ? '1 · Puxa a catraca: o cabo destrava o grampo' : tt<5 ? '2 · O pé entra 15 mm e o quadro gira na dobradiça de cima'
+        : tt<6.3 ? '3 · Rearme (gabarito vazio): empurra a alavanca de volta' : 'Volta exata no batente, sem folga'; }
+    const I=grDetInfo; grFrame.rotation.x = -Math.atan(15*I.VISg*a/(I.Hh-150));
+    for(const hd of grHandles) hd.rotation.z = 0; for(const hd of grHandles) hd.rotation.x = -1.6*h; grCat.rotation.x = 0.9*h; }
+  if(cun){ const tt=(performance.now()-cun.t0)/1000, E=x=>Math.min(1,Math.max(0,x));
+    if(cun.semIcar){ tcV = 0.5-0.5*Math.cos(Math.PI*2*E(tt/6)); $('fase').textContent = tcV>0.02 ? 'Fuso: barra e cames recolhem os lados e as cabeceiras' : 'Medida de laminação'; if(tt>6.5) cun.t0=performance.now(); }
+    else { tcV = easeOut(E((tt-0.6)/3)) * (1-easeOut(E((tt-8)/2.6)));
+      cun.lift = 2.2*easeOut(E((tt-4)/2.2));
+      { const op = 0.86 - 0.5*E(tt/0.6)*(1-E((tt-3.6)/0.6)); for(const id of PLS) for(const me of G[id].userData.plates) me.material.opacity = op; }   // placas meio transparentes enquanto o fuso fecha
+      $('fase').textContent = tt<3.8 ? '1 · Gira o fuso: laterais e cabeceiras recolhem 40 mm' : tt<7.5 ? '2 · Guindaste tira a piscina por cima' : tt<10.8 ? '3 · Gira de volta: o gabarito volta à medida' : 'Pronto para a próxima laminação';
+      if(tt>11){ cun.fim=true; } } }
+  if(rol){ const tt=(performance.now()-rol.t0)/1000, xs=[...new Set(lenMovers.map(q=>q.x))].sort((a,c)=>a-c), fora=x=>-(x+P.borda+900);
+    rolOff=new Map(); rolHide=new Set(); const n=xs.length, dt=0.45, dur=0.9;
+    if(rol.dir>0){ // MONTAR: trilhos no chão; cada par entra pela frente rolando (o de trás primeiro), depois abre a largura e sobe a altura
+      xs.slice().reverse().forEach((x,i)=>{ const p=Math.min(1,Math.max(0,(tt-0.4-i*dt)/dur)); rolOff.set(x, fora(x)*(1-easeOut(p))); if(p<=0) rolHide.add(x); });
+      const t1=0.4+(n-1)*dt+dur+0.3; tw=Math.min(1,Math.max(0,(tt-t1)/1.4)); th=Math.min(1,Math.max(0,(tt-t1-1.5)/1.4)); tb=Math.min(1,Math.max(0,(tt-t1-3)/0.6));
+      $('fase').textContent = tt<t1 ? '1 · Portais entram pela frente, rolando no trilho, até o batente' : tt<t1+1.5 ? '2 · Abre a largura' : tt<t1+3 ? '3 · Sobe a altura' : '4 · Trava tudo com borboleta';
+      if(tt>t1+3.8){ rol=null; } }
+    else { // DESMONTAR: solta as borboletas, fecha a largura, baixa a altura, a piscina sai por cima e os pares saem rolando pela frente
+      tb=1-Math.min(1,Math.max(0,tt/0.6)); tw=1-Math.min(1,Math.max(0,(tt-0.6)/1.2)); th=1-Math.min(1,Math.max(0,(tt-1.9)/1.0));
+      const lift=Math.min(1,Math.max(0,(tt-3.0)/1.3)); rol.lift = 1.8*easeOut(lift);
+      const t2=4.5; xs.forEach((x,i)=>{ const p=Math.min(1,Math.max(0,(tt-t2-i*dt)/dur)); rolOff.set(x, fora(x)*easeOut(p)); if(p>=1) rolHide.add(x); });
+      $('fase').textContent = tt<0.6 ? '1 · Solta as borboletas' : tt<1.9 ? '2 · Fecha a largura: as paredes soltam' : tt<3.0 ? '3 · Baixa a altura: o fundo solta' : tt<t2 ? '4 · Piscina sai por cima (talha/pórtico)' : '5 · Os pares saem rolando pela frente, um por um';
+      if(tt>t2+(n-1)*dt+dur+0.5){ rol=null; } }
+    if(!rol){ $('fase').textContent = rolHide.size ? 'Gabarito desmontado: trilhos ficam no chão' : 'Portais no lugar e travados'; } }
+  else if(rolOff){ rolOff=null; rolHide=null; }
+  for(const q of teles){ if(q.kind==='h') q.obj.position.y = -q.dz*(1-easeOut(th))/1000; }
+  for(const q of retractables){ const tq = teles.find(t=>t.obj===q.obj && t.kind==='w'); q.obj.position.z = q.dir>0 ? -((tq?2*tq.dw*(1-easeOut(tw)):0)/1000 + 0.06*r + FOLGA*VIS*tcV/1000 + CURm*VISm*mW/1000) : 0; }
+  if(motGrp){ motGrp.position.x = CURm*VISm*mL/1000; motCantB.position.x = motGrp.position.x; for(const pn of motPinsW) pn.rotation.x = baseSide[1].position.z*1000/18; motPin2.rotation.z = -CURm*VISm*mL/18; }
+  if(mecBar){ mecBar.position.x = -FOLGA*VIS*tcV/1000; mecNut.position.x = FOLGA*VIS*tcV/1000; mecCrank.rotation.x = tcV*Math.PI*2*10; }
+  exV += (exT-exV)*0.06; for(const q of explode) q.obj.position.x = q.off*easeOut(Math.min(1,Math.max(0,exV)))/1000;
+  for(const bo of bolts) bo.scale.setScalar(Math.max(0.001, tb));
+  const f = Math.max(0,desm-1), e = f<.5 ? 2*f*f : 1-Math.pow(-2*f+2,2)/2;
+  plates.rotation.x = Math.PI*e;
+  plates.position.y = ((P.zb + 54 + P.D)/1000)*e + Math.sin(Math.PI*e)*1.4 + (rol&&rol.lift||0) + (cun&&cun.lift||0);
+  plates.position.z = ((P.W + 1800)/1000)*e;
+  if(lgA){ const tt=(performance.now()-lgA.t0)/1000, sl=Math.min(1,Math.max(0,(tt-0.9)/2.4)), cp=Math.min(1,Math.max(0,(tt-3.5)/0.9));
+    for(const q of linkSlides){ q.obj.position.x = (1-easeOut(sl))*q.gap*0.4/1000; }
+    $('fase').textContent = tt<3.4 ? 'O 40×40 com rasgo corre dentro da luva 50×50' : tt<4.5 ? 'Apertando a borboleta' : 'Pares ligados: o gabarito não balança';
+    if(tt>4.6){ lgA=null; } }
+  else for(const q of linkSlides){ q.obj.position.x = 0; }
+  if(camTw){ const k=Math.min(1,(performance.now()-camTw.t0)/900), e2=easeOut(k);
+    ctr.target.lerpVectors(camTw.ft,camTw.tt,e2); cam.position.lerpVectors(camTw.fe,camTw.te,e2); if(k>=1) camTw=null; }
+  ctr.update(); renderer.render(scene,cam);
+}
+resize(); build(); applyState(); loop();
+})();
+</script>
+
+</body></html>
