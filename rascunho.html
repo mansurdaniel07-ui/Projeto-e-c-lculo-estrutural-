@@ -1858,7 +1858,7 @@ function laco(){requestAnimationFrame(laco);if($('palco').hidden)return;ctrl.upd
 laco();
 
 /* ===== abas ===== */
-const GABARITOS=[['piscina','Piscina','Gabarito modular em quadros'],['tanque','Tanque retangular','Gabarito'],['cilindro','Tanque cilíndrico','Gabarito · mandril'],['mesa','Mesa','Estrutura'],['molde','Berço de molde','Estrutura'],['escada','Escada','Estrutura'],['corrimao','Corrimão','Estrutura'],['capota','Capota em arco','Estrutura']];
+const GABARITOS=[['piscina&pdf=1','📄 Piscina pelo PDF do cliente','Manda o projeto com as medidas de dentro e o gabarito sai pronto'],['piscina','Piscina','Gabarito modular em quadros'],['tanque','Tanque retangular','Gabarito'],['cilindro','Tanque cilíndrico','Gabarito · mandril'],['mesa','Mesa','Estrutura'],['molde','Berço de molde','Estrutura'],['escada','Escada','Estrutura'],['corrimao','Corrimão','Estrutura'],['capota','Capota em arco','Estrutura']];
 function gabMonta(){const el=document.getElementById('gabaritos');if(!el)return;el.innerHTML=GABARITOS.map(([k,n,d])=>`<div><span data-g="${k}" style="cursor:pointer;flex:1"><b>${n}</b><br><small class="sub">${d}</small></span></div>`).join('');el.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{location.href='index.html?modelo='+e.dataset.g+'&rasc=1'})}
 gabMonta();
 function aba(a){document.querySelectorAll('[data-aba]').forEach(b=>b.classList.toggle('on',b.dataset.aba===a));document.querySelectorAll('[data-sec]').forEach(s=>s.hidden=s.dataset.sec!==a);

@@ -153,6 +153,7 @@ textarea{width:100%;height:120px;background:#15171a;color:var(--tx);border:1px s
     <label class="btn mic" id="anx" title="Mandar PDF ou foto">📎<input type="file" id="arq" accept="application/pdf,image/*" multiple style="display:none"></label>
     <div class="btn on" id="bEnviar">Enviar</div>
   </div>
+  <label class="btn" id="bPiscPDF" style="display:block;margin-top:8px;text-align:center;border-color:var(--or)">📄 Gabarito de piscina pelo PDF do cliente<br><span class="sub" style="font-size:11px">manda o PDF/fotos com as medidas de DENTRO da piscina: o app preenche comprimento, largura, profundidade, prainha, escada, banco…</span><input type="file" id="arqPisc" accept="application/pdf,image/*" multiple style="display:none"></label>
   <div class="chips" id="anexos"></div>
   <div class="status" id="status"></div>
   <div class="askrow"><div class="btn" id="bNovoProj" style="padding:9px 6px;font-size:13px">Novo projeto</div><div class="btn" id="bFalar" style="display:none;padding:9px 6px;font-size:13px">🔊 Ler respostas</div></div>
@@ -1781,7 +1782,7 @@ VOCÊ ESTÁ DENTRO DO APP, conversando com o serralheiro/projetista (ele fala po
 - Pergunta ou conversa sem mudança? "modelo": null e "valores": null.
 - Se não tem modelo atual, monte um do zero a partir do pedido.
 - BLOCOS: se o modelo atual tem "blocos" (ex.: piscina com prainha, escada, banco, hidro), cada parte é um bloco em "mods" (tipo, uid e campos do tipo; lados: Cabeceira A = início do comprimento, Cabeceira B, Lateral 1, Lateral 2). Para pôr, tirar ou mudar blocos mande "valores": {"mods": [lista COMPLETA de blocos]}, mantendo o uid dos que continuam.`;
-let sampler=null,ditado=null,falador=null,ocup=false,REC=false,ANEXOS=[],CHAT=store('dc-estr-chat')||[],FALAR=!!store('dc-estr-falar');
+let PISC_PDF=false,sampler=null,ditado=null,falador=null,ocup=false,REC=false,ANEXOS=[],CHAT=store('dc-estr-chat')||[],FALAR=!!store('dc-estr-falar');
 const norm=DC.norm;
 function addChat(quem,txt){CHAT.push({q:quem,t:txt});CHAT=CHAT.slice(-30);store('dc-estr-chat',CHAT);mostrarChat();}
 function mostrarChat(){const c=$('chat');c.style.display=CHAT.length?'':'none';
@@ -1886,18 +1887,20 @@ async function enviar(){
   if(SEL.length&&LAST.M){const ms=SEL.map(k=>LAST.M.find(m=>chaveM(m)===k)).filter(Boolean);if(ms.length)prompt+='PEÇA(S) SELECIONADA(S) NA TELA (o usuário tocou nelas; "essa peça" = estas): '+ms.map(m=>`grupo ${m.g}, de [${m.pts[0].map(Math.round)}] a [${m.pts[m.pts.length-1].map(Math.round)}] mm, corte ${m.lenCorte||m.len} mm`).join(' ; ')+'\n\n';}
   if((MOD.ajustes||[]).length)prompt+='AJUSTES MANUAIS feitos na tela (incorpore no código novo se mandar modelo): '+JSON.stringify(MOD.ajustes)+'\n\n';
   prompt+='NOVA MENSAGEM DO USUÁRIO: '+(txt||'Monte a estrutura de ferro (gabarito) da peça do projeto anexado.');
+  if(ANEXOS.length&&MOD&&MOD.preset==='piscina')prompt+='\n\nPISCINA PELO PROJETO DO CLIENTE: o modelo atual é o gabarito de piscina pronto do app. NÃO mande "modelo". Mande só "valores": C (comprimento), L (largura), H (profundidade MAIS FUNDA) com as medidas INTERNAS da piscina tiradas do desenho, em mm, exatamente como estão (sem somar nem descontar nada: o gabarito fica com essa medida por fora e as placas vão por fora dele, então o lado de dentro da piscina sai na medida). E "mods" = lista COMPLETA da forma: prainha (lado, avanço para dentro, profundidade, largura), escada (lado, nº de degraus, espelho, piso, largura, encostar/afastamento), banco, hidro, como estiverem no desenho. Converta m/cm para mm. Na "fala": liste em linhas curtas as medidas que você leu (comprimento, largura, profundidades, prainha, escada, banco), e diga claramente o que NÃO estava no desenho e você chutou.';
   if(ANEXOS.length)prompt+='\n\nANEXOS: '+ANEXOS.length+' imagem(ns) do projeto/desenho do cliente ('+ANEXOS.map(a=>a.nome).join(', ')+'). Tire as medidas e a forma deles; o que não estiver legível, chute um valor típico, pergunte na fala e coloque em "perguntas".';
   let msgs=[{role:'user',content:prompt}];const imgs=ANEXOS.map(a=>a.blob);
   for(let tent=0;tent<2;tent++){
     try{
       const op={modelTier:'complex'};if(imgs.length)op.images=imgs;
       const r=await sampler(msgs,op),j=lerJSON(r.text);
+      if(j.modelo&&PISC_PDF&&j.valores)delete j.modelo;
       if(j.modelo){validar(j.modelo);j.modelo.deClaude=true;delete j.modelo.preset;carregar(j.modelo);}
       else if(j.valores&&MOD){for(const k in j.valores)if(MOD.parametros.some(p=>p.id===k))VAL[k]=j.valores[k];
         if(Array.isArray(j.valores.mods)&&tiposBloco())VAL.mods=j.valores.mods.filter(b=>b&&tiposBloco()[b.tipo]).map(b=>{const n=novoBloco(b.tipo);const o=Object.assign(n,b);delete o.nome;if(!b.uid)o.uid=n.uid;return o});montarUI();upd();}
       if(Array.isArray(j.componentes)&&MOD){MOD.comp=j.componentes.filter(c=>c&&c.nome).map(c=>({sec:String(c.sec||'Outros'),nome:String(c.nome),qtd:String(c.qtd||'1')}));upd();}
       const f=j.fala||(j.modelo?'Montei. Confere as medidas.':'Ok.');addChat('cl',f);falar(f);
-      ANEXOS=[];mostrarAnexos();st.textContent='';break;
+      ANEXOS=[];mostrarAnexos();st.textContent='';PISC_PDF=false;break;
     }catch(e){
       if(e&&e.code){st.className='status err';st.textContent=e.code==='not_granted'?'Sem permissão para montar por descrição.':e.code==='rate_limited'?'Muitos pedidos seguidos, espere um pouco.':'Erro: '+(e.message||e.code);break;}
       if(tent===0){st.innerHTML='<span class="spin"></span>Corrigindo…';
@@ -1905,7 +1908,7 @@ async function enviar(){
       else{st.className='status err';st.textContent='Não consegui montar: '+e.message+'. Tente explicar de outro jeito.';}
     }
   }
-  ocup=false;$('bEnviar').style.opacity=1;
+  ocup=false;PISC_PDF=false;$('bEnviar').style.opacity=1;
 }
 function validar(m){
   if(!m||typeof m!=='object')throw new Error('modelo vazio');
@@ -1919,6 +1922,13 @@ $('pedido').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matc
 $('bNovoProj').onclick=()=>{CHAT=[];store('dc-estr-chat',CHAT);mostrarChat();NOVO=true;$('status').className='status';$('status').textContent='Projeto novo: diga o que quer montar.';$('pedido').focus();};
 
 // --- anexos (PDF / foto) ---
+$('arqPisc').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const st=$('status');st.className='status';
+  if(!MOD||MOD.preset!=='piscina'){carregar({...PR.piscina,preset:'piscina'});NOVO=false;}
+  ANEXOS=[];for(const f of fs){try{ANEXOS.push(...await DC.lerAnexos([f],t=>{st.innerHTML='<span class="spin"></span>'+t;}));}
+    catch(err){st.className='status err';st.textContent='Não consegui ler '+f.name+': '+(err.message||err);return;}}
+  if(ANEXOS.length>6)ANEXOS=ANEXOS.slice(0,6);mostrarAnexos();
+  if(!$('pedido').value.trim())$('pedido').value='Monte o gabarito desta piscina com as medidas de dentro do projeto do cliente.';
+  PISC_PDF=true;enviar();};
 const canvasBlob=DC.canvasBlob;
 $('arq').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const st=$('status');st.className='status';st.textContent='';
   for(const f of fs){try{ANEXOS.push(...await DC.lerAnexos([f],t=>{st.innerHTML=/Lendo/.test(t)?'<span class="spin"></span>'+t:t;}));if(/Lendo/.test(st.textContent))st.textContent='';}
@@ -1953,6 +1963,7 @@ setView('3d');
  if(k&&PR[k]){carregar({...PR[k],preset:k});mostrarInicio(false);}else mostrarInicio(true);
  if(q.get('rasc')){const b=document.createElement('div');b.id='barRasc';b.style.cssText='position:sticky;top:0;z-index:60;display:flex;gap:8px;padding:8px;background:#F98202;align-items:center';
   b.innerHTML='<button id="bVoltaR" style="background:#fff;color:#222;border:0;border-radius:8px;padding:9px 12px;font-weight:700">← Voltar ao Rascunho</button><span style="flex:1;color:#1b1e21;font-size:13px">Ajuste as medidas do gabarito e depois</span><button id="bLevaR" style="background:#1b1e21;color:#fff;border:0;border-radius:8px;padding:9px 12px;font-weight:700">✏️ Levar para o Rascunho</button>';
-  document.body.prepend(b);$('bVoltaR').onclick=()=>location.href='rascunho.html';$('bLevaR').onclick=()=>$('bRasc').click();}}
+  document.body.prepend(b);$('bVoltaR').onclick=()=>location.href='rascunho.html';$('bLevaR').onclick=()=>$('bRasc').click();}
+ if(q.get('pdf')){const e=$('bPiscPDF');setTimeout(()=>{e.scrollIntoView({block:'center'});e.style.boxShadow='0 0 0 3px #F98202';$('status').textContent='Toque no botão laranja 📄 e escolha o PDF ou as fotos do cliente.';},400);}}
 
 </script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script></body></html>
