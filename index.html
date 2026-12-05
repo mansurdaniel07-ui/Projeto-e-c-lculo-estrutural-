@@ -305,7 +305,10 @@ function emPlacas(M){const PN=M.paineis;if(!PN||!PN.length)return;const pc=chapa
   /* recorte de polígono por semiplano (Sutherland–Hodgman) */
   const clip=(Q,f)=>{const o=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],fa=f(a),fb=f(b);if(fa>=0)o.push(a);if((fa>=0)!==(fb>=0)){const k=fa/(fa-fb);o.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}}return o};
   const area2=Q=>{let s=0;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];s+=a[0]*b[1]-b[0]*a[1]}return Math.abs(s)/2};
-  PN.forEach((pts,ix)=>{const nm=(PN.nomes||[])[ix]||'',ls=PN.lista?PN.lista[ix]:true,nv=PN.ns?PN.ns[ix]:null,push=q=>{nP.push(q);nN.push(nm);nL.push(ls);nV.push(nv)};
+  const BK=M.pnBack,NN0=M.pnN,nB=[],nNN=[];
+  PN.forEach((pts,ix)=>{const nm=(PN.nomes||[])[ix]||'',ls=PN.lista?PN.lista[ix]:true,nv=PN.ns?PN.ns[ix]:null,Bs=BK&&BK[ix],
+    dl=Bs&&Bs.length===pts.length?[0,1,2].map(k=>pts.reduce((s,p,i)=>s+Bs[i][k]-p[k],0)/pts.length):null,
+    push=q=>{nP.push(q);nN.push(nm);nL.push(ls);nV.push(nv);if(NN0)nNN.push(NN0[ix]);if(BK)nB.push(q===pts&&Bs?Bs:dl?q.map(p=>[p[0]+dl[0],p[1]+dl[1],p[2]+dl[2]]):null)};
     if(pts.length<3){push(pts);return}let n=[0,0,0];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1])}const ln=len(n);if(ln<1){push(pts);return}n=mul(n,1/ln);
     if(pts.some(q=>Math.abs(dot(sub(q,pts[0]),n))>2)){push(pts);return}/* não é plano: fica como está */
     let eu=null,best=0;for(let i=0;i<pts.length;i++){const d=sub(pts[(i+1)%pts.length],pts[i]),l=len(d);if(l>best){best=l;eu=mul(d,1/l)}}const ev=crs(n,eu),A=pts[0];
@@ -315,7 +318,7 @@ function emPlacas(M){const PN=M.paineis;if(!PN||!PN.length)return;const pc=chapa
     const op=[[big,small],[small,big]].map(([mu,mv])=>[corta(t0,t1,mu,cu),corta(r0,r1,mv,cv)]).sort((a,b)=>(a[0].length-1)*(a[1].length-1)-(b[0].length-1)*(b[1].length-1))[0],[tu,tv]=op;
     for(let i=1;i<tu.length;i++)for(let j=1;j<tv.length;j++){let C=clip(Q,q=>q[0]-tu[i-1]);C=clip(C,q=>tu[i]-q[0]);C=clip(C,q=>q[1]-tv[j-1]);C=clip(C,q=>tv[j]-q[1]);
       C=C.filter((a,k)=>{const b=C[(k+C.length-1)%C.length];return Math.hypot(a[0]-b[0],a[1]-b[1])>.5});if(C.length<3||area2(C)<100)continue;push(C.map(([t,r])=>add(add(A,mul(eu,t)),mul(ev,r))))}});
-  PN.length=0;PN.push(...nP);PN.nomes=nN;PN.lista=nL;PN.ns=nV}
+  PN.length=0;PN.push(...nP);PN.nomes=nN;PN.lista=nL;PN.ns=nV;if(BK)M.pnBack=nB;if(NN0)M.pnN=nNN}
 function chapaPorFora(M){
   const PN=M.paineis;if(!PN||!PN.length)return;
   const all=PN.flat(),c=[0,1,2].map(k=>all.reduce((s,p)=>s+p[k],0)/all.length);
@@ -517,7 +520,20 @@ PR.piscina={
     {id:'larg',nome:'Largura (0 = lado todo)',tipo:'num',valor:0},
     {id:'enc',nome:'Encostar',tipo:'sel',valor:'No centro',opcoes:['No centro','No canto inicial','No canto final']},
     {id:'afa',nome:'Afastamento do canto',tipo:'num',valor:0},
-    {id:'prainha',nome:'Começa depois da prainha do mesmo lado',tipo:'bool',valor:true}]},
+    {id:'prainha',nome:'Começa depois da prainha do mesmo lado',tipo:'bool',valor:true},
+    {id:'pisos',nome:'Pisos diferentes, de cima para baixo (ex.: 630, 315, 315) — vazio = todos iguais',tipo:'txt',valor:''},
+    {id:'espelhos',nome:'Espelhos diferentes, de cima para baixo (ex.: 315, 315, 236) — vazio = todos iguais',tipo:'txt',valor:''}]},
+   spa:{nome:'Spa',parametros:[
+    {id:'lado',nome:'Lado',tipo:'sel',valor:'Cabeceira A',opcoes:['Cabeceira A','Cabeceira B','Lateral 1','Lateral 2']},
+    {id:'comp',nome:'Medida de dentro ao longo do lado',tipo:'num',valor:1730},
+    {id:'larg',nome:'Medida de dentro para dentro da piscina',tipo:'num',valor:1730},
+    {id:'parede',nome:'Parede do spa (espessura, lado da piscina)',tipo:'num',valor:160},
+    {id:'borda',nome:'Topo da parede abaixo da borda',tipo:'num',valor:80},
+    {id:'assento',nome:'Largura do assento em volta',tipo:'num',valor:390},
+    {id:'profAssento',nome:'Profundidade do assento (da borda)',tipo:'num',valor:470},
+    {id:'profPoco',nome:'Profundidade do poço do meio (da borda)',tipo:'num',valor:950},
+    {id:'enc',nome:'Encostar',tipo:'sel',valor:'No canto final',opcoes:['No centro','No canto inicial','No canto final']},
+    {id:'afa',nome:'Afastamento do canto',tipo:'num',valor:0}]},
    banco:{nome:'Banco',parametros:[
     {id:'lado',nome:'Lado',tipo:'sel',valor:'Lateral 1',opcoes:['Cabeceira A','Cabeceira B','Lateral 1','Lateral 2']},
     {id:'comp',nome:'Comprimento no lado',tipo:'num',valor:3000},
@@ -549,14 +565,28 @@ PR.piscina={
     else if(b.tipo==='banco'||b.tipo==='hidro'){const[t,s0,s1]=faixa(b,b.comp);reg={b,t,s0,s1,n0:0,n1:b.larg,prof:()=>b.prof}}
     else if(b.tipo==='escada'){const[t,s0,s1]=faixa(b,b.larg);let off=0,d0=0;
       if(b.prainha){const pr=prainhas.find(p=>lado(p)===t);if(pr){off=pr.comp;d0=pr.prof}}
-      const pisos=Math.max(1,b.n);reg={b,t,s0,s1,n0:off,n1:off+pisos*b.piso,degraus:Array.from({length:pisos-1},(_,i)=>off+(i+1)*b.piso),prof:n=>d0+Math.min(pisos,Math.floor((n-off)/b.piso)+1)*b.espelho}}
+      const lst=v=>String(v||'').split(/[;,\s]+/).map(Number).filter(x=>x>0);let pl=lst(b.pisos),el=lst(b.espelhos);
+      if(pl.length||el.length){const n=Math.max(pl.length,el.length,1);while(pl.length<n)pl.push(b.piso);while(el.length<n)el.push(b.espelho);
+        const ac=[];pl.reduce((a,v)=>(ac.push(a+v),a+v),off);const dd=[];el.reduce((a,v)=>(dd.push(a+v),a+v),d0);
+        reg={b,t,s0,s1,n0:off,n1:ac[n-1],degraus:ac.slice(0,-1),prof:nn=>{let k=0;while(k<n-1&&nn>ac[k])k++;return dd[k]}}}
+      else{const pisos=Math.max(1,b.n);reg={b,t,s0,s1,n0:off,n1:off+pisos*b.piso,degraus:Array.from({length:pisos-1},(_,i)=>off+(i+1)*b.piso),prof:n=>d0+Math.min(pisos,Math.floor((n-off)/b.piso)+1)*b.espelho}}}
+    else if(b.tipo==='spa'){const pa=Math.max(0,b.parede||0);let[t,s0,s1]=faixa(b,b.comp+2*pa);const Ls=comprLado(t);
+      /* parede só onde o spa não encosta na parede da piscina */
+      const w=b.comp+pa*((s0>1?1:0)+(s1<Ls-1?1:0));[t,s0,s1]=faixa(b,w);
+      const wa=s0>1?pa:0,wb=s1<Ls-1?pa:0,n1=b.larg+pa,as=Math.max(0,b.assento||0);
+      const si0=s0+wa,si1=s1-wb,ni1=b.larg;
+      reg={b,t,s0,s1,n0:0,n1,linS:[si0,si1,si0+as,si1-as],linN:[ni1,as,ni1-as],
+        prof:(nn,x,y)=>{const ss=t==='A'||t==='B'?y:x;if(ss<si0||ss>si1||nn>ni1)return b.borda;
+          if(as>0&&ss>si0+as&&ss<si1-as&&nn>as&&nn<ni1-as)return b.profPoco;return b.profAssento}}}
     if(reg){reg.r=rect(reg.t,reg.s0,reg.s1,reg.n0,reg.n1);R.push(reg)}}
   const nDe=(g,x,y)=>g.t==='A'?x:g.t==='B'?L-x:g.t==='L1'?y:W-y;
   const f=(x,y)=>{x=Math.min(Math.max(x,EPS),L-EPS);y=Math.min(Math.max(y,EPS),W-EPS);let d=P.H;
-    for(const g of R){const[x0,y0,x1,y1]=g.r;if(x>x0&&x<x1&&y>y0&&y<y1)d=Math.min(d,g.prof(nDe(g,x,y)))}return d;};
+    for(const g of R){const[x0,y0,x1,y1]=g.r;if(x>x0&&x<x1&&y>y0&&y<y1)d=Math.min(d,g.prof(nDe(g,x,y),x,y))}return d;};
   /* pontos obrigatórios: bordas de cada bloco e de cada degrau */
   let bx=[],yb=[];
-  for(const g of R){bx.push(g.r[0],g.r[2]);yb.push(g.r[1],g.r[3]);for(const nd of g.degraus||[]){const p=xy(g.t,g.s0,nd);if(g.t==='A'||g.t==='B')bx.push(p[0]);else yb.push(p[1])}}
+  for(const g of R){bx.push(g.r[0],g.r[2]);yb.push(g.r[1],g.r[3]);for(const nd of g.degraus||[]){const p=xy(g.t,g.s0,nd);if(g.t==='A'||g.t==='B')bx.push(p[0]);else yb.push(p[1])}
+    for(const sv of g.linS||[]){const p=xy(g.t,sv,0);if(g.t==='A'||g.t==='B')yb.push(p[1]);else bx.push(p[0])}
+    for(const nd of g.linN||[]){const p=xy(g.t,g.s0,nd);if(g.t==='A'||g.t==='B')bx.push(p[0]);else yb.push(p[1])}}
   bx=[...new Set(bx.map(Math.round))].filter(x=>x>30&&x<L-30);yb=[...new Set(yb.map(Math.round))].filter(y=>y>30&&y<W-30);
   /* grade da forma: células com profundidade constante */
   const cx=[...new Set([0,L,...bx])].sort((a,b)=>a-b),cy=[...new Set([0,W,...yb])].sort((a,b)=>a-b),nx=cx.length-1,ny=cy.length-1;
@@ -1377,12 +1407,12 @@ function montarBlocos(){const box=$('blocos');if(!box)return;const T=tiposBloco(
   const nm=nomesBlocos();
   box.innerHTML=`<div class="ttl">${esc(MOD.blocos.titulo||'Blocos')}</div><div class="sub" style="margin:-2px 0 8px">${esc(MOD.blocos.dica||'Cada parte é um bloco: adicione, duplique ou tire.')} Lados: cabeceira A (início do comprimento), cabeceira B, lateral 1, lateral 2.</div>`+
     (VAL.mods||[]).map((b,i)=>{const tp=T[b.tipo];if(!tp)return'';return `<div class="bloco" data-i="${i}"><div class="bh"><i style="background:${CORBL[i%CORBL.length]}"></i><b>${esc(nm[i])}</b><span class="bx" data-dup="${i}" title="Duplicar">⧉</span><span class="bx" data-del="${i}" title="Tirar">✕</span></div><div class="grid">`+
-      tp.parametros.map(q=>q.tipo==='bool'?`<label class="f swl"><span>${esc(q.nome)}</span><input type="checkbox" data-k="${q.id}" ${b[q.id]?'checked':''}></label>`:q.tipo==='sel'?`<label class="f">${esc(q.nome)}<select data-k="${q.id}">${q.opcoes.map(o=>`<option${o===b[q.id]?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`:`<label class="f">${esc(q.nome)}${q.tipo==='int'?'':' (mm)'}<input type="number" step="${q.tipo==='int'?1:'any'}" data-k="${q.id}" value="${b[q.id]}"></label>`).join('')+`</div></div>`}).join('')+
+      tp.parametros.map(q=>q.tipo==='bool'?`<label class="f swl"><span>${esc(q.nome)}</span><input type="checkbox" data-k="${q.id}" ${b[q.id]?'checked':''}></label>`:q.tipo==='sel'?`<label class="f">${esc(q.nome)}<select data-k="${q.id}">${q.opcoes.map(o=>`<option${o===b[q.id]?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`:q.tipo==='txt'?`<label class="f">${esc(q.nome)}<input type="text" data-k="${q.id}" value="${esc(String(b[q.id]??''))}"></label>`:`<label class="f">${esc(q.nome)}${q.tipo==='int'?'':' (mm)'}<input type="number" step="${q.tipo==='int'?1:'any'}" data-k="${q.id}" value="${b[q.id]}"></label>`).join('')+`</div></div>`}).join('')+
     `<div class="row" style="grid-template-columns:1fr auto;margin-top:8px"><select id="novoTipo">${Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.nome)}</option>`).join('')}</select><div class="btn on" id="bAddBloco">+ Adicionar bloco</div></div>`;
   box.querySelectorAll('.bloco').forEach(el=>{const b=VAL.mods[+el.dataset.i],tp=T[b.tipo];
     el.querySelectorAll('[data-k]').forEach(inp=>{const q=tp.parametros.find(x=>x.id===inp.dataset.k);
-      const set=()=>{if(q.tipo==='bool')b[q.id]=inp.checked;else if(q.tipo==='sel')b[q.id]=inp.value;else{const v=parseFloat(inp.value);if(!isFinite(v))return;b[q.id]=q.tipo==='int'?Math.round(v):v}upd()};
-      inp.addEventListener(q.tipo==='bool'||q.tipo==='sel'?'change':'input',set)})});
+      const set=()=>{if(q.tipo==='bool')b[q.id]=inp.checked;else if(q.tipo==='sel'||q.tipo==='txt')b[q.id]=inp.value;else{const v=parseFloat(inp.value);if(!isFinite(v))return;b[q.id]=q.tipo==='int'?Math.round(v):v}upd()};
+      inp.addEventListener(q.tipo==='bool'||q.tipo==='sel'||q.tipo==='txt'?'change':'input',set)})});
   box.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{VAL.mods.splice(+e.dataset.del,1);montarBlocos();upd()});
   box.querySelectorAll('[data-dup]').forEach(e=>e.onclick=()=>{const o=clone(VAL.mods[+e.dataset.dup]);o.uid=novoBloco(o.tipo).uid;VAL.mods.splice(+e.dataset.dup+1,0,o);montarBlocos();upd()});
   $('bAddBloco').onclick=()=>{VAL.mods.push(novoBloco($('novoTipo').value));montarBlocos();upd()};legenda();}
@@ -1887,7 +1917,7 @@ async function enviar(){
   if(SEL.length&&LAST.M){const ms=SEL.map(k=>LAST.M.find(m=>chaveM(m)===k)).filter(Boolean);if(ms.length)prompt+='PEÇA(S) SELECIONADA(S) NA TELA (o usuário tocou nelas; "essa peça" = estas): '+ms.map(m=>`grupo ${m.g}, de [${m.pts[0].map(Math.round)}] a [${m.pts[m.pts.length-1].map(Math.round)}] mm, corte ${m.lenCorte||m.len} mm`).join(' ; ')+'\n\n';}
   if((MOD.ajustes||[]).length)prompt+='AJUSTES MANUAIS feitos na tela (incorpore no código novo se mandar modelo): '+JSON.stringify(MOD.ajustes)+'\n\n';
   prompt+='NOVA MENSAGEM DO USUÁRIO: '+(txt||'Monte a estrutura de ferro (gabarito) da peça do projeto anexado.');
-  if(ANEXOS.length&&MOD&&MOD.preset==='piscina')prompt+='\n\nPISCINA PELO PROJETO DO CLIENTE: o modelo atual é o gabarito de piscina pronto do app. NÃO mande "modelo". Mande só "valores": C (comprimento), L (largura), H (profundidade MAIS FUNDA) com as medidas INTERNAS da piscina tiradas do desenho, em mm, exatamente como estão (sem somar nem descontar nada: o gabarito fica com essa medida por fora e as placas vão por fora dele, então o lado de dentro da piscina sai na medida). E "mods" = lista COMPLETA da forma: prainha (lado, avanço para dentro, profundidade, largura), escada (lado, nº de degraus, espelho, piso, largura, encostar/afastamento), banco, hidro, como estiverem no desenho. Converta m/cm para mm. Na "fala": liste em linhas curtas as medidas que você leu (comprimento, largura, profundidades, prainha, escada, banco), e diga claramente o que NÃO estava no desenho e você chutou.';
+  if(ANEXOS.length&&MOD&&MOD.preset==='piscina')prompt+='\n\nPISCINA PELO PROJETO DO CLIENTE: o modelo atual é o gabarito de piscina pronto do app. NÃO mande "modelo". Mande só "valores": C (comprimento), L (largura), H (profundidade MAIS FUNDA) com as medidas INTERNAS da piscina tiradas do desenho, em mm, exatamente como estão (sem somar nem descontar nada: o gabarito fica com essa medida por fora e as placas vão por fora dele, então o lado de dentro da piscina sai na medida). E "mods" = lista COMPLETA da forma: prainha (lado, avanço para dentro, profundidade, largura), escada (lado, nº de degraus, espelho, piso, largura, encostar/afastamento; se os degraus têm medidas DIFERENTES use "pisos" e "espelhos" como texto com a lista de cima para baixo, ex. "630, 315, 315, 315"; o último espelho chega no fundo), SPA (tipo "spa": caixa quadrada/retangular dentro da piscina com parede, assento em volta e poço no meio — comp e larg = medidas de DENTRO do spa, parede = espessura da parede do lado da piscina, borda = quanto o topo da parede fica abaixo da borda da piscina, assento = largura do assento em volta, profAssento e profPoco medidos da borda da piscina; encostado no canto com enc "No canto inicial"/"No canto final"), banco, hidro (hidro = só um nível; spa com assento e poço é "spa"), como estiverem no desenho. Lados: Cabeceira A = lado esquerdo do desenho em planta (início do comprimento), Cabeceira B = direito, Lateral 1 = de baixo, Lateral 2 = de cima; "No canto inicial" = perto da Lateral 1 (ou da Cabeceira A), "No canto final" = perto da Lateral 2 (ou da Cabeceira B). A largura L é a medida de dentro total (spa + parede + escada lado a lado devem fechar a largura). Converta m/cm para mm. Na "fala": liste em linhas curtas as medidas que você leu (comprimento, largura, profundidades, prainha, escada, banco), e diga claramente o que NÃO estava no desenho e você chutou.';
   if(ANEXOS.length)prompt+='\n\nANEXOS: '+ANEXOS.length+' imagem(ns) do projeto/desenho do cliente ('+ANEXOS.map(a=>a.nome).join(', ')+'). Tire as medidas e a forma deles; o que não estiver legível, chute um valor típico, pergunte na fala e coloque em "perguntas".';
   let msgs=[{role:'user',content:prompt}];const imgs=ANEXOS.map(a=>a.blob);
   for(let tent=0;tent<2;tent++){
