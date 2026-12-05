@@ -1400,7 +1400,7 @@ function upd(reset){
   draw(SEPARA?separados(M):M);
   LAST.M=M;
   const dims=`${Math.round(bbox.x1-bbox.x0)} × ${Math.round(bbox.y1-bbox.y0)} × ${Math.round(bbox.z1-bbox.z0)} mm`;
-  $('sub').textContent=(MOD.preset==='piscina'&&(M.blocos||[]).some(b=>b.nome)?`${Math.round(VAL.C)} × ${Math.round(VAL.L)} × ${Math.round(VAL.H)} mm por fora (estrutura modular) · ${(M.blocos||[]).filter(b=>b.nome).length} quadros parafusados`:dims+' · '+MOD.grupos.length+' grupo(s) de perfil');
+  $('sub').textContent=(MOD.preset==='piscina'&&(M.blocos||[]).some(b=>b.nome)?`${Math.round(VAL.C)} × ${Math.round(VAL.L)} × ${Math.round(VAL.H)} mm = medida de DENTRO da piscina (por fora do gabarito, placas por fora) · ${(M.blocos||[]).filter(b=>b.nome).length} quadros parafusados`:dims+' · '+MOD.grupos.length+' grupo(s) de perfil');
   const gid=[...new Set(M.map(m=>m.g))],GN=id=>MOD.grupos.find(g=>g.id===id)||MOD.grupos[0];
   const stock={};
   for(const id of gid){const g=GN(id);for(const m of M.filter(m=>m.g===id)){const pp=m.pf||g.perfil,k=perfNome(pp);(stock[k]=stock[k]||{p:pp,lens:[]}).lens.push(m.lenCorte||m.len);}}

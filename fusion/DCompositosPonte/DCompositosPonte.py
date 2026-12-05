@@ -8,6 +8,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 import ponte_rede  # noqa: E402
+import perfilar  # noqa: E402
 
 app = adsk.core.Application.get()
 ui = app.userInterface
@@ -233,7 +234,7 @@ def montar(m):
     ERRO1[0] = ''
     des = None if m.get('novo') else design_do(str(m.get('projeto', '')))
     if des:
-        return atualizar(des, m, nos)
+        return atualizar(des, m, nos) if m.get('corpo', True) else atualizar_linhas(des, m)
     doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
     adsk.doEvents()
     try:
@@ -287,6 +288,69 @@ def avisos(erros):
         aviso('%d ponta(s) não foram cortadas pelo Fusion (cortadas: %d).' % (CORTE[1], CORTE[0]))
     if erros and ERRO1[0]:
         aviso('%d perfil(is) não saíram no Fusion.\n%s' % (erros, ERRO1[0]))
+
+
+def atualizar_linhas(des, m):
+    """só linhas: mexe no próprio esboço (move pontos, põe as novas, tira as apagadas). Os perfis feitos
+    com o Perfilar não dependem do esboço, então nada mais é recalculado."""
+    zz = des.attributes.itemByName(NS, 'zup')
+    zup = (zz.value == '1') if zz else True
+    root = des.rootComponent
+    P, L = mapa(des, 'no'), mapa(des, 'barra')
+    sk = None
+    for sp in P.values():
+        try:
+            sk = sp.parentSketch
+            break
+        except Exception:
+            pass
+    if sk is None:
+        sk = root.sketches.add(root.xYConstructionPlane)
+        sk.name = 'Linhas do app (não apague)'
+    sk.isComputeDeferred = True
+    movidos, novos_n, novas, tiradas = 0, 0, 0, 0
+    try:
+        for n in m.get('nos', []):
+            alvo = sk.modelToSketchSpace(P3([n['x'], n['y'], n['z']], zup))
+            sp = P.get(n['id'])
+            if sp:
+                g = sp.geometry
+                if alvo.distanceTo(g) > 0.001:
+                    sp.move(adsk.core.Vector3D.create(alvo.x - g.x, alvo.y - g.y, alvo.z - g.z))
+                    movidos += 1
+            else:
+                sp = sk.sketchPoints.add(alvo)
+                sp.attributes.add(NS, 'no', n['id'])
+                P[n['id']] = sp
+                novos_n += 1
+        ids = set()
+        for b in m.get('barras', []):
+            ids.add(b['id'])
+            if b['id'] in L or b['a'] not in P or b['b'] not in P:
+                continue
+            pa, pb = P[b['a']], P[b['b']]
+            try:
+                if pa.parentSketch != sk:
+                    pa = sk.modelToSketchSpace(pa.worldGeometry)
+                if pb.parentSketch != sk:
+                    pb = sk.modelToSketchSpace(pb.worldGeometry)
+            except Exception:
+                pass
+            ln = sk.sketchCurves.sketchLines.addByTwoPoints(pa, pb)
+            ln.attributes.add(NS, 'barra', b['id'])
+            novas += 1
+        for bid, ln in L.items():
+            if bid not in ids:
+                try:
+                    ln.deleteMe()
+                    tiradas += 1
+                except Exception:
+                    pass
+    finally:
+        sk.isComputeDeferred = False
+    sk.isVisible = True
+    return {'cmd': 'montado', 'projeto': m.get('projeto'), 'nos': novos_n, 'barras': novas, 'corpos': 0, 'erros': 0,
+            'atualizado': True, 'novas': novas, 'mudadas': movidos, 'tiradas': tiradas, 'linhas': True, 'igual': not (movidos or novas or tiradas or novos_n)}
 
 
 def atualizar(des, m, nos):
@@ -509,6 +573,10 @@ def run(context):
         painel = ui.allToolbarPanels.itemById('SolidScriptsAddinsPanel')
         if painel and not painel.controls.itemById(BOTAO):
             painel.controls.addCommand(cd)
+        try:
+            perfilar.liga(app, ui)
+        except Exception:
+            aviso('Botão Perfilar não ligou:\n' + traceback.format_exc())
         ponte.inicia()
         if not ponte.pareado():
             r = ponte.novo_codigo()
@@ -526,6 +594,10 @@ def stop(context):
             ponte.para()
         if _ev:
             app.unregisterCustomEvent(EVENTO)
+        try:
+            perfilar.desliga(ui)
+        except Exception:
+            pass
         painel = ui.allToolbarPanels.itemById('SolidScriptsAddinsPanel')
         c = painel.controls.itemById(BOTAO) if painel else None
         if c:
