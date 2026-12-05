@@ -1,0 +1,484 @@
+# D. Compósitos — Perfilar linhas no Fusion (rápido)
+# Marca as linhas do esboço, escolhe o tubo da nossa lista e cria todos os perfis de uma vez,
+# com meia-esquadria 45° ou 90°, sem um passo da linha do tempo por peça (corpo base único).
+# Tudo aqui em CENTÍMETROS (unidade interna do Fusion); medidas da lista em mm.
+import adsk.core, adsk.fusion, math, traceback
+
+POL = [('3/4"', 19.05), ('1"', 25.4), ('1 1/4"', 31.75), ('1 1/2"', 38.1), ('2"', 50.8), ('3"', 76.2)]
+TIPOS = [
+    ('quad', 'Metalon quadrado', [('%d×%d' % (v, v), v, v) for v in (20, 25, 30, 40, 50, 60, 80, 100)]),
+    ('ret', 'Metalon retangular', [('%d×%d' % (a, b), a, b) for a, b in ((30, 20), (40, 20), (50, 20), (50, 30), (60, 40), (80, 40), (100, 40), (100, 50))]),
+    ('red', 'Tubo redondo', [('Ø ' + t, v, v) for t, v in POL]),
+    ('cant', 'Cantoneira', [(t + ' × ' + t, v, v) for t, v in POL]),
+    ('chata', 'Barra chata', [(t, v, v) for t, v in POL]),
+]
+BITOLAS = [('Chapa 20 (0,90 mm)', .90), ('Chapa 18 (1,20 mm)', 1.20), ('Chapa 16 (1,50 mm)', 1.50), ('Chapa 14 (1,90 mm)', 1.90),
+           ('Chapa 13 (2,25 mm)', 2.25), ('Chapa 12 (2,65 mm)', 2.65), ('Chapa 11 (3,00 mm)', 3.00), ('3/16" (4,75 mm)', 4.75), ('1/4" (6,35 mm)', 6.35)]
+POS = ['Por FORA (a linha é a medida de fora)', 'No MEIO (linha no centro do tubo)', 'Por DENTRO (a linha é a medida de dentro)']
+CANTOS = ['Meia-esquadria 45°', '90° (a mais comprida passa)']
+
+
+# ---------------------------------------------------------------- vetores simples (listas de 3)
+def sub(a, b): return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+def add(a, b): return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+def mul(a, k): return [a[0] * k, a[1] * k, a[2] * k]
+def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def cross(a, b): return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+def norm(a): return math.sqrt(dot(a, a))
+def unit(a):
+    n = norm(a) or 1.0
+    return [a[0] / n, a[1] / n, a[2] / n]
+
+
+def eixos(d, up):
+    """e1 = largura (deitada), e2 = altura; para linha em pé, e1/e2 nos eixos de baixo"""
+    if abs(dot(d, up)) > 0.95:
+        ref = [1, 0, 0] if abs(d[0]) < 0.9 else [0, 1, 0]
+        e1 = unit(sub(ref, mul(d, dot(ref, d))))
+        e2 = unit(cross(d, e1))
+    else:
+        e2 = unit(sub(up, mul(d, dot(up, d))))
+        e1 = unit(cross(e2, d))
+    return e1, e2
+
+
+class Barra:
+    def __init__(s, i, A, B, ln):
+        s.i, s.A, s.B, s.ln = i, A, B, ln
+        s.L = norm(sub(B, A))
+        s.d = unit(sub(B, A))
+
+
+def meia(b, u):
+    """meia largura da seção da barra b medida na direção u"""
+    if b.tipo == 'red':
+        return b.a / 2 * math.sqrt(max(0.0, 1 - dot(b.d, u) ** 2))
+    return abs(dot(b.e1, u)) * b.a / 2 + abs(dot(b.e2, u)) * b.b / 2
+
+
+def junta(barras, tol=0.02):
+    """linhas seguidas na mesma reta viram uma peça só (o tubo passa inteiro)"""
+    pai = list(range(len(barras)))
+
+    def acha(x):
+        while pai[x] != x:
+            pai[x] = pai[pai[x]]
+            x = pai[x]
+        return x
+    for x in range(len(barras)):
+        for y in range(x + 1, len(barras)):
+            bx, by = barras[x], barras[y]
+            if abs(dot(bx.d, by.d)) < 0.9999:
+                continue
+            if any(norm(sub(p, q)) < tol for p in (bx.A, bx.B) for q in (by.A, by.B)):
+                pai[acha(x)] = acha(y)
+    grupos = {}
+    for k in range(len(barras)):
+        grupos.setdefault(acha(k), []).append(barras[k])
+    out = []
+    for g in grupos.values():
+        if len(g) == 1:
+            out.append(g[0])
+            continue
+        d = g[0].d
+        pts = [p for b in g for p in (b.A, b.B)]
+        ts = [dot(p, d) for p in pts]
+        A, B = pts[ts.index(min(ts))], pts[ts.index(max(ts))]
+        nb = Barra(g[0].i, A, B, [b.ln for b in g])
+        out.append(nb)
+    return out
+
+
+def calcula(barras, cfg, up):
+    """seção, deslocamento (por fora/dentro) e o que fazer em cada ponta"""
+    tol = 0.02   # cm
+    nos = []
+
+    def no_de(p):
+        for k, q in enumerate(nos):
+            if norm(sub(p, q)) < tol:
+                return k
+        nos.append(p)
+        return len(nos) - 1
+    for b in barras:
+        b.na, b.nb = no_de(b.A), no_de(b.B)
+    cen = [sum(p[i] for p in nos) / len(nos) for i in range(3)]
+    # barras que passam por um nó (o nó fica no meio delas)
+    passa = {}
+    for k, P in enumerate(nos):
+        for b in barras:
+            t = dot(sub(P, b.A), b.d)
+            if tol < t < b.L - tol and norm(sub(sub(P, b.A), mul(b.d, t))) < tol:
+                passa.setdefault(k, []).append(b)
+    viz = {}
+    for b in barras:
+        for k in (b.na, b.nb):
+            for o in barras:
+                if o is not b and (k in (o.na, o.nb)):
+                    viz.setdefault(b.i, []).append(o)
+            for o in passa.get(k, []):
+                if o is not b:
+                    viz.setdefault(b.i, []).append(o)
+        for k, lst in passa.items():
+            if b in lst:
+                for o in barras:
+                    if o is not b and k in (o.na, o.nb):
+                        viz.setdefault(b.i, []).append(o)
+    for b in barras:
+        b.tipo, b.a, b.b, b.t = cfg['tipo'], cfg['a'], cfg['b'], cfg['t']
+        # plano do quadro: normal que mais vizinhos dão (empate: o mais deitado)
+        cands = []
+        for o in viz.get(b.i, []):
+            n = cross(b.d, o.d)
+            if norm(n) > 1e-3:
+                n = unit(n)
+                if dot(n, up) < -1e-9 or (abs(dot(n, up)) <= 1e-9 and sum(n) < 0):
+                    n = mul(n, -1)
+                for c in cands:
+                    if abs(dot(c[1], n)) > 0.999:
+                        c[0] += 1
+                        break
+                else:
+                    cands.append([1, n])
+        if cands:
+            cands.sort(key=lambda c: (c[0], abs(dot(c[1], up))), reverse=True)
+            b.e2 = cands[0][1]
+            b.e1 = unit(cross(b.e2, b.d))
+        else:
+            b.e1, b.e2 = eixos(b.d, up)
+        if cfg.get('girar'):
+            b.e1, b.e2 = b.e2, b.e1
+        b.D = [0.0, 0.0, 0.0]
+        if cfg['pos'] != 1:
+            meio = mul(add(b.A, b.B), 0.5)
+            c = sub(cen, meio)
+            c = sub(c, mul(b.d, dot(c, b.d)))
+            s = 1 if cfg['pos'] == 0 else -1
+            for e, h in ((b.e1, b.a / 2), (b.e2, b.b / 2)):
+                v = dot(c, e)
+                if abs(v) > 0.5:      # o centro do projeto está para esse lado (mais de 5 mm)
+                    b.D = add(b.D, mul(e, s * h * (1 if v > 0 else -1)))
+        b.ponta = {}
+    # cada nó: quem passa, quem faz meia-esquadria, quem topa
+    por_no = {}
+    for b in barras:
+        por_no.setdefault(b.na, []).append((b, 'a'))
+        por_no.setdefault(b.nb, []).append((b, 'b'))
+    for k, lst in por_no.items():
+        P = nos[k]
+        us = {}
+        for b, p in lst:
+            us[(b.i, p)] = b.d if p == 'a' else mul(b.d, -1)   # direção para dentro da barra
+        if passa.get(k):
+            for b, p in lst:
+                u = us[(b.i, p)]
+                b.ponta[p] = ('t', max(dot(o.D, u) + meia(o, u) for o in passa[k]))
+            continue
+        if len(lst) == 1:
+            b, p = lst[0]
+            lst[0][0].ponta[p] = ('t', 0.0)
+            continue
+        # par principal
+        par = None
+        for x in range(len(lst)):
+            for y in range(x + 1, len(lst)):
+                ux, uy = us[(lst[x][0].i, lst[x][1])], us[(lst[y][0].i, lst[y][1])]
+                if dot(ux, uy) < -0.999:
+                    par = ('col', x, y)
+        if par is None:
+            best = None
+            for x in range(len(lst)):
+                for y in range(x + 1, len(lst)):
+                    ux, uy = us[(lst[x][0].i, lst[x][1])], us[(lst[y][0].i, lst[y][1])]
+                    n = cross(ux, uy)
+                    if norm(n) < 1e-6:
+                        continue
+                    sc = abs(dot(unit(n), up)) + (0.5 if abs(dot(ux, uy)) < 0.05 else 0)
+                    if best is None or sc > best[0]:
+                        best = (sc, x, y)
+            par = ('can', best[1], best[2]) if best else ('col', 0, 1)
+        _, x, y = par
+        prin = [lst[x], lst[y]]
+        outros = [z for j, z in enumerate(lst) if j not in (x, y)]
+        bx, px = lst[x]
+        by, py = lst[y]
+        ux, uy = us[(bx.i, px)], us[(by.i, py)]
+        if par[0] == 'col':
+            bx.ponta[px] = ('t', 0.0)
+            by.ponta[py] = ('t', 0.0)
+        elif cfg['cantos'] == 0:
+            # meia-esquadria: plano pelo encontro das linhas deslocadas, normal ux − uy
+            p1, p2 = add(P, bx.D), add(P, by.D)
+            w = sub(p1, p2)
+            a_, b_, c_ = dot(ux, ux), dot(ux, uy), dot(uy, uy)
+            d_, e_ = dot(ux, w), dot(uy, w)
+            den = a_ * c_ - b_ * b_ or 1e-9
+            s1 = (b_ * e_ - c_ * d_) / den
+            s2 = (a_ * e_ - b_ * d_) / den
+            Pc = mul(add(add(p1, mul(ux, s1)), add(p2, mul(uy, s2))), 0.5)
+            nrm = unit(sub(ux, uy))
+            bx.ponta[px] = ('p', Pc, nrm)              # fica o lado +nrm
+            by.ponta[py] = ('p', Pc, mul(nrm, -1))
+        else:
+            lx = bx.L
+            ly = by.L
+            pas, top = ((bx, px, ux), (by, py, uy)) if lx >= ly else ((by, py, uy), (bx, px, ux))
+            bp, pp, up_ = pas
+            bt, pt, ut = top
+            bp.ponta[pp] = ('t', dot(bt.D, up_) - meia(bt, up_))
+            bt.ponta[pt] = ('t', dot(bp.D, ut) + meia(bp, ut))
+        for b, p in outros:
+            u = us[(b.i, p)]
+            b.ponta[p] = ('t', max(dot(o.D, u) + meia(o, u) for o, _ in prin))
+    return nos
+
+
+def caixa(tbm, c, l, w, L, W, H):
+    obb = adsk.core.OrientedBoundingBox3D.create(adsk.core.Point3D.create(*c), adsk.core.Vector3D.create(*l), adsk.core.Vector3D.create(*w), L, W, H)
+    return tbm.createBox(obb)
+
+
+def corpo_de(tbm, b, ext):
+    """corpo temporário da barra b, comprido além das pontas (ext em cm)"""
+    O = add(b.A, b.D)
+    t0, t1 = -ext, b.L + ext
+    meio = add(O, mul(b.d, (t0 + t1) / 2))
+    Lc = t1 - t0
+    a, bb, t = b.a, b.b, b.t
+    if b.tipo == 'red':
+        p0, p1 = add(O, mul(b.d, t0)), add(O, mul(b.d, t1))
+        P0, P1 = adsk.core.Point3D.create(*p0), adsk.core.Point3D.create(*p1)
+        out = tbm.createCylinderOrCone(P0, a / 2, P1, a / 2)
+        if t * 2 < a:
+            inn = tbm.createCylinderOrCone(P0, a / 2 - t, P1, a / 2 - t)
+            tbm.booleanOperation(out, inn, adsk.fusion.BooleanTypes.DifferenceBooleanType)
+        return out
+    if b.tipo in ('quad', 'ret'):
+        out = caixa(tbm, meio, b.d, b.e1, Lc, a, bb)
+        if t * 2 < min(a, bb):
+            inn = caixa(tbm, meio, b.d, b.e1, Lc + 1, a - 2 * t, bb - 2 * t)
+            tbm.booleanOperation(out, inn, adsk.fusion.BooleanTypes.DifferenceBooleanType)
+        return out
+    if b.tipo == 'cant':
+        # L com o canto para fora (lado −e1/−e2 do retângulo a×b)
+        c1 = add(meio, mul(b.e2, -bb / 2 + t / 2))
+        out = caixa(tbm, c1, b.d, b.e1, Lc, a, t)
+        c2 = add(meio, mul(b.e1, -a / 2 + t / 2))
+        aba = caixa(tbm, c2, b.d, b.e1, Lc, t, bb)
+        tbm.booleanOperation(out, aba, adsk.fusion.BooleanTypes.UnionBooleanType)
+        return out
+    # barra chata: largura a, espessura t
+    return caixa(tbm, meio, b.d, b.e1, Lc, a, t)
+
+
+def corta(tbm, corpo, P, nrm_tira, S):
+    """tira do corpo tudo que fica do lado nrm_tira do plano por P"""
+    n = unit(nrm_tira)
+    ref = [1, 0, 0] if abs(n[0]) < 0.9 else [0, 1, 0]
+    w = unit(cross(n, ref))
+    c = add(P, mul(n, S / 2))
+    tbm.booleanOperation(corpo, caixa(tbm, c, n, w, S, S, S), adsk.fusion.BooleanTypes.DifferenceBooleanType)
+
+
+def faz_corpos(barras, cfg, up):
+    tbm = adsk.fusion.TemporaryBRepManager.get()
+    barras = junta(barras)
+    calcula(barras, cfg, up)
+    ext = max(cfg['a'], cfg['b']) * 2 + 1
+    out = []
+    for b in barras:
+        S = (max(cfg['a'], cfg['b']) + ext) * 6 + 10
+        corpo = corpo_de(tbm, b, ext)
+        for p in ('a', 'b'):
+            info = b.ponta.get(p, ('t', 0.0))
+            base = b.A if p == 'a' else b.B
+            u = b.d if p == 'a' else mul(b.d, -1)          # para dentro da barra
+            if info[0] == 'p':
+                corta(tbm, corpo, info[1], mul(info[2], -1), S)
+            else:
+                Pt = add(add(base, b.D), mul(u, info[1]))
+                corta(tbm, corpo, Pt, mul(u, -1), S)
+        # medida de corte = ponta mais comprida
+        vs = corpo.vertices
+        ts = []
+        for k in range(vs.count):
+            g = vs.item(k).geometry
+            ts.append(dot(sub([g.x, g.y, g.z], b.A), b.d))
+        b.corte = round((max(ts) - min(ts)) * 10) if ts else round(b.L * 10)
+        out.append((b, corpo))
+    return out
+
+
+# ---------------------------------------------------------------- comando do Fusion
+CMD = 'dcPerfilarCmd'
+_hs = []
+
+
+def _linhas_do(ent, lst):
+    if isinstance(ent, adsk.fusion.SketchLine):
+        lst.append(ent)
+    elif isinstance(ent, adsk.fusion.Sketch):
+        for i in range(ent.sketchCurves.sketchLines.count):
+            ln = ent.sketchCurves.sketchLines.item(i)
+            if not ln.isConstruction:
+                lst.append(ln)
+
+
+def _sel(inputs):
+    s = adsk.core.SelectionCommandInput.cast(inputs.itemById('linhas'))
+    lst = []
+    for i in range(s.selectionCount):
+        _linhas_do(s.selection(i).entity, lst)
+    vistos, uni = set(), []
+    for ln in lst:
+        k = ln.entityToken
+        if k not in vistos:
+            vistos.add(k)
+            uni.append(ln)
+    return uni
+
+
+def _medidas(inputs):
+    tp = adsk.core.DropDownCommandInput.cast(inputs.itemById('tipo')).selectedItem.index
+    md = adsk.core.DropDownCommandInput.cast(inputs.itemById('medida'))
+    md.listItems.clear()
+    for k, (nome, a, b) in enumerate(TIPOS[tp][2]):
+        md.listItems.add(nome + ' mm' if TIPOS[tp][0] in ('quad', 'ret') else nome, k == (3 if TIPOS[tp][0] == 'quad' else 0), '')
+    par = inputs.itemById('parede')
+    par.isVisible = TIPOS[tp][0] not in ('chata',)
+
+
+class _Criado(adsk.core.CommandCreatedEventHandler):
+    def __init__(s, app):
+        super().__init__()
+        s.app = app
+
+    def notify(s, args):
+        try:
+            cmd = args.command
+            ins = cmd.commandInputs
+            sel = ins.addSelectionInput('linhas', 'Linhas', 'Toque nas linhas (ou num esboço inteiro)')
+            sel.addSelectionFilter('SketchLines')
+            sel.addSelectionFilter('Sketches')
+            sel.setSelectionLimits(1, 0)
+            tp = ins.addDropDownCommandInput('tipo', 'Perfil', adsk.core.DropDownStyles.TextListDropDownStyle)
+            for k, (_, nome, _l) in enumerate(TIPOS):
+                tp.listItems.add(nome, k == 0, '')
+            ins.addDropDownCommandInput('medida', 'Medida', adsk.core.DropDownStyles.TextListDropDownStyle)
+            pa = ins.addDropDownCommandInput('parede', 'Parede', adsk.core.DropDownStyles.TextListDropDownStyle)
+            for k, (nome, _v) in enumerate(BITOLAS):
+                pa.listItems.add(nome, k == 3, '')
+            po = ins.addDropDownCommandInput('pos', 'A linha é a medida', adsk.core.DropDownStyles.TextListDropDownStyle)
+            for k, nome in enumerate(POS):
+                po.listItems.add(nome, k == 0, '')
+            ca = ins.addDropDownCommandInput('cantos', 'Cantos', adsk.core.DropDownStyles.TextListDropDownStyle)
+            for k, nome in enumerate(CANTOS):
+                ca.listItems.add(nome, k == 0, '')
+            ins.addBoolValueInput('girar', 'Girar o perfil 90°', True, '', False)
+            _medidas(ins)
+            h1 = _Mudou()
+            cmd.inputChanged.add(h1)
+            h2 = _Executa(s.app)
+            cmd.execute.add(h2)
+            _hs.extend([h1, h2])
+        except Exception:
+            s.app.userInterface.messageBox('Erro: ' + traceback.format_exc())
+
+
+class _Mudou(adsk.core.InputChangedEventHandler):
+    def notify(s, args):
+        if args.input.id == 'tipo':
+            _medidas(args.inputs)
+
+
+class _Executa(adsk.core.CommandEventHandler):
+    def __init__(s, app):
+        super().__init__()
+        s.app = app
+
+    def notify(s, args):
+        app = s.app
+        try:
+            ins = args.command.commandInputs
+            lns = _sel(ins)
+            if not lns:
+                return
+            tp = TIPOS[ins.itemById('tipo').selectedItem.index]
+            nome_m, a, b = tp[2][ins.itemById('medida').selectedItem.index]
+            par = BITOLAS[ins.itemById('parede').selectedItem.index]
+            t = par[1] if tp[0] != 'chata' else (4.75 if a <= 38.1 else 6.35)
+            cfg = {'tipo': tp[0], 'a': a / 10.0, 'b': b / 10.0, 't': t / 10.0, 'pos': ins.itemById('pos').selectedItem.index,
+                   'cantos': ins.itemById('cantos').selectedItem.index, 'girar': ins.itemById('girar').value}
+            if tp[0] == 'red':
+                cfg['b'] = cfg['a']
+            zup = True
+            try:
+                zup = app.preferences.generalPreferences.defaultModelingOrientation == adsk.core.DefaultModelingOrientations.ZUpModelingOrientation
+            except Exception:
+                pass
+            up = [0, 0, 1] if zup else [0, 1, 0]
+            barras = []
+            for i, ln in enumerate(lns):
+                g = ln.worldGeometry
+                A = [g.startPoint.x, g.startPoint.y, g.startPoint.z]
+                B = [g.endPoint.x, g.endPoint.y, g.endPoint.z]
+                if norm(sub(B, A)) < 0.05:
+                    continue
+                # de baixo para cima / da menor coordenada para a maior
+                if dot(sub(B, A), up) < -1e-6 or (abs(dot(sub(B, A), up)) <= 1e-6 and sum(sub(B, A)) < 0):
+                    A, B = B, A
+                barras.append(Barra(i, A, B, ln))
+            res = faz_corpos(barras, cfg, up)
+            des = adsk.fusion.Design.cast(app.activeProduct)
+            root = des.rootComponent
+            nome_p = tp[1] + ' ' + nome_m + ('' if tp[0] == 'chata' else ' ' + par[0].split(' (')[0])
+            bf = None
+            if des.designType == adsk.fusion.DesignTypes.ParametricDesignType:
+                bf = root.features.baseFeatures.add()
+                bf.startEdit()
+            feitos = []
+            for b, corpo in res:
+                bd = root.bRepBodies.add(corpo, bf) if bf else root.bRepBodies.add(corpo)
+                try:
+                    bd.name = '%s — %d mm' % (nome_p, b.corte)
+                except Exception:
+                    pass
+                feitos.append((b, bd))
+            if bf:
+                bf.finishEdit()
+                bf.name = 'Perfis — ' + nome_p
+            lista = {}
+            for b, bd in feitos:
+                lista[b.corte] = lista.get(b.corte, 0) + 1
+            txt = '\n'.join('%d × %d mm' % (n, c) for c, n in sorted(lista.items(), reverse=True))
+            app.userInterface.messageBox('%d perfil(is) %s criados.\n\nLista de corte:\n%s' % (len(res), nome_p, txt), 'D. Compósitos — Perfilar')
+        except Exception:
+            app.userInterface.messageBox('Erro ao perfilar:\n' + traceback.format_exc(), 'D. Compósitos — Perfilar')
+
+
+def liga(app, ui):
+    cd = ui.commandDefinitions.itemById(CMD) or ui.commandDefinitions.addButtonDefinition(
+        CMD, 'Perfilar D. Compósitos', 'Marca as linhas e escolhe o tubo: cria os perfis com corte 45°/90° de uma vez', '')
+    h = _Criado(app)
+    cd.commandCreated.add(h)
+    _hs.append(h)
+    for pid in ('SolidScriptsAddinsPanel', 'SolidCreatePanel'):
+        p = ui.allToolbarPanels.itemById(pid)
+        if p and not p.controls.itemById(CMD):
+            c = p.controls.addCommand(cd)
+            try:
+                c.isPromoted = pid == 'SolidCreatePanel'
+            except Exception:
+                pass
+    return cd
+
+
+def desliga(ui):
+    for pid in ('SolidScriptsAddinsPanel', 'SolidCreatePanel'):
+        p = ui.allToolbarPanels.itemById(pid)
+        c = p.controls.itemById(CMD) if p else None
+        if c:
+            c.deleteMe()
+    cd = ui.commandDefinitions.itemById(CMD)
+    if cd:
+        cd.deleteMe()
