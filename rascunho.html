@@ -1502,16 +1502,21 @@ function pecaBts0(B){const fq=!SEL.barras.size&&fpDaSel(),qb=!SEL.barras.size&&P
 function fixoBt(LS,B){if(!P.iguais||!LS.length)return[];const R=[...new Set(LS.flatMap(q=>q.curva?[q]:retaDe(q)))],fx=R.every(q=>q.fixo);
   return[B(fx?'📌 Fixa · soltar (volta a igualar)':'📌 Fixar no lugar (não igualar)',()=>{guarda();for(const q of R)q.fixo=!fx;if(fx)autoIguais();desenha();asMostra();DC.aviso(fx?'Solta: entra na divisão igual.':'Fixada: essa fica no lugar; as outras dividem igual em volta dela.')})]}
 /* esquadro: linha quase no eixo (até 12°) fica no eixo — os pontos ligados por linhas em X têm o mesmo Y e Z, em Y o mesmo X e Z, em Z o mesmo X e Y (média) */
-function esquadro(ids){const AX=['x','y','z'],c12=Math.cos(12*Math.PI/180),uf={x:{},y:{},z:{}},acha=(m,a)=>{while(m[a]!==undefined&&m[a]!==a)a=m[a];return a},une=(m,a,b)=>{a=acha(m,a);b=acha(m,b);if(a!==b)m[a]=b};
-  for(const q of P.barras){if(q.curva||!ids.has(q.a)||!ids.has(q.b))continue;const A=noId(q.a),B=noId(q.b);if(!A||!B)continue;const d=v3(B).sub(v3(A)),L=d.length();if(L<1)continue;d.multiplyScalar(1/L);
+function esquadro(ids,fixos){const AX=['x','y','z'],c12=Math.cos(12*Math.PI/180),uf={x:{},y:{},z:{}},acha=(m,a)=>{while(m[a]!==undefined&&m[a]!==a)a=m[a];return a},une=(m,a,b)=>{a=acha(m,a);b=acha(m,b);if(a!==b)m[a]=b};
+  for(const q of P.barras){if(q.curva||q.cons||!ids.has(q.a)||!ids.has(q.b))continue;const A=noId(q.a),B=noId(q.b);if(!A||!B)continue;const d=v3(B).sub(v3(A)),L=d.length();if(L<1)continue;d.multiplyScalar(1/L);
     const i=[Math.abs(d.x),Math.abs(d.y),Math.abs(d.z)].findIndex(v=>v>c12);if(i<0)continue;for(const k of AX)if(k!==AX[i]){uf[k][q.a]=uf[k][q.a]??q.a;uf[k][q.b]=uf[k][q.b]??q.b;une(uf[k],q.a,q.b)}}
   let n=0;for(const k of AX){const G={};for(const id of Object.keys(uf[k])){const r=acha(uf[k],id);(G[r]=G[r]||[]).push(noId(id))}
-    for(const g of Object.values(G)){if(g.length<2)continue;const m=r1(g.reduce((t,p)=>t+p[k],0)/g.length);for(const p of g)if(Math.abs(p[k]-m)>.05){p[k]=m;n++}}}
+    for(const g of Object.values(G)){if(g.length<2)continue;let m;
+      /* 📐 Iguais automático: o quadro que já tem perfil não se mexe — a linha nova é que vai para ele (antes a média puxava o canto e torcia o quadro) */
+      const fx=fixos?g.filter(p=>fixos.has(p.id)):[];if(fx.length){const v=fx.map(p=>p[k]);if(Math.max(...v)-Math.min(...v)>.5)continue;m=r1(v.reduce((t,x)=>t+x,0)/v.length);if(fx.length===g.length)continue}
+      else m=r1(g.reduce((t,p)=>t+p[k],0)/g.length);for(const p of g)if(Math.abs(p[k]-m)>.05){p[k]=m;n++}}}
   return n}
+/* pontos que o Iguais automático não mexe no esquadro: pontas de linhas com perfil, 📌 fixas e pontos de chapa */
+function nosFixos(){const f=new Set();for(const q of P.barras)if((q.perfil&&!q.cons)||q.fixo){f.add(q.a);f.add(q.b)}for(const c of P.chapas||[])for(const id of c.nos||[])f.add(id);return f}
 function padroniza(op){op=op||{};const pc=op.ids?{ids:op.ids}:pecaSel(),vis=new Set(),L=[];
   /* 1º põe tudo no esquadro (pernas em pé, quadro reto), depois divide igual */
-  let guardou=false;{const bk=JSON.stringify(P.nos);const nq=esquadro(pc.ids);if(nq&&!op.quieto){const ag=JSON.stringify(P.nos);P.nos=JSON.parse(bk);guarda();P.nos=JSON.parse(ag);guardou=true}if(nq)op._esq=nq}
-  for(const q of P.barras){if(vis.has(q.id)||q.curva||!pc.ids.has(q.a))continue;const R=retaDe(q);R.forEach(x=>vis.add(x.id));const[A,B]=pontasReta(q);if(!A||!B)continue;const a=v3(A),b=v3(B),len=a.distanceTo(b);if(len<5)continue;
+  let guardou=false;{const bk=JSON.stringify(P.nos);const nq=esquadro(pc.ids,op.quieto?nosFixos():null);if(nq&&!op.quieto){const ag=JSON.stringify(P.nos);P.nos=JSON.parse(bk);guarda();P.nos=JSON.parse(ag);guardou=true}if(nq)op._esq=nq}
+  for(const q of P.barras){if(vis.has(q.id)||q.curva||q.cons||!pc.ids.has(q.a))continue;const R=retaDe(q);R.forEach(x=>vis.add(x.id));const[A,B]=pontasReta(q);if(!A||!B)continue;const a=v3(A),b=v3(B),len=a.distanceTo(b);if(len<5)continue;
     L.push({R,A,B,d:b.clone().sub(a).normalize(),M:a.clone().add(b).multiplyScalar(.5),len,nos:new Set(R.flatMap(x=>[x.a,x.b]))})}
   const grau={};for(const q of P.barras){grau[q.a]=(grau[q.a]||0)+1;grau[q.b]=(grau[q.b]||0)+1}
   const usado=new Set(),mexe=new Map();let nGr=0,info=[];const cos=Math.cos(15*Math.PI/180);
@@ -1525,7 +1530,10 @@ function padroniza(op){op=op||{};const pc=op.ids?{ids:op.ids}:pecaSel(),vis=new 
     /* direção de referência = a linha mais comprida (a de fora), no esquadro se estiver quase no eixo */
     const lr=mem.reduce((a,b)=>b.len>a.len?b:a),dr=d.clone();
     const w=best.w.clone().sub(dr.clone().multiplyScalar(best.w.dot(dr))).normalize(),O=lr.M,off=p=>p.clone().sub(O).dot(w);
-    const S=mem.map(l=>({l,s:off(l.M)})).sort((x,y)=>x.s-y.s),s0=S[0].s,s1=S[S.length-1].s,k=S.length-1;let mov=0;
+    let S=mem.map(l=>({l,s:off(l.M)})).sort((x,y)=>x.s-y.s);
+    /* automático: linha sem perfil riscada POR FORA do quadro de perfil não vira limite (senão o perfil de fora andava) */
+    if(op.quieto){const sp=S.filter(x=>x.l.R.some(q=>q.perfil));if(sp.length>=2){const a0=sp[0].s-1,a1=sp[sp.length-1].s+1;S=S.filter(x=>x.s>=a0&&x.s<=a1)}if(S.length<3)continue}
+    const s0=S[0].s,s1=S[S.length-1].s,k=S.length-1;let mov=0;
     /* as de fora e as 📌 fixas ficam; as do meio dividem igual entre elas */
     const fixa=i=>i===0||i===k||S[i].l.R.some(q=>q.fixo)||!(grau[S[i].l.A.id]>1&&grau[S[i].l.B.id]>1),lim=[];for(let i=0;i<=k;i++)if(fixa(i))lim.push(i);
     for(let j=0;j+1<lim.length;j++){const i0=lim[j],i1=lim[j+1];if(i1-i0<2)continue;info.push((i1-i0-1)+' reforço(s) a cada '+fmt(Math.round((S[i1].s-S[i0].s)/(i1-i0)*10)/10)+' mm')}
@@ -2794,7 +2802,7 @@ async function chAddRefs(fs){DC.aviso('Carregando foto…');for(const f of fs){c
 $('chTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chEnvia()}});
 try{DC.ditado($("chTxt"),{mic:$("chMic"),continuo:true,rotulo:["🎤","■ parar"],antes:()=>DC.aviso("Pode falar. Toque em ■ parar quando terminar."),onFim:()=>{if($("chTxt").value.trim())chEnvia()},aviso:t=>DC.aviso(t)})}catch(e){}
 
-window.RASC={baixoChapa:c=>baixoChapa(c),chapaSob:f=>chapaSob(f),geomChapa:c=>geomChapa(c),snapPonto:(...a)=>snapPonto(...a),eixoTela:(...a)=>eixoTela(...a),EIXOS,vaoNoToque:(...a)=>vaoNoToque(...a),get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v},chAplica,chFoto,get CHAT(){return CHAT},set tecAuto(v){TEC_AUTO=v},get SEL(){return SEL},get CPINC(){return CPINC},get AS(){return AS},lacoOffs:()=>lacoOffs(),contorno:(o,d)=>contorno(o,d),no:(...a)=>no(...a),barra:(...a)=>barra(...a),asMostra:()=>asMostra(),get APR(){return APR},set SEL(v){SEL=v},compLiga:(c,l)=>compLiga(c,l),conjuntosLista:()=>conjuntosLista(),get PECA_DE(){return PECA_DE}};
+window.RASC={autoIguais:()=>autoIguais(),baixoChapa:c=>baixoChapa(c),chapaSob:f=>chapaSob(f),geomChapa:c=>geomChapa(c),snapPonto:(...a)=>snapPonto(...a),eixoTela:(...a)=>eixoTela(...a),EIXOS,vaoNoToque:(...a)=>vaoNoToque(...a),get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v},chAplica,chFoto,get CHAT(){return CHAT},set tecAuto(v){TEC_AUTO=v},get SEL(){return SEL},get CPINC(){return CPINC},get AS(){return AS},lacoOffs:()=>lacoOffs(),contorno:(o,d)=>contorno(o,d),no:(...a)=>no(...a),barra:(...a)=>barra(...a),asMostra:()=>asMostra(),get APR(){return APR},set SEL(v){SEL=v},compLiga:(c,l)=>compLiga(c,l),conjuntosLista:()=>conjuntosLista(),get PECA_DE(){return PECA_DE}};
 })();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
