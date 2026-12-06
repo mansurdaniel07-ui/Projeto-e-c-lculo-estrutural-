@@ -137,6 +137,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
     <div class="card"><h2>Rascunho do zero</h2>
       <div class="sub" style="margin-bottom:10px">Desenhe com a Apple Pencil; o dedo só gira, aproxima e arrasta a vista. O plano é automático: arraste e o traço trava no eixo mais perto (X vermelho, Y verde, Z azul).</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="nNome" placeholder="Nome do projeto" style="flex:1;min-width:200px"><input id="nCli" placeholder="Cliente (opcional)" style="flex:1;min-width:160px"><div class="bt on" id="bNovo">Começar a desenhar</div></div></div>
+    <div class="card" id="nvCard"><h2>☁ Nuvem</h2><div id="nvCorpo" class="sub"></div></div>
     <div class="card"><h2>Meus rascunhos</h2><div class="lista" id="meus"></div></div>
   </section>
   <section data-sec="pre" hidden>
@@ -219,8 +220,8 @@ const $=id=>document.getElementById(id),mm=v=>v/1000,emM=v=>v*1000,fmt=v=>String
 const PERFIL_PADRAO={tipo:'ret',a:40,b:40,t:1.9};
 let P=null,DESF=[],REF=[];
 const novoProjeto=(nome,cli)=>({id:'r'+Date.now().toString(36),nome:nome||'Rascunho',cliente:cli||'',nos:[],barras:[],seq:1,perfil:Object.assign({},PERFIL_PADRAO),criado:new Date().toISOString()});
-const salvaLista=()=>{try{const L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]').filter(x=>x.id!==P.id);L.unshift({id:P.id,nome:P.nome,quando:new Date().toLocaleString('pt-BR'),n:P.barras.length});localStorage.setItem('dc-rasc-lista',JSON.stringify(L.slice(0,60)));localStorage.setItem('dc-rasc-'+P.id,JSON.stringify(P));localStorage.setItem('dc-rasc-ultimo',P.id)}catch(e){}};
-const abre=id=>{try{const p=JSON.parse(localStorage.getItem('dc-rasc-'+id)||'null');if(p){P=p;DESF=[];REF=[];if(!P.esq45&&(P.barras||[]).some(q=>q.bloco&&q.perfil)){try{esquadreja('m45');P.esq45=1;localStorage.setItem('dc-rasc-'+id,JSON.stringify(P))}catch(e){}}return true}}catch(e){}return false};
+const salvaLista=()=>{try{const L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]').filter(x=>x.id!==P.id);L.unshift({id:P.id,nome:P.nome,quando:new Date().toLocaleString('pt-BR'),n:P.barras.length,t:Date.now()});localStorage.setItem('dc-rasc-lista',JSON.stringify(L.slice(0,60)));localStorage.setItem('dc-rasc-'+P.id,JSON.stringify(P));localStorage.setItem('dc-rasc-ultimo',P.id)}catch(e){}try{nvAgenda()}catch(e){}};
+const abre=(id,obj)=>{try{const p=obj||JSON.parse(localStorage.getItem('dc-rasc-'+id)||'null');if(p){P=p;DESF=[];REF=[];if(!P.esq45&&(P.barras||[]).some(q=>q.bloco&&q.perfil)){try{esquadreja('m45');P.esq45=1;localStorage.setItem('dc-rasc-'+id,JSON.stringify(P))}catch(e){}}return true}}catch(e){}return false};
 const guarda=()=>{DESF.push(JSON.stringify(P));if(DESF.length>200)DESF.shift();REF=[]};
 const noId=id=>P.nos.find(n=>n.id===id);
 function acharNo(x,y,z,tol){tol=tol||0.6;return P.nos.find(n=>Math.abs(n.x-x)<tol&&Math.abs(n.y-y)<tol&&Math.abs(n.z-z)<tol)}
@@ -2340,7 +2341,7 @@ $('bPDF').onclick=()=>{$('pdfEsc').hidden=false};document.querySelectorAll('#pdf
 $('bPdfMat').onclick=()=>{aba('mod');setTimeout(()=>fazPDF('exec'),400)};$('bPdfCompra').onclick=()=>{aba('mod');setTimeout(()=>fazPDF('compra'),400)};
 $('bCopiaCompra').onclick=()=>{try{navigator.clipboard.writeText(COMPRA_TXT);DC.aviso('Lista de compra copiada. Cole no WhatsApp do fornecedor.')}catch(e){DC.aviso('Não copiou.','err')}};
 $('bEnviaCompra').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'Lista de material',text:COMPRA_TXT});return}}catch(e){if(e&&e.name==='AbortError')return}location.href='https://wa.me/?text='+encodeURIComponent(COMPRA_TXT)};
-$('bSalva').onclick=()=>{salvaLista();DC.aviso('Salvo no aparelho (aba Novo → meus rascunhos). Ele também salva sozinho a cada mudança.')};
+$('bSalva').onclick=async()=>{salvaLista();if(NUV&&P){clearTimeout(NV_T);try{await nvSobe(P);DC.aviso('Salvo'+(NUV.local!==false?' no aparelho e':'')+' na ☁ nuvem. Ele também salva sozinho a cada mudança.')}catch(e){DC.aviso('Salvo no aparelho; a nuvem não respondeu ('+e.message+').','err')}return}DC.aviso('Salvo no aparelho (aba Novo → meus rascunhos). Ele também salva sozinho a cada mudança. Dica: ligue a ☁ Nuvem na aba Novo.')};
 window.__pdf=fazPDF;window.__det=()=>detalhar().map(g=>({nome:g.nome,n:g.L.length,iguais:g.n,uv:g.UV&&g.UV[2],tl:g.TL.map(t=>t.letra+":"+t.q+"x"+t.L+" "+t.ct).join(" | "),passos:g.passos}));window.__listas=()=>({compra:COMPRA_TXT,exec:MAT_TXT,prev:(PREV||[]).map(f=>f.t),c0:PREV&&PREV[0]&&PREV[0].c.canvas.toDataURL()});
 function laco(){requestAnimationFrame(laco);if($('palco').hidden)return;ctrl.update();if(cam===camO)ajustaOrto();
   gMenor.visible=distCam()<1.4;grade.position.set(0,0,PLANO_NIV?mm(NIVEL):0);renderer.render(scene,cam);desenhaOv();posCotas();
@@ -2358,10 +2359,51 @@ function aba(a){document.querySelectorAll('[data-aba]').forEach(b=>b.classList.t
 document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>aba(b.dataset.aba));
 $('bSair').onclick=()=>{fechaTeclado();aba('novo')};
 $('bNovo').onclick=()=>{P=novoProjeto($('nNome').value.trim()||'Rascunho '+new Date().toLocaleDateString('pt-BR'),$('nCli').value.trim());DESF=[];REF=[];salvaLista();aba('mod');vista(VISTAS.iso.clone())};
-function listaMeus(){let L=[];try{L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]')}catch(e){}
-  $('meus').innerHTML=L.length?L.map(x=>`<div><span data-id="${x.id}">${DC.esc(x.nome)}<br><small class="sub">${x.n} barra(s) · ${DC.esc(x.quando)}</small></span><span class="x" data-del="${x.id}">✕</span></div>`).join(''):'<div class="sub">Nenhum rascunho ainda.</div>';
-  $('meus').querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>{if(abre(e.dataset.id)){aba('mod');enquadrar()}});
-  $('meus').querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{if(!confirm('Apagar este rascunho?'))return;try{const L2=L.filter(x=>x.id!==e.dataset.del);localStorage.setItem('dc-rasc-lista',JSON.stringify(L2));localStorage.removeItem('dc-rasc-'+e.dataset.del)}catch(_){}listaMeus()})}
+/* ===== ☁ NUVEM: projetos guardados no servidor (functions/api/nuvem.js), abrem em qualquer aparelho; no aparelho é opcional ===== */
+var NUV=(()=>{try{return JSON.parse(localStorage.getItem('dc-nuvem')||'null')}catch(e){return null}})(),NV_LISTA=null,NV_APS=1,NV_ULT={},NV_T=0,NV_ERR=0,NV_COD='';
+const nvGuarda=()=>{try{NUV?localStorage.setItem('dc-nuvem',JSON.stringify(NUV)):localStorage.removeItem('dc-nuvem')}catch(e){}};
+const listaLoc=()=>{try{return JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]')}catch(e){return[]}};
+const nvAparelho=()=>{const u=navigator.userAgent;return/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/iPhone|Android.*Mobile/.test(u)?'Celular':/Android/.test(u)?'Tablet':'Computador'};
+async function nvPede(o){let r;try{r=await fetch('/api/nuvem',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({tok:NUV&&NUV.tok},o))})}catch(e){throw new Error('sem internet')}
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok){if(r.status===401&&NUV&&o.a!=='entrar'){NUV=null;nvGuarda();nvMostra()}throw new Error(j.msg||(r.status===404||r.status===405?'a nuvem não existe neste endereço':'erro '+r.status))}return j}
+async function nvGz(txt){if(typeof CompressionStream==='undefined')return'j:'+txt;const buf=new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=32768)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));return'g:'+btoa(bin)}
+async function nvUngz(t){if(t.startsWith('j:'))return t.slice(2);const bin=atob(t.slice(2)),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+async function nvSobe(p){const txt=JSON.stringify(p),dado=await nvGz(txt),partes=[];for(let i=0;i<dado.length;i+=900000)partes.push(dado.slice(i,i+900000));const le=listaLoc().find(x=>x.id===p.id)||{};
+  await nvPede({a:'salva',id:p.id,nome:p.nome,quando:le.quando||new Date().toLocaleString('pt-BR'),n:(p.barras||[]).length,t:le.t||Date.now(),partes});NV_ULT[p.id]=txt;
+  if(NV_LISTA){const c=NV_LISTA.find(x=>x.id===p.id),o={id:p.id,nome:p.nome,quando:le.quando,n:(p.barras||[]).length,t:le.t||Date.now(),tam:dado.length};if(c)Object.assign(c,o);else NV_LISTA.unshift(o)}}
+/* guarda sozinho na nuvem 4 s depois da última mudança */
+function nvAgenda(){if(!NUV||!P)return;clearTimeout(NV_T);const p=P;NV_T=setTimeout(async()=>{if(NV_ULT[p.id]===JSON.stringify(p))return;try{await nvSobe(p);NV_ERR=0;nvEstado('☁ guardado na nuvem')}catch(e){nvEstado('☁ sem nuvem agora');if(!NV_ERR++)DC.aviso('☁ Não consegui guardar na nuvem agora ('+e.message+'). Ficou no aparelho; tento de novo na próxima mudança.','err')}},4000)}
+function nvEstado(t){const b=$('bSalva');if(b)b.title=t}
+async function nvBaixa(id){const j=await nvPede({a:'abre',id}),txt=await nvUngz(j.partes.join('')),p=JSON.parse(txt);NV_ULT[id]=txt;let cabe=true;
+  try{localStorage.setItem('dc-rasc-'+id,txt);const L=listaLoc().filter(x=>x.id!==id);L.unshift({id,nome:j.proj.nome,quando:j.proj.quando,n:j.proj.n,t:j.proj.t});localStorage.setItem('dc-rasc-lista',JSON.stringify(L.slice(0,200)))}catch(e){cabe=false}return{p,cabe}}
+async function nvAtualiza(){if(!NUV)return;try{const j=await nvPede({a:'lista'});NV_LISTA=j.projs||[];NV_APS=j.aparelhos||1}catch(e){NV_LISTA=null}if(NUV&&NUV.local===false)nvLibera(true);nvMostra();listaMeus(true)}
+/* tira do aparelho os projetos que já estão iguais (ou mais novos) na nuvem; o aberto fica */
+function nvLibera(quieto){if(!NUV||!NV_LISTA)return 0;let n=0;const L=listaLoc();for(const x of L){if(P&&x.id===P.id)continue;const c=NV_LISTA.find(y=>y.id===x.id);if(!c||(c.t||0)<(x.t||0))continue;if(localStorage.getItem('dc-rasc-'+x.id)!==null){localStorage.removeItem('dc-rasc-'+x.id);n++}}
+  const L2=L.filter(x=>localStorage.getItem('dc-rasc-'+x.id)!==null||!NV_LISTA.some(y=>y.id===x.id));try{localStorage.setItem('dc-rasc-lista',JSON.stringify(L2))}catch(e){}if(!quieto)DC.aviso(n?'🧹 '+n+' projeto(s) ficaram só na nuvem. Para abrir, toque neles (baixa na hora).':'Nada para liberar: o que está no aparelho ainda não está igual na nuvem.');return n}
+async function nvTodos(){const L=listaLoc();let n=0;for(const x of L){let p=null;try{p=JSON.parse(localStorage.getItem('dc-rasc-'+x.id)||'null')}catch(e){}if(!p)continue;const c=NV_LISTA&&NV_LISTA.find(y=>y.id===x.id);if(c&&(c.t||0)>=(x.t||0))continue;DC.aviso('☁ Mandando '+(++n)+'/'+L.length+': '+p.nome+'…');await nvSobe(p)}return n}
+function nvMostra(){const el=$('nvCorpo');if(!el)return;const B=(id,t,on)=>`<div class="bt${on?' on':''}" id="${id}" style="margin:4px 6px 0 0;display:inline-block">${t}</div>`;
+  if(!NUV){el.innerHTML='Guarde os projetos na nuvem para abrir no <b>iPad, no computador e no celular</b> e não encher a memória do aparelho.<br><small>Primeiro aparelho: <b>Ligar</b>. Nos outros: <b>código</b> (gerado no aparelho que já tem a nuvem).</small><br>'+B('nvNova','☁ Ligar a nuvem neste aparelho',1)+B('nvEntra','🔑 Já uso em outro aparelho: digitar o código');
+    $('nvNova').onclick=async()=>{try{const j=await nvPede({a:'nova',aparelho:nvAparelho()});NUV={tok:j.tok,local:true};nvGuarda();NV_LISTA=[];const n=await nvTodos();DC.aviso('☁ Nuvem ligada. '+(n?n+' projeto(s) já foram para a nuvem.':'Os projetos vão sozinhos a cada mudança.'));nvAtualiza()}catch(e){DC.aviso('Não consegui ligar a nuvem: '+e.message,'err')}};
+    $('nvEntra').onclick=async()=>{const c=prompt('Código de 6 números (no outro aparelho: aba Novo → ☁ Nuvem → Código para ligar outro aparelho):');if(!c)return;try{const j=await nvPede({a:'entrar',codigo:c,aparelho:nvAparelho()});NUV={tok:j.tok,local:true};nvGuarda();DC.aviso('☁ Pronto! Este aparelho entrou na sua nuvem.');await nvAtualiza();if(NV_LISTA)await nvTodos()}catch(e){DC.aviso(e.message,'err')}};return}
+  const nn=NV_LISTA?NV_LISTA.length:'…';el.innerHTML=`<b style="color:#1d7a3a">☁ Ligada neste aparelho</b> · ${nn} projeto(s) na nuvem · ${NV_APS} aparelho(s)<br>`+
+    `<label style="display:block;margin:8px 0 2px"><input type="checkbox" id="nvLocal" ${NUV.local!==false?'checked':''}> 📱 Guardar também neste aparelho <small>(desligado = só na nuvem; baixa quando abrir)</small></label>`+
+    (NV_COD?`<div style="font-size:30px;font-weight:800;letter-spacing:6px;color:#f37021;margin:6px 0">${NV_COD}</div><small>Digite este código no outro aparelho (vale 15 minutos).</small><br>`:'')+
+    B('nvCod','🔑 Código para ligar outro aparelho')+B('nvSobeT','⬆ Mandar tudo para a nuvem agora')+B('nvLib','🧹 Liberar espaço (deixar só na nuvem)')+B('nvSai','Sair da nuvem neste aparelho');
+  $('nvLocal').onchange=e=>{NUV.local=e.target.checked;nvGuarda();if(!NUV.local)nvLibera();listaMeus()};
+  $('nvCod').onclick=async()=>{try{NV_COD=(await nvPede({a:'codigo'})).codigo;nvMostra()}catch(e){DC.aviso(e.message,'err')}};
+  $('nvSobeT').onclick=async()=>{try{const n=await nvTodos();DC.aviso(n?'☁ '+n+' projeto(s) mandados.':'☁ Já está tudo na nuvem.');nvAtualiza()}catch(e){DC.aviso('Não consegui: '+e.message,'err')}};
+  $('nvLib').onclick=()=>{nvLibera();listaMeus()};
+  $('nvSai').onclick=async()=>{if(!confirm('Sair da nuvem NESTE aparelho? Os projetos continuam na nuvem para os outros aparelhos. Os que estão só na nuvem não aparecem mais aqui.'))return;try{await nvPede({a:'sair'})}catch(e){}NUV=null;NV_LISTA=null;NV_COD='';nvGuarda();nvMostra();listaMeus()}}
+function listaMeus(semBusca){if(!semBusca&&NUV){nvAtualiza();}nvMostra();const L=listaLoc(),M=new Map();for(const x of L)M.set(x.id,Object.assign({},x,{loc:localStorage.getItem('dc-rasc-'+x.id)!==null}));
+  for(const c of NV_LISTA||[]){const m=M.get(c.id);if(m)m.nv=c;else M.set(c.id,{id:c.id,nome:c.nome,quando:c.quando,n:c.n,t:c.t,nv:c,loc:false})}
+  const A=[...M.values()].sort((a,b)=>(b.t||0)-(a.t||0)),kb=v=>v>1e6?(v/1e6).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(v/1e3))+' KB';
+  $('meus').innerHTML=A.length?A.map(x=>`<div><span data-id="${x.id}">${DC.esc(x.nome)}<br><small class="sub">${x.n||0} barra(s) · ${DC.esc(x.quando||'')} · ${x.loc?'📱 aparelho':''}${x.loc&&x.nv?' + ':''}${x.nv?'☁ nuvem'+(x.nv.tam?' ('+kb(x.nv.tam)+')':''):''}</small></span>${x.nv&&!x.loc?`<span class="x" data-bx="${x.id}" title="Baixar para o aparelho">⬇</span>`:''}<span class="x" data-del="${x.id}">✕</span></div>`).join(''):'<div class="sub">Nenhum rascunho ainda.</div>';
+  const pega=async(id,soBaixa)=>{const x=M.get(id);try{if(x.nv&&(!x.loc||(x.nv.t||0)>(x.t||0)+1000)){DC.aviso('☁ Baixando '+x.nome+'…');const r_=await nvBaixa(id);if(!r_.cabe)DC.aviso('O aparelho está cheio: abri direto da nuvem. Use 🧹 Liberar espaço.','err');if(soBaixa){listaMeus(true);return}if(abre(id,r_.p)){aba('mod');enquadrar()}return}
+    if(soBaixa)return;if(abre(id)){aba('mod');enquadrar()}}catch(e){DC.aviso('Não consegui abrir da nuvem: '+e.message,'err')}};
+  $('meus').querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>pega(e.dataset.id));$('meus').querySelectorAll('[data-bx]').forEach(e=>e.onclick=()=>pega(e.dataset.bx,true));
+  $('meus').querySelectorAll('[data-del]').forEach(e=>e.onclick=async()=>{const id=e.dataset.del,x=M.get(id);if(!confirm('Apagar "'+x.nome+'"'+(x.loc?' deste aparelho':'')+'?'))return;
+    try{localStorage.setItem('dc-rasc-lista',JSON.stringify(listaLoc().filter(y=>y.id!==id)));localStorage.removeItem('dc-rasc-'+id)}catch(_){}
+    if(x.nv&&confirm('Apagar também da NUVEM? (some de todos os aparelhos — não tem volta)')){try{await nvPede({a:'apaga',id});NV_LISTA=NV_LISTA.filter(y=>y.id!==id)}catch(e2){DC.aviso(e2.message,'err')}}listaMeus(true)})}
 function listaImport(){let L=[];try{L=JSON.parse(localStorage.getItem('dc-rasc-lista')||'[]').filter(x=>/^imp/.test(x.id))}catch(e){}
   $('importados').innerHTML=L.length?L.map(x=>`<div><span data-id="${x.id}">${DC.esc(x.nome)}<br><small class="sub">${x.n} barra(s) · ${DC.esc(x.quando)}</small></span></div>`).join(''):'<div class="sub">Nenhum projeto trazido ainda.</div>';
   $('importados').querySelectorAll('[data-id]').forEach(e=>e.onclick=()=>{if(abre(e.dataset.id)){aba('mod');enquadrar()}})}
