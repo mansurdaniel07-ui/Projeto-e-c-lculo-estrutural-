@@ -1508,7 +1508,7 @@ function padroniza(op){op=op||{};const pc=op.ids?{ids:op.ids}:pecaSel(),vis=new 
   const AX=[V(1,0,0),V(0,1,0),V(0,0,1)],eixoL=l=>{let b=-1,c=cos;AX.forEach((a,i)=>{const t=Math.abs(l.d.dot(a));if(t>c){c=t;b=i}});return b};L.forEach(l=>l.ax=eixoL(l));
   for(const l0 of L){if(usado.has(l0))continue;
     /* linhas quase no mesmo eixo (até 15°) entram juntas e a referência é o próprio eixo (esquadro) */
-    const G=L.filter(l=>!usado.has(l)&&(l0.ax>=0?l.ax===l0.ax:Math.abs(l.d.dot(l0.d))>cos));if(G.length<3){continue}
+    const G=L.filter(l=>(l0.ax>=0?l.ax===l0.ax:Math.abs(l.d.dot(l0.d))>cos));/* as de canto servem de limite para as 2 faces (antes só para a 1ª) */if(G.length<3){continue}
     const d=l0.ax>=0?AX[l0.ax]:l0.d,perp=l=>{const p=l.M.clone().sub(l0.M);return p.sub(d.clone().multiplyScalar(p.dot(d)))};
     /* plano com mais linhas */let best=null;for(const lj of G){const pj=perp(lj);if(pj.length()<20)continue;const w=pj.clone().normalize(),n=d.clone().cross(w).normalize(),mem=G.filter(l=>Math.abs(perp(l).dot(n))<15);if(!best||mem.length>best.mem.length||(mem.length===best.mem.length&&pj.length()>best.pl))best={w,mem,pl:pj.length()}}
     if(!best||best.mem.length<3){continue}const{mem}=best;mem.forEach(l=>usado.add(l));
