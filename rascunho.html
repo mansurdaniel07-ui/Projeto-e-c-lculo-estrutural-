@@ -532,7 +532,7 @@ function rodaVert(pl,mp){const m=pl.length,out=[];for(let i=0;i<m;i++){const e=m
     if(e.t==='chf'){const t=Math.min(e.r,l1*.49,l2*.49);out.push([b[0]+u1[0]*t,b[1]+u1[1]*t],[b[0]+u2[0]*t,b[1]+u2[1]*t]);continue}
     let t=e.r/Math.tan(al/2),rr=e.r;const tm=Math.min(l1,l2)*.49;if(t>tm){t=tm;rr=t*Math.tan(al/2)}const bl=Math.hypot(u1[0]+u2[0],u1[1]+u2[1]),bis=[(u1[0]+u2[0])/bl,(u1[1]+u2[1])/bl],dC=rr/Math.sin(al/2),C=[b[0]+bis[0]*dC,b[1]+bis[1]*dC];
     const T1=[b[0]+u1[0]*t,b[1]+u1[1]*t],T2=[b[0]+u2[0]*t,b[1]+u2[1]*t],t1=Math.atan2(T1[1]-C[1],T1[0]-C[0]);let dt=Math.atan2(T2[1]-C[1],T2[0]-C[0])-t1;while(dt>Math.PI)dt-=2*Math.PI;while(dt<-Math.PI)dt+=2*Math.PI;
-    const N=Math.max(3,Math.ceil(Math.abs(dt)/(9*Math.PI/180)));for(let k=0;k<=N;k++){const a_=t1+dt*k/N;out.push([C[0]+rr*Math.cos(a_),C[1]+rr*Math.sin(a_)])}}return out}
+    const N=Math.max(3,Math.ceil((Math.PI-al)/(9*Math.PI/180)-1e-6));for(let k=0;k<=N;k++){const a_=t1+dt*k/N;out.push([C[0]+rr*Math.cos(a_),C[1]+rr*Math.sin(a_)])}}return out}
 const areaPl=pl=>{let a=0;for(let i=0;i<pl.length;i++){const p=pl[i],q=pl[(i+1)%pl.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2};
 function limpaPl(pl){const o=[];for(const p of pl){const l=o[o.length-1];if(!l||Math.hypot(p[0]-l[0],p[1]-l[1])>1e-4)o.push(p)}while(o.length>2&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<1e-4)o.pop();return o}
 function insetPl(pl,d){const m=pl.length,out=[],nr=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[-dy/L,dx/L]};for(let i=0;i<m;i++){const a=pl[(i-1+m)%m],b=pl[i],c=pl[(i+1)%m],n1=nr(a,b),n2=nr(b,c),k=1+n1[0]*n2[0]+n1[1]*n2[1],f=d/Math.max(k,.25);out.push([b[0]+(n1[0]+n2[0])*f,b[1]+(n1[1]+n2[1])*f])}return out}
@@ -547,12 +547,17 @@ function perfilAresta(e,H,lado,N){/* camadas (inset, z) da aresta de baixo (lado
   if(e.t==='chf')L.push([r,0],[0,r]);else for(let k=0;k<=N;k++){const ps=k/N*Math.PI/2;L.push([r*(1-Math.sin(ps)),r*(1-Math.cos(ps))])}return lado?L.reverse().map(([d,z])=>[d,H-z]):L}
 const SOLG=new Map();
 function geoSolido(sd){const cp=solidoPlano(sd),H=Math.abs(sd.h),k=JSON.stringify([sd.pts,sd.n,sd.h,sd.ar,sd.casca,sd.cortes]);if(SOLG.has(k))return SOLG.get(k).clone();
-  let pl=limpaPl(rodaVert(sd.pts.map(q=>cp.p2({x:q[0],y:q[1],z:q[2]})),sd.ar&&sd.ar.v));if(areaPl(pl)<0)pl.reverse();
+  /* contorno cru (cantos vivos) no sentido anti-horário; cantos em pé boleados/chanfrados refeitos em cada camada já com o recuo (não se cruzam) */
+  let raw=sd.pts.map(q=>cp.p2({x:q[0],y:q[1],z:q[2]})),mv=sd.ar&&sd.ar.v?Object.assign({},sd.ar.v):null;if(areaPl(raw)<0){const m=raw.length;raw=raw.slice().reverse();if(mv){const o={};for(const k in mv)o[m-1-k]=mv[k];mv=o}}
+  const anel=d=>{const q=d?insetPl(raw,d):raw;if(!mv)return limpaPl(q);const m=raw.length,mp={};for(const k in mv){const e=mv[k];if(!e||!(e.r>0))continue;const i=+k,a=raw[(i-1+m)%m],b=raw[i],c=raw[(i+1)%m],cv=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>0;
+      const u1=[a[0]-b[0],a[1]-b[1]],u2=[c[0]-b[0],c[1]-b[1]],l1=Math.hypot(...u1)||1,l2=Math.hypot(...u2)||1,al=Math.acos(Math.max(-1,Math.min(1,(u1[0]*u2[0]+u1[1]*u2[1])/l1/l2))),sh=Math.sin(al/2)||1,ch=Math.cos(al/2)||1,sg=cv?1:-1;
+      let r;if(e.t==='chf'){const h=e.r*ch+sg*(d-d/sh);r=h/ch}else r=e.r-sg*d;mp[i]={r:Math.max(.02,r),t:e.t}}return limpaPl(rodaVert(q,mp))};
+  let pl=anel(0);
   const A=Math.abs(areaPl(pl));let per=0;for(let i=0;i<pl.length;i++){const p=pl[i],q=pl[(i+1)%pl.length];per+=Math.hypot(q[0]-p[0],q[1]-p[1])}const rin=2*A/per;
   const ar=sd.ar||{},lim=(e,n)=>e&&e.r>0?{r:Math.min(e.r,H/n*.98,rin*.9),t:e.t}:null,eb=lim(ar.base,ar.topo&&ar.topo.r>0?2:1),et=lim(ar.topo,ar.base&&ar.base.r>0?2:1);
-  const rings=[];for(const[d,z]of(perfilAresta(eb,H,0,8)||[[0,0]]))rings.push({pl:d?insetPl(pl,d):pl,z});for(const[d,z]of(perfilAresta(et,H,1,8)||[[0,H]]))rings.push({pl:d?insetPl(pl,d):pl,z});
+  const rings=[];for(const[d,z]of(perfilAresta(eb,H,0,8)||[[0,0]]))rings.push({pl:anel(d),z});for(const[d,z]of(perfilAresta(et,H,1,8)||[[0,H]]))rings.push({pl:anel(d),z});
   let g=loftGeo(cp,rings);const tira=[];
-  if(sd.casca&&sd.casca.esp>0){const e=Math.min(sd.casca.esp,rin*.9,H*.45),ab=sd.casca.ab,pi=insetPl(pl,e);tira.push(loftGeo(cp,[{pl:pi,z:ab==='base'?-1:e},{pl:pi,z:ab==='topo'?H+1:H-e}]))}
+  if(sd.casca&&sd.casca.esp>0){const e=Math.min(sd.casca.esp,rin*.9,H*.45),ab=sd.casca.ab,pi=anel(e);tira.push(loftGeo(cp,[{pl:pi,z:ab==='base'?-1:e},{pl:pi,z:ab==='topo'?H+1:H-e}]))}
   for(const c of sd.cortes||[]){let q=limpaPl(c.map(x=>cp.p2({x:x[0],y:x[1],z:x[2]})));if(q.length<3)continue;if(areaPl(q)<0)q.reverse();tira.push(loftGeo(cp,[{pl:q,z:-1},{pl:q,z:H+1}]))}
   if(tira.length){try{g=CSG.menos(g,tira)}catch(e){console.warn('casca',e)}}
   if(SOLG.size>60)SOLG.clear();SOLG.set(k,g);return g.clone()}
