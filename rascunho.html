@@ -438,17 +438,22 @@ function corteDaSel(){const ns=new Set();for(const q of P.barras)if(SEL.barras.h
 /* metalon igual ao de verdade: quinas arredondadas (raio de fábrica ≈ 2 × parede, até 20% do lado); medidas e cortes não mudam */
 function quinaRaio(pf){pf=normPf(pf);if(!pf||(pf.tipo!=='quad'&&pf.tipo!=='ret'))return 0;const t=+pf.t||1.5,m=Math.min(+pf.a||0,+pf.b||+pf.a||0);return Math.max(0,Math.min(2*t,.2*m))}
 function tuboRedondoPos(va,vb,r){/* anel de cada ponta com as 4 quinas viradas em arco (mapa afim da seção no plano do corte) */const N=6,d=vb[0].clone().add(vb[2]).sub(va[0]).sub(va[2]).normalize(),tl=v=>v.clone().sub(d.clone().multiplyScalar(v.dot(d))).length();
-  const anel=Q=>{const R=[];for(let i=0;i<4;i++){const c=Q[i],a=Q[(i+3)%4],b=Q[(i+1)%4],ea=a.clone().sub(c),eb=b.clone().sub(c),la=tl(ea),lb=tl(eb),rr=Math.min(r,la*.45,lb*.45);
-    for(let k=0;k<=N;k++){const f=k/N*Math.PI/2,x=rr*(1-Math.cos(f)),y=rr*(1-Math.sin(f));R.push(c.clone().add(ea.clone().multiplyScalar(x/la)).add(eb.clone().multiplyScalar(y/lb)))}}return R};
-  const A=anel(va),B=anel(vb),m=A.length,pos=[],P_=v=>pos.push(v.x*.001,v.y*.001,v.z*.001),T=(x,y,z)=>{P_(x);P_(y);P_(z)};
-  for(let i=0;i<m;i++){const j=(i+1)%m;T(A[i],A[j],B[j]);T(A[i],B[j],B[i])}
-  const ca=A.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/m),cb=B.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/m);for(let i=0;i<m;i++){const j=(i+1)%m;T(ca,A[j],A[i]);T(cb,B[i],B[j])}
+  const NR=[],anel=(Q,nr)=>{const R=[];for(let i=0;i<4;i++){const c=Q[i],a=Q[(i+3)%4],b=Q[(i+1)%4],ea=a.clone().sub(c),eb=b.clone().sub(c),la=tl(ea),lb=tl(eb),rr=Math.min(r,la*.45,lb*.45);
+    const ua=ea.clone().sub(d.clone().multiplyScalar(ea.dot(d))).normalize(),ub=eb.clone().sub(d.clone().multiplyScalar(eb.dot(d))).normalize();
+      for(let k=0;k<=N;k++){const f=k/N*Math.PI/2,x=rr*(1-Math.cos(f)),y=rr*(1-Math.sin(f));R.push(c.clone().add(ea.clone().multiplyScalar(x/la)).add(eb.clone().multiplyScalar(y/lb)));
+        /* normal da quina = para fora do arco (canto liso, sem frisos) */if(nr)nr.push(ua.clone().multiplyScalar(-Math.sin(f)).add(ub.clone().multiplyScalar(-Math.cos(f))).normalize())}}return R};
+  const A=anel(va,NR),B=anel(vb),m=A.length,pos=[],nor=[],P_=v=>pos.push(v.x*.001,v.y*.001,v.z*.001),T=(x,y,z)=>{P_(x);P_(y);P_(z)},Nn=(...ns)=>{for(const n of ns)nor.push(n.x,n.y,n.z)};
+  for(let i=0;i<m;i++){const j=(i+1)%m;T(A[i],A[j],B[j]);T(A[i],B[j],B[i]);Nn(NR[i],NR[j],NR[j],NR[i],NR[j],NR[i])}
+  const ca=A.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/m),cb=B.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/m);for(let i=0;i<m;i++){const j=(i+1)%m;T(ca,A[j],A[i]);T(cb,B[i],B[j]);for(let k=0;k<6;k++)nor.push(0,0,0)}
   /* acerta o sentido das faces pelo volume (para a luz e o STL) */let vol=0;for(let i=0;i<pos.length;i+=9)vol+=pos[i]*(pos[i+4]*pos[i+8]-pos[i+5]*pos[i+7])-pos[i+1]*(pos[i+3]*pos[i+8]-pos[i+5]*pos[i+6])+pos[i+2]*(pos[i+3]*pos[i+7]-pos[i+4]*pos[i+6]);
-  if(vol<0)for(let i=0;i<pos.length;i+=9)for(let k=0;k<3;k++){const t=pos[i+3+k];pos[i+3+k]=pos[i+6+k];pos[i+6+k]=t}return pos}
+  if(vol<0)for(let i=0;i<pos.length;i+=9)for(let k=0;k<3;k++){const t=pos[i+3+k];pos[i+3+k]=pos[i+6+k];pos[i+6+k]=t;const u=nor[i+3+k];nor[i+3+k]=nor[i+6+k];nor[i+6+k]=u}
+  /* normais das laterais para fora (pelo centro do tubo); as pontas ficam com a normal da face */const cc=ca.clone().add(cb).multiplyScalar(.5);for(let i=0;i<m*6*3;i+=3){const p=V(pos[i]*1000,pos[i+1]*1000,pos[i+2]*1000).sub(cc);if(nor[i]*p.x+nor[i+1]*p.y+nor[i+2]*p.z<0){nor[i]=-nor[i];nor[i+1]=-nor[i+1];nor[i+2]=-nor[i+2]}}
+  /* contorno limpo: só a borda das 2 pontas (quina lisa, sem friso) */const ln=[],L_=(p,q)=>ln.push(p.x*.001,p.y*.001,p.z*.001,q.x*.001,q.y*.001,q.z*.001);for(let i=0;i<m;i++){const j=(i+1)%m;L_(A[i],A[j]);L_(B[i],B[j])}
+  pos.nor=nor;pos.lin=ln;return pos}
 function corpoBarra(q,c,sel){const rq=quinaRaio(q.perfil);let pos=[];if(rq>.3){try{pos=tuboRedondoPos(c.va,c.vb,rq)}catch(e){pos=[]}}
   if(!pos.length){const V8=[...c.va,...c.vb].map(v=>v.clone().multiplyScalar(.001));for(const fc of FACES8)for(const i of fc)pos.push(V8[i].x,V8[i].y,V8[i].z)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();const m=new THREE.Mesh(g,sel?matSel:matB);m.userData.barra=q.id;grupo.add(m);PICK.push(m);
-  grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),matLin))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();if(pos.nor){const na=g.attributes.normal.array,n=pos.nor;for(let i=0;i<n.length;i+=3)if(n[i]||n[i+1]||n[i+2]){na[i]=n[i];na[i+1]=n[i+1];na[i+2]=n[i+2]}g.attributes.normal.needsUpdate=true}const m=new THREE.Mesh(g,sel?matSel:matB);m.userData.barra=q.id;grupo.add(m);PICK.push(m);
+  if(pos.lin){const gl=new THREE.BufferGeometry();gl.setAttribute('position',new THREE.Float32BufferAttribute(pos.lin,3));grupo.add(new THREE.LineSegments(gl,matLin))}else grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),matLin))}
 function corpoRedondo(q,c,sel){const A=c.va.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25/1000),B=c.vb.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25/1000),d=B.clone().sub(A),L=d.length();if(L<1e-6)return;
   const m=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1,24),sel?matSel:matB);m.scale.set(mm(c.s.w),L,mm(c.s.w));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.userData.barra=q.id;grupo.add(m);PICK.push(m)}
 function desenha(){iguaisSinc();try{sincGrupos()}catch(e){}try{chSelSinc()}catch(e){}
@@ -1378,7 +1383,7 @@ let PEN=null,MARC=null;const ehDesenho=e=>e.pointerType==='pen'||(e.pointerType=
 /* 🖱 MOUSE: pontinho que acende onde o mouse está pegando (ponto, meio, em cima da linha, canto da madeira) */
 var HOV=null;renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons||PEN!==null||CD){HOV=null;return}const r=renderer.domElement.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;let h=null;
   try{const ar=MODO==='sel'&&VERCORPO?pegaAresta(sx,sy):null;if(ar)h={pt:ar.pt,tipo:'aresta',are:ar};else{const sp=snapPonto(sx,sy);if(sp)h={pt:sp.pt,tipo:sp.tipo,barra:sp.barra&&sp.barra.id};else{const q=pegaBarra(sx,sy);if(q)h={pt:pertoNaBarra(noId(q.a),noId(q.b),sx,sy),tipo:'barra',barra:q.id}}}}catch(_){}
-  HOV=h;renderer.domElement.style.cursor=h?'pointer':''});
+  HOV=h;renderer.domElement.style.cursor='default'});
 renderer.domElement.addEventListener('pointerleave',()=>{HOV=null});
 /* rodinha apertada no Windows não abre a rolagem automática do navegador */renderer.domElement.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 palco.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)return;if(!ehDesenho(e))return;e.stopPropagation();e.preventDefault();
@@ -2939,7 +2944,7 @@ async function chAddRefs(fs){DC.aviso('Carregando foto…');for(const f of fs){c
 $('chTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chEnvia()}});
 try{DC.ditado($("chTxt"),{mic:$("chMic"),continuo:true,rotulo:["🎤","■ parar"],antes:()=>DC.aviso("Pode falar. Toque em ■ parar quando terminar."),onFim:()=>{if($("chTxt").value.trim())chEnvia()},aviso:t=>DC.aviso(t)})}catch(e){}
 
-window.RASC={get HOV(){return HOV},get ARE(){return ARE},geoSolido:sd=>geoSolido(sd),volGeo:g=>volGeo(g),autoIguais:()=>autoIguais(),baixoChapa:c=>baixoChapa(c),chapaSob:f=>chapaSob(f),geomChapa:c=>geomChapa(c),snapPonto:(...a)=>snapPonto(...a),eixoTela:(...a)=>eixoTela(...a),EIXOS,vaoNoToque:(...a)=>vaoNoToque(...a),get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v},chAplica,chFoto,get CHAT(){return CHAT},set tecAuto(v){TEC_AUTO=v},get SEL(){return SEL},get CPINC(){return CPINC},get AS(){return AS},lacoOffs:()=>lacoOffs(),contorno:(o,d)=>contorno(o,d),no:(...a)=>no(...a),barra:(...a)=>barra(...a),asMostra:()=>asMostra(),get APR(){return APR},set SEL(v){SEL=v},compLiga:(c,l)=>compLiga(c,l),conjuntosLista:()=>conjuntosLista(),get PECA_DE(){return PECA_DE}};
+window.RASC={get G(){return grupo},get HOV(){return HOV},get ARE(){return ARE},geoSolido:sd=>geoSolido(sd),volGeo:g=>volGeo(g),autoIguais:()=>autoIguais(),baixoChapa:c=>baixoChapa(c),chapaSob:f=>chapaSob(f),geomChapa:c=>geomChapa(c),snapPonto:(...a)=>snapPonto(...a),eixoTela:(...a)=>eixoTela(...a),EIXOS,vaoNoToque:(...a)=>vaoNoToque(...a),get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v},chAplica,chFoto,get CHAT(){return CHAT},set tecAuto(v){TEC_AUTO=v},get SEL(){return SEL},get CPINC(){return CPINC},get AS(){return AS},lacoOffs:()=>lacoOffs(),contorno:(o,d)=>contorno(o,d),no:(...a)=>no(...a),barra:(...a)=>barra(...a),asMostra:()=>asMostra(),get APR(){return APR},set SEL(v){SEL=v},compLiga:(c,l)=>compLiga(c,l),conjuntosLista:()=>conjuntosLista(),get PECA_DE(){return PECA_DE}};
 })();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
