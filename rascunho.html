@@ -795,7 +795,7 @@ function supToque(sx,sy){if(!(P.chapas||[]).length)return null;const rc=new THRE
 /* riscar EM CIMA da chapa: o traço fica na superfície tocada (como lápis no compensado), não no meio da madeira */
 let PLANO_CH=false;
 function soltaChapa(){if(PLANO_CH){if(TRAV_PLANO==='reg')TRAV_PLANO=null;PLANO_O=null;PLANO_CH=false}}
-function naChapa(sx,sy){soltaChapa();if(TRAV_PLANO)return;const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const h=rc.intersectObjects(PICK.filter(o=>o.userData.chapa),false)[0];if(!h||!h.face)return;
+function naChapa(sx,sy){soltaChapa();if(TRAV_PLANO)return;/* começou num ponto ou linha que já existe (o ferro): não gruda na madeira */{const sp=snapPonto(sx,sy);if(sp&&(sp.no||sp.barra)&&sp.d<TOL*.7)return}const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const h=rc.intersectObjects(PICK.filter(o=>o.userData.chapa),false)[0];if(!h||!h.face)return;
   h.object.updateMatrixWorld();const N=h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize();if(N.dot(rc.ray.direction)>0)N.negate();
   {const c=(P.chapas||[]).find(x=>x.id===h.object.userData.chapa),g=c&&geomChapa(c);if(g&&Math.abs(g.n.dot(N))<.9)return}/* tocou na borda (espessura) da chapa: não trava */
   const u=Math.abs(N.z)<.9?V(0,0,1).cross(N).normalize():V(1,0,0).cross(N).normalize(),v=N.clone().cross(u);BASE.reg=[u,v,N];
