@@ -1746,7 +1746,7 @@ function asMostra(){const el=$('assist');if(!el)return;if(CH_MARCA&&!$('chat').h
     case'alt':tit='Altura do bloco?';bs=[10,20,50,100,200,500].map(v=>B(v+' mm',()=>{$('arH').value=v;asFim('ext')}));bs.push(B('outra…',()=>abreTeclado({as:'alt',pos})));break}
   if(AS.p==='menu'&&AS.ctx==='lin'&&!grupoSel()){const ct=corteDaSel();if(ct)bs.unshift(B('🕳 Furo/rasgo: '+(ct.prof?'rebaixo '+fmt(ct.prof)+' mm':'passante')+' · mudar',()=>asIr('furo',{furoCt:ct.id}),1),B('🗑 Tirar o furo (a peça fecha)',()=>{guarda();P.cortes3d=P.cortes3d.filter(x=>x!==ct);AS=null;SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha();DC.aviso('Furo tirado. A forma continua tracejada (apague se não quiser).')}));
     else if(lacoMarcado())bs.splice(Math.min(2,bs.length),0,B('🕳 Furar / rasgar as peças com esta forma',()=>asIr('furo')))}
-  if(AS.p==='menu'&&AS.ctx==='nos'&&cantoAlvo()){if(!window._dcC){window._dcC=1;setTimeout(()=>dicaFerr('canto'),0)}const tg=k=>()=>{CANTO_T=k;try{localStorage.setItem('dc-canto',k)}catch(e){}asMostra();posCotas()};bs.unshift(B('◜ Boleado: puxe a bolinha laranja para dentro',tg('bol'),CANTO_T==='bol'),B('◺ Chanfro (reto): puxe a bolinha',tg('chf'),CANTO_T==='chf'))}
+  if(AS.p==='menu'&&AS.ctx==='nos'&&cantoAlvo()){if(!window._dcC){window._dcC=1;setTimeout(()=>dicaFerr('canto'),0)}const tg=k=>()=>{CANTO_T=k;try{localStorage.setItem('dc-canto',k)}catch(e){}asMostra();posCotas()};bs.unshift(B('◜ Boleado: puxe a bolinha laranja para dentro',tg('bol'),CANTO_T==='bol'),B('◺ Chanfro (reto): puxe a bolinha',tg('chf'),CANTO_T==='chf'));const ca=cantoAlvo();if(ca&&ca.g.pares>1)bs.splice(2,0,B('↻ Bolear o outro par de perfis (3 no canto)',()=>{CANTO_PAR[ca.nid]=(CANTO_PAR[ca.nid]||0)+1;asMostra();posCotas()}))}
   if(AS.p==='menu'&&AS.ctx==='lin'&&grupoSel()){const gid=grupoSel(),rf=P_REFS()[gid]||{};tit='⫼ Reforços'+(rf.modo==='igual'&&rf.n?' · '+rf.n:'');bs=[B('🔢 Quantos reforços (divididos iguais)',()=>asIr('refn'),1),B('▦ Trocar o perfil',()=>asIr('pmat')),B('🗑 Tirar os reforços',()=>{$('refTira').click();AS=null;desenha()}),B('⋯ Mais (medidas, mover…)',()=>{MAIS=true;AS=null;desenha()})]}
   if(AS.p==='menu'&&AS.ctx==='lin'){const LS_=P.barras.filter(q=>SEL.barras.has(q.id)),ok_=()=>{AS=null;SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha()};if(LS_.length&&LS_.every(q=>q.cons))bs.unshift(B('╱ Virar linha normal (pode virar peça)',()=>{guarda();LS_.forEach(q=>delete q.cons);ok_()},1));else if(LS_.length&&LS_.every(q=>!q.perfil))bs.push(B('┄ Virar linha de marcação (só medida)',()=>{guarda();LS_.forEach(q=>q.cons=true);ok_()}))}
   if(AS.p==='menu'&&AS.ctx==='lin'&&AS.cidS){const qb=P.barras.find(q=>AS.cidS.includes(q.id)&&q.bloco);if(qb){const ids=P.barras.filter(q=>q.bloco===qb.bloco).map(q=>q.id),todo=ids.length===AS.cidS.length;
@@ -1768,15 +1768,27 @@ function poeArco(ini,fim,meio,base,R){const id='k'+(P.seq++),cad=[ini,...meio,fi
 function arredonda(){const nid=[...SEL.nos][0],R=num($('boR').value);if(!nid||!isFinite(R)||R<=0){DC.aviso('Marque o ponto do canto e digite o raio.','err');return}
   const e=cantoErro(nid,R,'bol');if(e)return DC.aviso(e,'err');guarda();const cad=cantoFaz(nid,R,'bol');SEL={nos:new Set(),barras:new Set(P.barras.filter(q=>q.curva&&cad.includes(q.a)&&cad.includes(q.b)).map(q=>q.id)),chapas:new Set()};desenha();DC.aviso('Canto boleado com raio '+fmt(R)+' mm.')}
 /* canto entre 2 retas: geometria comum (boleado = raio R; chanfro = corta R mm de cada lado) */
-function cantoGeo(nid){const L=P.barras.filter(q=>q.a===nid||q.b===nid);if(L.length!==2||L.some(q=>q.curva||q.cons))return null;const N=noId(nid),out=L.map(q=>noId(q.a===nid?q.b:q.a)),u=out.map(o=>V(o.x-N.x,o.y-N.y,o.z-N.z)),Ls=u.map(x=>x.length());u.forEach(x=>x.normalize());
+/* canto com 3 perfis (quadro + pé): boleia o PAR do plano (de preferência o deitado) e o 3º (pé) vai para o meio da curva */
+let CANTO_PAR={};
+function cantoGeo(nid){const T=P.barras.filter(q=>q.a===nid||q.b===nid);if(T.length<2||T.length>3||T.some(q=>q.curva||q.cons))return null;const N=noId(nid),dir=q=>{const o=noId(q.a===nid?q.b:q.a);return V(o.x-N.x,o.y-N.y,o.z-N.z).normalize()};
+  let L=T,rest=[],pares=1;if(T.length===3){const D=T.map(dir);for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(D[i].dot(D[j])<-.995)return null;/* passante (T) não é canto */
+    const PS=[[0,1,2],[0,2,1],[1,2,0]].map(([i,j,k])=>({i,j,k,z:Math.abs(D[i].clone().cross(D[j]).normalize().z)})).sort((a,b)=>b.z-a.z);pares=3;const pk=PS[(CANTO_PAR[nid]||0)%3];L=[T[pk.i],T[pk.j]];rest=[T[pk.k]]}
+  const g=cantoGeo2(nid,L);if(g){g.rest=rest;g.pares=pares}return g}
+function cantoGeo2(nid,L){const N=noId(nid),out=L.map(q=>noId(q.a===nid?q.b:q.a)),u=out.map(o=>V(o.x-N.x,o.y-N.y,o.z-N.z)),Ls=u.map(x=>x.length());u.forEach(x=>x.normalize());
   const al=Math.acos(Math.max(-1,Math.min(1,u[0].dot(u[1]))));if(al<.05||al>Math.PI-.05)return null;return{L,N,u,Ls,al,bis:u[0].clone().add(u[1]).normalize(),mx:Math.min(...Ls)*.999}}
 function cantoErro(nid,R,tipo){const g=cantoGeo(nid);if(!g)return'O canto precisa ligar 2 linhas retas que fazem ângulo.';const t=tipo==='chf'?R:R/Math.tan(g.al/2);if(t>g.mx)return(tipo==='chf'?'Chanfro':'Raio')+' grande demais: o máximo aqui é '+Math.floor(tipo==='chf'?g.mx:g.mx*Math.tan(g.al/2))+' mm.';return null}
-function cantoFaz(nid,R,tipo){const g=cantoGeo(nid);if(!g)return[];const{L,N,u,al}=g,VN=V(N.x,N.y,N.z),t=tipo==='chf'?R:R/Math.tan(al/2);
+function cantoFaz(nid,R,tipo,sub){const g=cantoGeo(nid);if(!g)return[];const{L,N,u,al}=g,VN=V(N.x,N.y,N.z),t=tipo==='chf'?R:R/Math.tan(al/2);
   const T1=no(...['x','y','z'].map(k=>N[k]+u[0][k]*t)),T2=no(...['x','y','z'].map(k=>N[k]+u[1][k]*t));
   L[0].a===nid?L[0].a=T1.id:L[0].b=T1.id;L[1].a===nid?L[1].a=T2.id:L[1].b=T2.id;const base={perfil:L[0].perfil,forma:L[0].forma&&L[0].forma===L[1].forma?L[0].forma:null};let cad;
-  if(tipo==='chf'){barra(T1,T2,Object.assign({},base,{perfil:base.perfil?JSON.parse(JSON.stringify(base.perfil)):null}));cad=[T1.id,T2.id]}
-  else{const C=VN.clone().add(g.bis.clone().multiplyScalar(R/Math.sin(al/2))),r1=V(T1.x,T1.y,T1.z).sub(C),r2=V(T2.x,T2.y,T2.z).sub(C),th=Math.PI-al,nseg=Math.max(3,Math.ceil(th/(10*Math.PI/180)));cad=poeArco(T1,T2,arcoNos(C,r1,r2,th,nseg),base,R).map(x=>x.id)}
+  const cp=()=>Object.assign({},base,{perfil:base.perfil?JSON.parse(JSON.stringify(base.perfil)):null});
+  if(tipo==='chf'){if(g.rest.length){const M=no((T1.x+T2.x)/2,(T1.y+T2.y)/2,(T1.z+T2.z)/2);barra(T1,M,cp());barra(M,T2,cp());cad=[T1.id,M.id,T2.id]}else{barra(T1,T2,cp());cad=[T1.id,T2.id]}}
+  else{const C=VN.clone().add(g.bis.clone().multiplyScalar(R/Math.sin(al/2))),r1=V(T1.x,T1.y,T1.z).sub(C),r2=V(T2.x,T2.y,T2.z).sub(C),th=Math.PI-al,nseg0=Math.max(3,Math.ceil(th/(10*Math.PI/180))),nseg=g.rest.length?nseg0+nseg0%2:nseg0;cad=poeArco(T1,T2,arcoNos(C,r1,r2,th,nseg),base,R).map(x=>x.id)}
   for(const c of P.chapas||[]){const i=c.nos.indexOf(nid);if(i<0)continue;const ant=noId(c.nos[(i-1+c.nos.length)%c.nos.length]),d=x=>Math.hypot(x.x-ant.x,x.y-ant.y,x.z-ant.z),seq=d(T1)<=d(T2)?cad:cad.slice().reverse();c.nos.splice(i,1,...seq)}
+  /* o 3º perfil (pé) vai para o meio da curva e anda inteiro; se a outra ponta é o mesmo canto (quadro de baixo), boleia ele também */
+  if(g.rest.length){const Mn=noId(cad[Math.floor(cad.length/2)]),dl=V(Mn.x-N.x,Mn.y-N.y,Mn.z-N.z),n0=g.u[0].clone().cross(g.u[1]).normalize();
+    for(const q of g.rest){const fid=q.a===nid?q.b:q.a;q.a===nid?q.a=Mn.id:q.b=Mn.id;const F=noId(fid);if(!F)continue;const gr=P.barras.filter(x=>x.a===fid||x.b===fid).length;
+      if(gr===1){F.x=r1(F.x+dl.x);F.y=r1(F.y+dl.y);F.z=r1(F.z+dl.z);continue}
+      if(sub)continue;const g2=cantoGeo(fid);if(g2&&g2.rest.length===1&&g2.rest[0]===q&&Math.abs(g2.u[0].clone().cross(g2.u[1]).normalize().dot(n0))>.99){const C2=cantoFaz(fid,R,tipo,true);if(!C2.length)continue}}}
   limpaNos();return cad}
 /* ◜ CANTO COM A CANETA (tipo Shapr3D): ponto de canto marcado mostra a bolinha laranja; puxe para dentro do canto */
 let CANTO_T=(()=>{try{return localStorage.getItem('dc-canto')||'bol'}catch(e){return'bol'}})(),CD=null;
