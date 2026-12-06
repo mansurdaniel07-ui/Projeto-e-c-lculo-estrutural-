@@ -435,7 +435,18 @@ function criaCorte3d(prof){const lm=lacoMarcado();if(!lm)return DC.aviso('Marque
   P.cortes3d.push(ct);SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS=null;desenha();let k=0;grupo.traverse(o=>{if(o.userData&&o.userData.furado)k++});
   DC.aviso(k?'🕳 '+(prof?'Rebaixo de '+fmt(prof)+' mm':'Furo/rasgo passante')+' em '+k+' peça(s). A forma ficou tracejada: mova a forma e o furo vai junto.':'A forma não encosta em nenhuma peça (perfil, chapa ou bloco). Desenhe em cima da peça ou num plano que atravesse ela.',k?'':'err')}
 function corteDaSel(){const ns=new Set();for(const q of P.barras)if(SEL.barras.has(q.id)){ns.add(q.a);ns.add(q.b)}return(P.cortes3d||[]).find(c=>c.nos.some(x=>ns.has(x)))}
-function corpoBarra(q,c,sel){const pos=[],V8=[...c.va,...c.vb].map(v=>v.clone().multiplyScalar(.001));for(const fc of FACES8)for(const i of fc)pos.push(V8[i].x,V8[i].y,V8[i].z);
+/* metalon igual ao de verdade: quinas arredondadas (raio de fábrica ≈ 2 × parede, até 20% do lado); medidas e cortes não mudam */
+function quinaRaio(pf){pf=normPf(pf);if(!pf||(pf.tipo!=='quad'&&pf.tipo!=='ret'))return 0;const t=+pf.t||1.5,m=Math.min(+pf.a||0,+pf.b||+pf.a||0);return Math.max(0,Math.min(2*t,.2*m))}
+function tuboRedondoPos(va,vb,r){/* anel de cada ponta com as 4 quinas viradas em arco (mapa afim da seção no plano do corte) */const N=6,d=vb[0].clone().add(vb[2]).sub(va[0]).sub(va[2]).normalize(),tl=v=>v.clone().sub(d.clone().multiplyScalar(v.dot(d))).length();
+  const anel=Q=>{const R=[];for(let i=0;i<4;i++){const c=Q[i],a=Q[(i+3)%4],b=Q[(i+1)%4],ea=a.clone().sub(c),eb=b.clone().sub(c),la=tl(ea),lb=tl(eb),rr=Math.min(r,la*.45,lb*.45);
+    for(let k=0;k<=N;k++){const f=k/N*Math.PI/2,x=rr*(1-Math.cos(f)),y=rr*(1-Math.sin(f));R.push(c.clone().add(ea.clone().multiplyScalar(x/la)).add(eb.clone().multiplyScalar(y/lb)))}}return R};
+  const A=anel(va),B=anel(vb),m=A.length,pos=[],P_=v=>pos.push(v.x*.001,v.y*.001,v.z*.001),T=(x,y,z)=>{P_(x);P_(y);P_(z)};
+  for(let i=0;i<m;i++){const j=(i+1)%m;T(A[i],A[j],B[j]);T(A[i],B[j],B[i])}
+  const ca=A.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/m),cb=B.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/m);for(let i=0;i<m;i++){const j=(i+1)%m;T(ca,A[j],A[i]);T(cb,B[i],B[j])}
+  /* acerta o sentido das faces pelo volume (para a luz e o STL) */let vol=0;for(let i=0;i<pos.length;i+=9)vol+=pos[i]*(pos[i+4]*pos[i+8]-pos[i+5]*pos[i+7])-pos[i+1]*(pos[i+3]*pos[i+8]-pos[i+5]*pos[i+6])+pos[i+2]*(pos[i+3]*pos[i+7]-pos[i+4]*pos[i+6]);
+  if(vol<0)for(let i=0;i<pos.length;i+=9)for(let k=0;k<3;k++){const t=pos[i+3+k];pos[i+3+k]=pos[i+6+k];pos[i+6+k]=t}return pos}
+function corpoBarra(q,c,sel){const rq=quinaRaio(q.perfil);let pos=[];if(rq>.3){try{pos=tuboRedondoPos(c.va,c.vb,rq)}catch(e){pos=[]}}
+  if(!pos.length){const V8=[...c.va,...c.vb].map(v=>v.clone().multiplyScalar(.001));for(const fc of FACES8)for(const i of fc)pos.push(V8[i].x,V8[i].y,V8[i].z)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();const m=new THREE.Mesh(g,sel?matSel:matB);m.userData.barra=q.id;grupo.add(m);PICK.push(m);
   grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),matLin))}
 function corpoRedondo(q,c,sel){const A=c.va.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25/1000),B=c.vb.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25/1000),d=B.clone().sub(A),L=d.length();if(L<1e-6)return;
@@ -2467,8 +2478,14 @@ async function nvPede(o){let r;try{r=await fetch('/api/nuvem',{method:'POST',hea
 async function nvGz(txt){if(typeof CompressionStream==='undefined')return'j:'+txt;const buf=new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=32768)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));return'g:'+btoa(bin)}
 async function nvUngz(t){if(t.startsWith('j:'))return t.slice(2);const bin=atob(t.slice(2)),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
 async function nvSobe(p){const txt=JSON.stringify(p),dado=await nvGz(txt),partes=[];for(let i=0;i<dado.length;i+=900000)partes.push(dado.slice(i,i+900000));const le=listaLoc().find(x=>x.id===p.id)||{};
-  await nvPede({a:'salva',id:p.id,nome:p.nome,quando:le.quando||new Date().toLocaleString('pt-BR'),n:(p.barras||[]).length,t:le.t||Date.now(),partes});NV_ULT[p.id]=txt;
+  await nvPede({a:'salva',id:p.id,nome:p.nome,quando:le.quando||new Date().toLocaleString('pt-BR'),n:(p.barras||[]).length,t:le.t||Date.now(),partes});NV_ULT[p.id]=txt;NV_TV[p.id]=Math.max(NV_TV[p.id]||0,le.t||0);
   if(NV_LISTA){const c=NV_LISTA.find(x=>x.id===p.id),o={id:p.id,nome:p.nome,quando:le.quando,n:(p.barras||[]).length,t:le.t||Date.now(),tam:dado.length};if(c)Object.assign(c,o);else NV_LISTA.unshift(o)}}
+/* 📡 AO VIVO: o projeto aberto se atualiza sozinho quando o assistente (pela ponte) ou outro aparelho grava na nuvem */
+var NV_TV={},NV_VOCUP=false;
+async function nvVivo(){if(!NUV||!P||NV_VOCUP||document.hidden||$('palco').hidden)return;NV_VOCUP=true;const id=P.id;try{const j=await nvPede({a:'versao',id});if(!j||!j.t)return;
+  if(NV_TV[id]==null){NV_TV[id]=j.t;return}if(j.t<=NV_TV[id])return;if(PEN!==null||CD||T)return;/* no meio de um risco: tenta na próxima */
+  const r=await nvBaixa(id);if(!P||P.id!==id)return;NV_TV[id]=j.t;guarda();P=r.p;SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS=null;desenha();DC.aviso('✨ Projeto atualizado pela nuvem (assistente ou outro aparelho). ↶ Desfazer volta como estava.')}catch(e){}finally{NV_VOCUP=false}}
+setInterval(nvVivo,4000);
 /* guarda sozinho na nuvem 4 s depois da última mudança */
 function nvAgenda(){if(!NUV||!P)return;clearTimeout(NV_T);const p=P;NV_T=setTimeout(async()=>{if(NV_ULT[p.id]===JSON.stringify(p))return;try{await nvSobe(p);NV_ERR=0;nvEstado('☁ guardado na nuvem')}catch(e){nvEstado('☁ sem nuvem agora');if(!NV_ERR++)DC.aviso('☁ Não consegui guardar na nuvem agora ('+e.message+'). Ficou no aparelho; tento de novo na próxima mudança.','err')}},4000)}
 function nvEstado(t){const b=$('bSalva');if(b)b.title=t}

@@ -34,6 +34,8 @@ export async function onRequest({request,env}){
     const st=[DB.prepare('DELETE FROM nv_partes WHERE conta=? AND id=?').bind(conta,id)];P.forEach((d,i)=>st.push(DB.prepare('INSERT INTO nv_partes (conta,id,i,dado) VALUES (?,?,?,?)').bind(conta,id,i,d)));
     st.push(DB.prepare('INSERT OR REPLACE INTO nv_projs (conta,id,nome,quando,n,tam,partes,t) VALUES (?,?,?,?,?,?,?,?)').bind(conta,id,String(b.nome||'Rascunho').slice(0,120),String(b.quando||'').slice(0,40),+b.n||0,tam,P.length,+b.t||agora()));
     await DB.batch(st);return json({ok:true,tam})}
+  /* 📡 ao vivo: o app pergunta só a hora da última gravação do projeto aberto (barato) */
+  if(a==='versao'){const p=await DB.prepare('SELECT t,n FROM nv_projs WHERE conta=? AND id=?').bind(conta,String(b.id||'')).first();return json(p?{t:p.t,n:p.n}:{t:0})}
   if(a==='abre'){const id=String(b.id||'');const p=await DB.prepare('SELECT * FROM nv_projs WHERE conta=? AND id=?').bind(conta,id).first();if(!p)return json({erro:'nao',msg:'Projeto não está na nuvem.'},404);
     const r=await DB.prepare('SELECT dado FROM nv_partes WHERE conta=? AND id=? ORDER BY i').bind(conta,id).all();return json({proj:p,partes:(r.results||[]).map(x=>x.dado)})}
   if(a==='apaga'){const id=String(b.id||'');await DB.batch([DB.prepare('DELETE FROM nv_partes WHERE conta=? AND id=?').bind(conta,id),DB.prepare('DELETE FROM nv_projs WHERE conta=? AND id=?').bind(conta,id)]);return json({ok:true})}
