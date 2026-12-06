@@ -204,7 +204,7 @@ textarea{width:100%;height:120px;background:#15171a;color:var(--tx);border:1px s
   <div class="sub">Escolha o que vai: o projeto todo, uma parte ou uma peça. O PDF traz vistas cotadas, perspectiva, vista explodida, detalhe das peças e lista de material só do que você escolheu.</div>
   <div class="grid" style="margin-top:12px"><label class="f">O que vai no projeto<select id="fEsc"></select></label><label class="f" id="lfPeca" style="display:none">Peça<select id="fPeca"></select></label></div>
   <div class="grid" style="margin-top:12px"><label class="f">Nome na folha (opcional)<input type="text" id="empresa" style="width:100%;padding:10px;background:#15171a;border:1px solid var(--line);border-radius:8px;color:var(--tx);font:500 15px 'IBM Plex Sans'"></label><label class="f">Cliente (opcional)<input type="text" id="cliente" style="width:100%;padding:10px;background:#15171a;border:1px solid var(--line);border-radius:8px;color:var(--tx);font:500 15px 'IBM Plex Sans'"></label></div>
-  <div class="row"><div class="btn on" id="bFolha">Gerar projeto em PDF</div><div class="btn" id="bRasc" style="grid-column:1/-1">✏️ Editar no Rascunho 3D (esticar, pôr, tirar, mover)</div><div class="btn" id="bFoto">Salvar foto (PNG)</div></div>
+  <div class="row"><div class="btn on" id="bFolha">Gerar projeto em PDF</div><div class="btn" id="bRasc" style="grid-column:1/-1">✏️ Editar no D. Compósitos 3D (esticar, pôr, tirar, mover)</div><div class="btn" id="bFoto">Salvar foto (PNG)</div></div>
   <div class="status" id="stFolha"></div>
   <div id="prevFolha" class="prev"></div>
   <div class="row" id="acoesFolha" style="display:none;grid-template-columns:1fr"><div class="btn" id="bPDF">Salvar PDF de novo</div></div>
@@ -1992,7 +1992,7 @@ setView('3d');
 {const q=new URLSearchParams(location.search),k=q.get('modelo');
  if(k&&PR[k]){carregar({...PR[k],preset:k});mostrarInicio(false);}else mostrarInicio(true);
  if(q.get('rasc')){const b=document.createElement('div');b.id='barRasc';b.style.cssText='position:sticky;top:0;z-index:60;display:flex;gap:8px;padding:8px;background:#F98202;align-items:center';
-  b.innerHTML='<button id="bVoltaR" style="background:#fff;color:#222;border:0;border-radius:8px;padding:9px 12px;font-weight:700">← Voltar ao Rascunho</button><span style="flex:1;color:#1b1e21;font-size:13px">Ajuste as medidas do gabarito e depois</span><button id="bLevaR" style="background:#1b1e21;color:#fff;border:0;border-radius:8px;padding:9px 12px;font-weight:700">✏️ Levar para o Rascunho</button>';
+  b.innerHTML='<button id="bVoltaR" style="background:#fff;color:#222;border:0;border-radius:8px;padding:9px 12px;font-weight:700">← Voltar ao D. Compósitos 3D</button><span style="flex:1;color:#1b1e21;font-size:13px">Ajuste as medidas do gabarito e depois</span><button id="bLevaR" style="background:#1b1e21;color:#fff;border:0;border-radius:8px;padding:9px 12px;font-weight:700">✏️ Levar para o Rascunho</button>';
   document.body.prepend(b);$('bVoltaR').onclick=()=>location.href='rascunho.html';$('bLevaR').onclick=()=>$('bRasc').click();}
  if(q.get('pdf')){const e=$('bPiscPDF');setTimeout(()=>{e.scrollIntoView({block:'center'});e.style.boxShadow='0 0 0 3px #F98202';$('status').textContent='Toque no botão laranja 📄 e escolha o PDF ou as fotos do cliente.';},400);}}
 
