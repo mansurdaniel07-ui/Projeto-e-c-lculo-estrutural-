@@ -389,6 +389,51 @@ let PONTOS=(()=>{try{return localStorage.getItem('dc-pontos')!=='0'}catch(e){ret
 const matNo=new THREE.MeshBasicMaterial({color:0x1565c0,depthTest:false,transparent:true}),matNoSel=new THREE.MeshBasicMaterial({color:0xF98202,depthTest:false,transparent:true}),geoNo=new THREE.SphereGeometry(1,12,8);
 let SEL={nos:new Set(),barras:new Set(),chapas:new Set()},PICK=[],VERCORPO=true,CORT={};
 const FACES8=[[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7],[0,3,2],[0,2,1],[4,5,6],[4,6,7]];
+
+/* ===== CSG (subtração de sólidos por árvore BSP, como o csg.js) para FURO/RASGO que atravessa as peças ===== */
+const CSG=(()=>{const EPS=1e-7;
+  class Vx{constructor(p,uv){this.p=p;this.uv=uv}lerp(o,t){return new Vx(this.p.clone().lerp(o.p,t),this.uv&&o.uv?[this.uv[0]+(o.uv[0]-this.uv[0])*t,this.uv[1]+(o.uv[1]-this.uv[1])*t]:null)}flip(){}}
+  class Pl{constructor(n,w){this.n=n;this.w=w}static de(a,b,c){const n=b.clone().sub(a).cross(c.clone().sub(a)).normalize();return new Pl(n,n.dot(a))}clone(){return new Pl(this.n.clone(),this.w)}flip(){this.n.negate();this.w=-this.w}
+    split(po,cf,cb,f,b){const C=0,F=1,B=2,S=3;let tp=0;const ts=[];for(const v of po.vs){const t=this.n.dot(v.p)-this.w,ty=t<-EPS?B:t>EPS?F:C;tp|=ty;ts.push(ty)}
+      if(tp===C)(this.n.dot(po.pl.n)>0?cf:cb).push(po);else if(tp===F)f.push(po);else if(tp===B)b.push(po);
+      else{const fv=[],bv=[];for(let i=0;i<po.vs.length;i++){const j=(i+1)%po.vs.length,ti=ts[i],tj=ts[j],vi=po.vs[i],vj=po.vs[j];if(ti!==B)fv.push(vi);if(ti!==F)bv.push(vi);
+        if((ti|tj)===S){const t=(this.w-this.n.dot(vi.p))/this.n.dot(vj.p.clone().sub(vi.p)),v=vi.lerp(vj,t);fv.push(v);bv.push(v)}}if(fv.length>=3)f.push(new Po(fv,po.pl));if(bv.length>=3)b.push(new Po(bv,po.pl))}}}
+  class Po{constructor(vs,pl){this.vs=vs;this.pl=pl||Pl.de(vs[0].p,vs[1].p,vs[2].p)}clone(){return new Po(this.vs.map(v=>new Vx(v.p.clone(),v.uv&&v.uv.slice())),this.pl.clone())}flip(){this.vs.reverse();this.pl.flip()}}
+  class Nd{constructor(ps){this.pl=null;this.f=null;this.b=null;this.ps=[];if(ps)this.build(ps)}
+    invert(){for(const p of this.ps)p.flip();if(this.pl)this.pl.flip();if(this.f)this.f.invert();if(this.b)this.b.invert();const t=this.f;this.f=this.b;this.b=t}
+    clipPs(ps){if(!this.pl)return ps.slice();let f=[],b=[];for(const p of ps)this.pl.split(p,f,b,f,b);if(this.f)f=this.f.clipPs(f);b=this.b?this.b.clipPs(b):[];return f.concat(b)}
+    clipTo(o){this.ps=o.clipPs(this.ps);if(this.f)this.f.clipTo(o);if(this.b)this.b.clipTo(o)}
+    all(){let ps=this.ps.slice();if(this.f)ps=ps.concat(this.f.all());if(this.b)ps=ps.concat(this.b.all());return ps}
+    build(ps){if(!ps.length)return;if(!this.pl)this.pl=ps[0].pl.clone();const f=[],b=[];for(const p of ps)this.pl.split(p,this.ps,this.ps,f,b);if(f.length){if(!this.f)this.f=new Nd();this.f.build(f)}if(b.length){if(!this.b)this.b=new Nd();this.b.build(b)}}}
+  const deGeo=g=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,uv=g.attributes.uv,ps=[];for(let i=0;i<p.count;i+=3){const vs=[0,1,2].map(k=>new Vx(new THREE.Vector3(p.getX(i+k),p.getY(i+k),p.getZ(i+k)),uv?[uv.getX(i+k),uv.getY(i+k)]:null));
+      const a=vs[1].p.clone().sub(vs[0].p).cross(vs[2].p.clone().sub(vs[0].p));if(a.lengthSq()<1e-18)continue;ps.push(new Po(vs))}return{ps,uv:!!uv}};
+  const paraGeo=(ps,comUv)=>{const pos=[],uvs=[];for(const po of ps)for(let i=1;i+1<po.vs.length;i++)for(const v of[po.vs[0],po.vs[i],po.vs[i+1]]){pos.push(v.p.x,v.p.y,v.p.z);if(comUv)uvs.push(...(v.uv||[0,0]))}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(comUv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.computeVertexNormals();return g};
+  function menos(gA,gsB){const A=deGeo(gA);let a=new Nd(A.ps.map(p=>p.clone()));for(const gB of gsB){const b=new Nd(deGeo(gB).ps);a.invert();a.clipTo(b);b.clipTo(a);b.invert();b.clipTo(a);b.invert();a.build(b.all());a.invert()}return paraGeo(a.all(),A.uv)}
+  return{menos}})();
+/* corte (furo/rasgo): volta fechada de nós (segue a forma se ela mudar), atravessa tudo ou até a profundidade */
+function corte3dGeo(ct){const ps=ct.nos.map(noId);if(ps.some(x=>!x))return null;const V3=ps.map(p=>V(p.x,p.y,p.z));let n=V(0,0,0);for(let i=0;i<V3.length;i++){const a=V3[i],b=V3[(i+1)%V3.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)}
+  if(n.length()<1e-6)return null;n.normalize();const u=V3[1].clone().sub(V3[0]);u.sub(n.clone().multiplyScalar(u.dot(n))).normalize();const v=n.clone().cross(u),o=V3[0];
+  const p2=V3.map(p=>new THREE.Vector2(p.clone().sub(o).dot(u),p.clone().sub(o).dot(v)));if(THREE.ShapeUtils.isClockWise(p2)){p2.reverse();V3.reverse()}
+  let a0,a1;if(ct.prof){const sg=ct.lado||1;a0=sg>0?-0.5:-ct.prof;a1=sg>0?ct.prof:0.5}else{let L=4000;for(const q of P.nos)L=Math.max(L,Math.abs(q.x)*2+2000,Math.abs(q.y)*2+2000,Math.abs(q.z)*2+2000);a0=-L;a1=L}
+  const tri=THREE.ShapeUtils.triangulateShape(p2,[]),P3=(q,h)=>V3[q].clone().add(n.clone().multiplyScalar(h)).multiplyScalar(.001),pos=[],put=(...vs)=>vs.forEach(w=>pos.push(w.x,w.y,w.z));
+  for(const[a,b,c]of tri){put(P3(a,a1),P3(b,a1),P3(c,a1));put(P3(a,a0),P3(c,a0),P3(b,a0))}
+  for(let i=0;i<V3.length;i++){const j=(i+1)%V3.length;put(P3(i,a0),P3(j,a0),P3(j,a1));put(P3(i,a0),P3(j,a1),P3(i,a1))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeBoundingBox();return g}
+const CORTE_CACHE=new Map();
+function aplicaCortes3d(){const CT=(P.cortes3d=(P.cortes3d||[]).filter(c=>c.nos.every(x=>noId(x))));if(!CT.length)return;const GS=CT.map(c=>({c,g:corte3dGeo(c)})).filter(x=>x.g);if(!GS.length)return;
+  const alvo=[];grupo.traverse(o=>{if(o.isMesh&&(o.userData.barra||o.userData.chapa))alvo.push(o)});
+  for(const m of alvo){m.updateMatrix();const g0=m.geometry.clone().applyMatrix4(m.matrix);g0.computeBoundingBox();const hits=GS.filter(x=>x.g.boundingBox.intersectsBox(g0.boundingBox));if(!hits.length)continue;
+    const pa=g0.attributes.position.array;let k=hits.map(h=>h.c.id+JSON.stringify(h.c.nos.map(i=>{const x=noId(i);return[x.x,x.y,x.z]}))+h.c.prof+h.c.lado).join('|')+'#'+pa.length+':';for(let i=0;i<pa.length;i+=7)k+=pa[i].toFixed(4)+',';
+    let g=CORTE_CACHE.get(k);if(!g){try{g=CSG.menos(g0,hits.map(h=>h.g))}catch(e){console.warn('corte',e);continue}if(CORTE_CACHE.size>300)CORTE_CACHE.clear();CORTE_CACHE.set(k,g)}
+    m.geometry=g;m.position.set(0,0,0);m.quaternion.identity();m.scale.set(1,1,1);m.updateMatrix();m.userData.furado=hits.length}}
+/* cria o furo/rasgo a partir da volta marcada: as linhas da forma viram linha de marcação (tracejada) */
+function criaCorte3d(prof){const lm=lacoMarcado();if(!lm)return DC.aviso('Marque as linhas de uma forma fechada (círculo, retângulo…).','err');guarda();const ids=new Set(lm.vao);
+  for(const q of P.barras)if(SEL.barras.has(q.id)||(ids.has(q.a)&&ids.has(q.b)))q.cons=true;P.cortes3d=P.cortes3d||[];const ct={id:'ct'+(P.seq++),nos:lm.vao.slice(),prof:prof||0,lado:1};
+  if(prof){const c=V(lm.pt.x,lm.pt.y,lm.pt.z),n=V(lm.n.x,lm.n.y,lm.n.z);let s=0;grupo.traverse(o=>{if(o.isMesh&&(o.userData.barra||o.userData.chapa)){const b=new THREE.Box3().setFromObject(o),cc=b.getCenter(V(0,0,0)).multiplyScalar(1000);s+=Math.sign(cc.sub(c).dot(n))}});ct.lado=s<0?-1:1}
+  P.cortes3d.push(ct);SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS=null;desenha();let k=0;grupo.traverse(o=>{if(o.userData&&o.userData.furado)k++});
+  DC.aviso(k?'🕳 '+(prof?'Rebaixo de '+fmt(prof)+' mm':'Furo/rasgo passante')+' em '+k+' peça(s). A forma ficou tracejada: mova a forma e o furo vai junto.':'A forma não encosta em nenhuma peça (perfil, chapa ou bloco). Desenhe em cima da peça ou num plano que atravesse ela.',k?'':'err')}
+function corteDaSel(){const ns=new Set();for(const q of P.barras)if(SEL.barras.has(q.id)){ns.add(q.a);ns.add(q.b)}return(P.cortes3d||[]).find(c=>c.nos.some(x=>ns.has(x)))}
 function corpoBarra(q,c,sel){const pos=[],V8=[...c.va,...c.vb].map(v=>v.clone().multiplyScalar(.001));for(const fc of FACES8)for(const i of fc)pos.push(V8[i].x,V8[i].y,V8[i].z);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();const m=new THREE.Mesh(g,sel?matSel:matB);m.userData.barra=q.id;grupo.add(m);PICK.push(m);
   grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),matLin))}
@@ -407,6 +452,7 @@ function desenha(){iguaisSinc();try{sincGrupos()}catch(e){}
   for(const rv of P.revs||[])desenhaRev(rv);for(const c of P.cascas||[])desenhaCasca(c);
   for(const sd of P.solidos||[]){OFF=desl(sd.pts.reduce((s,p)=>s.add(V(p[0],p[1],p[2])),V(0,0,0)).multiplyScalar(1/sd.pts.length));meshPlano(solidoPlano(sd),Math.abs(sd.h),sd.id,SEL.chapas.has(sd.id)?matChapaSel:(sd.mat&&sd.mat!=='aco'?matDe({mat:sd.mat,esp:Math.abs(sd.h)}):matSolido));OFF=null}
   grupo.traverse(o=>{if(o.isMesh&&o.userData.chapa)for(const m of[].concat(o.material)){if(!m.polygonOffset){m.polygonOffset=true;m.polygonOffsetFactor=1;m.polygonOffsetUnits=2;m.needsUpdate=true}}});
+  try{aplicaCortes3d()}catch(e){console.warn(e)}
   desenhaFormas();desenhaPapel();desenhaReg();
   P.cotas=(P.cotas||[]).filter(c=>noId(c.a)&&noId(c.b));COTAS_TELA=[];if(MODO==='trena')for(const c of P.cotas){const g=cotaGeo(v3(noId(c.a)),v3(noId(c.b)),V(...c.off)),l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(g.pos),matCota);l.renderOrder=8;grupo.add(l);COTAS_TELA.push({id:c.id,meio:g.meio,txt:fmt(Math.round(g.L*10)/10)})}montaRotCotas();
   const r=raioNo(),grau={},soCurva={};for(const q of P.barras)for(const k of[q.a,q.b]){grau[k]=(grau[k]||0)+1;if(!q.curva)soCurva[k]=false;else if(soCurva[k]===undefined)soCurva[k]=true}
@@ -1174,6 +1220,7 @@ function abreTeclado(op){K=op;const tk=$('teclado');tk.hidden=false;
   else if(op.ret){rotulo('lComp','Lado 1 (mm)');rotulo('lAng','Lado 2 (mm)');$('kComp').value=fmt(Math.abs(op.ret.du));$('kAng').value=fmt(Math.abs(op.ret.dv));$('lAng').hidden=false}
   else if(op.circ){rotulo('lComp','Diâmetro (mm)');$('kComp').value=fmt(2*op.circ.r);$('lAng').hidden=true}
   else if(op.esti){rotulo('lComp','Quanto esticou (mm) · negativo encolhe');$('kComp').value=fmt(op.pre);$('lAng').hidden=true}
+  else if(op.furo){rotulo('lComp','Profundidade do rebaixo (mm)');$('kComp').value=fmt(op.pre);$('lAng').hidden=true}
   else if(op.canto){rotulo('lComp',CANTO_T==='chf'?'Chanfro (mm de cada lado)':'Raio do canto (mm)');$('kComp').value=fmt(op.pre);$('lAng').hidden=true}
   else if(op.puxa){rotulo('lComp','Altura do bloco (mm) · negativo = para baixo');$('kComp').value=fmt(op.pre);$('lAng').hidden=true}
   else if(op.offs){rotulo('lComp','Distância do contorno (mm) · '+(op.offs.lado==='fora'?'por fora':'por dentro'));$('kComp').value=fmt(op.pre||50);$('lAng').hidden=true}
@@ -1188,7 +1235,7 @@ function abreTeclado(op){K=op;const tk=$('teclado');tk.hidden=false;
   else if(op.nivel){rotulo('lComp','Altura do plano (mm)');$('kComp').value=fmt(NIVEL);$('lAng').hidden=true}
   else{rotulo('lComp','Comprimento (mm)');rotulo('lAng','Ângulo (°)');$('kComp').value=fmt(op.len);$('kAng').value=fmt(op.ang||0);$('lAng').hidden=!!op.eixo}
   $('kApCota').hidden=!op.cota;KCampo='kComp';marcaCampo();$('kComp').dataset.novo='1';$('kAng').dataset.novo='1';
-  const peq=!!(op.cota||op.circ2||op.lin||op.pto||op.ptoLivre||op.chmv||op.chalt||op.iguais||op.fila||op.giro||op.offs||op.puxa||op.canto||op.esti);tk.classList.toggle('peq',peq);if(peq){const m=$('mao').getBoundingClientRect(),r=palco.getBoundingClientRect();tk.style.left=Math.max(8,m.right-r.left+10)+'px';tk.style.top=(m.top-r.top)+'px';return}
+  const peq=!!(op.cota||op.circ2||op.lin||op.pto||op.ptoLivre||op.chmv||op.chalt||op.iguais||op.fila||op.giro||op.offs||op.puxa||op.canto||op.furo||op.esti);tk.classList.toggle('peq',peq);if(peq){const m=$('mao').getBoundingClientRect(),r=palco.getBoundingClientRect();tk.style.left=Math.max(8,m.right-r.left+10)+'px';tk.style.top=(m.top-r.top)+'px';return}
   const p=tela(op.pos||(op.mover?VM(op.mover):VM(op.b||{x:0,y:0,z:0}))),r=palco.getBoundingClientRect();tk.style.left=Math.min(r.width-270,Math.max(8,p.x+20))+'px';tk.style.top=Math.min(r.height-330,Math.max(120,p.y-40))+'px'}
 function marcaCampo(){$('kComp').classList.toggle('ativo',KCampo==='kComp');$('kAng').classList.toggle('ativo',KCampo==='kAng')}
 $('kComp').onpointerdown=()=>{KCampo='kComp';marcaCampo()};$('kAng').onpointerdown=()=>{KCampo='kAng';marcaCampo()};
@@ -1198,6 +1245,7 @@ function aplicaTeclado(){if(!K)return;const op=K;
   if(op.iguais){const v=num($('kComp').value);fechaTeclado();if(isFinite(v)&&v>0)tornaIguais(op.iguais,v);return}
   if(op.pto){const v=num($('kComp').value);fechaTeclado();if(isFinite(v))pontoNaMedida(op.pto,v);return}
   if(op.esti){const v=num($('kComp').value);fechaTeclado();if(!isFinite(v))return;guarda();estiAplica(op.esti,v);autoIguais();desenha();DC.aviso('Esticado '+fmt(v)+' mm em '+op.esti.k.toUpperCase()+'.');return}
+  if(op.furo){const v=num($('kComp').value);fechaTeclado();if(!isFinite(v)||v<=0)return;if(op.furo==='novo')return criaCorte3d(v);const ct=(P.cortes3d||[]).find(x=>x.id===op.furo);if(ct){guarda();ct.prof=v;AS=null;desenha()}return}
   if(op.canto){const v=num($('kComp').value);fechaTeclado();if(isFinite(v)&&v>0)cantoDigita(v);return}
   if(op.puxa){const v=num($('kComp').value);fechaTeclado();const sd=(P.solidos||[]).find(x=>x.id===op.puxa);if(!sd||!isFinite(v)||!v)return;guarda();sd.h=v;desenha();DC.aviso('Altura '+fmt(v)+' mm ✔');return}
   if(op.offs){const v=num($('kComp').value);fechaTeclado();if(!isFinite(v)||v<=0)return;const o=lacoOffs();if(!o)return DC.aviso('Marque as linhas de uma volta fechada (ou o retângulo).','err');const k=contorno(o,op.offs.lado==='fora'?v:-v);AS=null;desenha();DC.aviso(k?'Contorno '+(op.offs.lado==='fora'?'por fora':'por dentro')+' a '+fmt(v)+' mm ✔':'Não deu para fazer o contorno.');return}
@@ -1525,6 +1573,7 @@ function asMostra(){const el=$('assist');if(!el)return;
     case'offs':{tit='Contorno · por fora ou por dentro?';const ir=l=>()=>abreTeclado({offs:{lado:l},pre:50});bs=[B('⬚ Por FORA',ir('fora'),1),B('▣ Por DENTRO',ir('dentro'))];break}
     case'fila':{tit='Copiar em fila · para que lado?';const D=[['→ Direita (X+)',[1,0,0]],['← Esquerda (X−)',[-1,0,0]],['↗ Para o fundo (Y+)',[0,1,0]],['↙ Para a frente (Y−)',[0,-1,0]],['↑ Para cima (Z+)',[0,0,1]],['↓ Para baixo (Z−)',[0,0,-1]]];
       bs=D.map(([t,d],i)=>B(t,()=>asIr('filaN',{fila:Object.assign({},AS.fila,{d:{x:d[0],y:d[1],z:d[2]},t})}),i===0));break}
+    case'furo':{tit='🕳 Furo/rasgo · até onde?';const ct=AS.furoCt&&(P.cortes3d||[]).find(x=>x.id===AS.furoCt);bs=[B('⇵ Atravessa tudo (passante)',()=>{if(ct){guarda();ct.prof=0;AS=null;desenha()}else criaCorte3d(0)},1),B('↧ Só até uma profundidade (rebaixo)…',()=>abreTeclado({furo:ct?ct.id:'novo',pre:ct&&ct.prof?ct.prof:10}))];if(ct&&ct.prof)bs.push(B('⇅ Virar o lado do rebaixo',()=>{guarda();ct.lado=-(ct.lado||1);AS=null;desenha()}));break}
     case'refn':tit='Quantos reforços (divididos iguais)?';bs=[1,2,3,4,5,6,8,10].map(n=>B(String(n),()=>{$('refModo').value='igual';$('refN').value=n;$('refFaz').click();AS=null;desenha()}));break;
     case'giro':{tit='⟳ Copiar em volta · onde fica o centro (pino)?';const g=AS.giro;bs=[];if(g.c0)bs.push(B('📍 No ponto marcado ('+fmt(g.c0.x)+', '+fmt(g.c0.y)+', '+fmt(g.c0.z)+')',()=>asIr('giroE',{giro:Object.assign({},g,{c:g.c0})}),1));
       bs.push(B('👆 Tocar no ponto do centro (pino, canto, meio do plano)',()=>asIr('giroT'),!g.c0));if(g.cc)bs.push(B('◎ No centro do círculo ('+fmt(g.cc.x)+', '+fmt(g.cc.y)+', '+fmt(g.cc.z)+')',()=>asIr('giroE',{giro:Object.assign({},g,{c:g.cc})})));break}
@@ -1594,6 +1643,8 @@ function asMostra(){const el=$('assist');if(!el)return;
     case'rasgo':tit='Tamanho do rasgo?';bs=[[100,10],[200,20],[300,30],[500,50]].map(([l,w])=>B(l+' × '+w,()=>{$('arRC').value=l;$('arRW').value=w;asIr('rdir')}));bs.push(B('outro…',()=>abreTeclado({as:'rasgo',pos})));break;
     case'rdir':tit='Deitado ou em pé?';bs=[B('━ Deitado',()=>{$('arRDir').value='u';asFim('rasgo')},1),B('┃ Em pé',()=>{$('arRDir').value='v';asFim('rasgo')})];break;
     case'alt':tit='Altura do bloco?';bs=[10,20,50,100,200,500].map(v=>B(v+' mm',()=>{$('arH').value=v;asFim('ext')}));bs.push(B('outra…',()=>abreTeclado({as:'alt',pos})));break}
+  if(AS.p==='menu'&&AS.ctx==='lin'&&!grupoSel()){const ct=corteDaSel();if(ct)bs.unshift(B('🕳 Furo/rasgo: '+(ct.prof?'rebaixo '+fmt(ct.prof)+' mm':'passante')+' · mudar',()=>asIr('furo',{furoCt:ct.id}),1),B('🗑 Tirar o furo (a peça fecha)',()=>{guarda();P.cortes3d=P.cortes3d.filter(x=>x!==ct);AS=null;SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha();DC.aviso('Furo tirado. A forma continua tracejada (apague se não quiser).')}));
+    else if(lacoMarcado())bs.splice(Math.min(2,bs.length),0,B('🕳 Furar / rasgar as peças com esta forma',()=>asIr('furo')))}
   if(AS.p==='menu'&&AS.ctx==='nos'&&cantoAlvo()){if(!window._dcC){window._dcC=1;setTimeout(()=>dicaFerr('canto'),0)}const tg=k=>()=>{CANTO_T=k;try{localStorage.setItem('dc-canto',k)}catch(e){}asMostra();posCotas()};bs.unshift(B('◜ Boleado: puxe a bolinha laranja para dentro',tg('bol'),CANTO_T==='bol'),B('◺ Chanfro (reto): puxe a bolinha',tg('chf'),CANTO_T==='chf'))}
   if(AS.p==='menu'&&AS.ctx==='lin'&&grupoSel()){const gid=grupoSel(),rf=P_REFS()[gid]||{};tit='⫼ Reforços'+(rf.modo==='igual'&&rf.n?' · '+rf.n:'');bs=[B('🔢 Quantos reforços (divididos iguais)',()=>asIr('refn'),1),B('▦ Trocar o perfil',()=>asIr('pmat')),B('🗑 Tirar os reforços',()=>{$('refTira').click();AS=null;desenha()}),B('⋯ Mais (medidas, mover…)',()=>{MAIS=true;AS=null;desenha()})]}
   if(AS.p==='menu'&&AS.ctx==='lin'){const LS_=P.barras.filter(q=>SEL.barras.has(q.id)),ok_=()=>{AS=null;SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha()};if(LS_.length&&LS_.every(q=>q.cons))bs.unshift(B('╱ Virar linha normal (pode virar peça)',()=>{guarda();LS_.forEach(q=>delete q.cons);ok_()},1));else if(LS_.length&&LS_.every(q=>!q.perfil))bs.push(B('┄ Virar linha de marcação (só medida)',()=>{guarda();LS_.forEach(q=>q.cons=true);ok_()}))}
@@ -1602,7 +1653,7 @@ function asMostra(){const el=$('assist');if(!el)return;
   if(AS.p==='menu'&&AS.ctx==='lin'&&AS.cidS){const fq=fpDe(P.barras.find(q=>AS.cidS.includes(q.id)));if(fq)bs.unshift(B('⚙ Ajustar '+NOME_FP[fq.tipo].toLowerCase(),()=>{SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={ctx:'frm',p:'frm',hist:[],fid:fq.id};desenha()},1));bs.push(B('⧉ Copiar em fila (padrão linear)',()=>{const ps=pecaSel().ids,ids=P.barras.filter(q=>ps.has(q.a)&&ps.has(q.b)).map(q=>q.id);asIr('fila',{fila:{ids:ids.length?ids:AS.cidS}})}),B('⟳ Copiar em volta (padrão circular)',()=>{const ps=pecaSel().ids,ids=P.barras.filter(q=>ps.has(q.a)&&ps.has(q.b)).map(q=>q.id);giroIr(ids.length?ids:AS.cidS)}))}
   if(AS.p==='menu'&&AS.ctx==='lin'&&AS.cidS&&!BLOCO_SEL&&lacoOffs())bs.unshift(B('⧈ Contorno por fora/dentro',()=>asIr('offs'),1));
   if(AS.p==='menu'&&AS.ctx==='lin'&&AS.cidS&&!BLOCO_SEL)bs[bs.some(x=>/Chapa curva/.test(x.t||''))?'push':'unshift'](B('〰 Curvar / pontos (arame)',()=>{let BB=P.barras.filter(q=>AS.cidS.includes(q.id));const fo=BB[0]&&BB[0].forma;if(fo&&!BB[0].spl&&BB.every(q=>q.forma===fo))BB=P.barras.filter(q=>q.forma===fo);const sp=splDeSel(BB);if(!sp)return DC.aviso('Marque uma linha seguida (sem galhos) para curvar.','err');SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={ctx:'spl',p:'spl',hist:[],sid:sp.id};desenha();DC.aviso('Arraste um ponto laranja, ou pegue a linha em qualquer lugar e puxe: ela dobra como arame.')},1));
-  if(AS.p==='menu'&&AS.ctx==='lin'&&!AS.tudo&&!window.__cartaoTodo&&bs.length>6){const PRI=['▦ Bloco','⧈','⚙','↔','⧉','〰','▰ Tampo','📌','📐','📏','• Marcar','⚌','▦ Perfil','▰ Chapear','✥ Mover'],pri=bs.filter(b=>PRI.some(p=>b.t.startsWith(p))).slice(0,6);
+  if(AS.p==='menu'&&AS.ctx==='lin'&&!AS.tudo&&!window.__cartaoTodo&&bs.length>6){const PRI=['▦ Bloco','⧈','⚙','↔','⧉','〰','▰ Tampo','📌','📐','📏','• Marcar','⚌','▦ Perfil','🕳','▰ Chapear','✥ Mover'],pri=bs.filter(b=>PRI.some(p=>b.t.startsWith(p))).slice(0,6);
     bs=[...pri,B('⋯ Mais opções',()=>{AS.tudo=true;asMostra()})]}
   $('asTit').textContent=tit;$('asVolta').style.visibility=AS.hist.length||AS.tudo?'visible':'hidden';const box=$('asBts');box.innerHTML='';for(const b of bs){const e=document.createElement('span');e.className='bt'+(b.on?' on':'');e.textContent=b.t;e.onclick=b.f;box.appendChild(e)}}
 $('asTit').onclick=()=>{if(AS&&AS.min){AS.min=false;asMostra()}};$('asVolta').onclick=()=>{if(AS&&!AS.hist.length&&AS.tudo){AS.tudo=false;return asMostra()}if(AS&&AS.hist.length){AS.p=AS.hist.pop();asMostra()}};$('asSai').onclick=()=>{if(AS&&(AS.ctx==='spl'||AS.ctx==='frm')){if(AS.min){AS=null;desenha()}else{AS.min=true;asMostra()}return}if(!REG&&AS&&AS.ctx==='lin')SEL={nos:new Set(),barras:new Set(),chapas:new Set()};REG=null;AS=null;desenha()};
