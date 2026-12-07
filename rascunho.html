@@ -572,7 +572,7 @@ function meshPlano(cp,esp,id,mat){const M=new THREE.Matrix4().makeBasis(cp.u,cp.
     const gg=new THREE.ExtrudeGeometry(sh,{depth:esp/1000,bevelEnabled:false,curveSegments:1});gg.applyMatrix4(M);
     const m=new THREE.Mesh(gg,mat);m.userData.chapa=id;grupo.add(m);PICK.push(m);grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}}
 /* ◜ ARESTA BOLEADA / CHANFRADA e ◻ CASCA dos blocos (tipo Shapr3D): sd.ar={v:{i:{r,t}},topo:{r,t},base:{r,t}}, sd.casca={esp,ab:'topo'|'base'|'nada'} */
-function solTem(sd){const a=sd.ar||{};return !!((a.v&&Object.values(a.v).some(e=>e&&e.r>0))||(a.topo&&a.topo.r>0)||(a.base&&a.base.r>0)||(sd.casca&&sd.casca.esp>0))}
+function solTem(sd){const a=sd.ar||{};return !!((a.v&&Object.values(a.v).some(e=>e&&e.r>0))||(a.e&&Object.values(a.e).some(e=>e&&e.r>0))||(a.topo&&a.topo.r>0)||(a.base&&a.base.r>0)||(sd.casca&&sd.casca.esp>0))}
 function rodaVert(pl,mp){const m=pl.length,out=[];for(let i=0;i<m;i++){const e=mp&&mp[i],b=pl[i];if(!e||!(e.r>0)){out.push(b);continue}const a=pl[(i-1+m)%m],c=pl[(i+1)%m],l1=Math.hypot(a[0]-b[0],a[1]-b[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);if(l1<1e-6||l2<1e-6){out.push(b);continue}
     const u1=[(a[0]-b[0])/l1,(a[1]-b[1])/l1],u2=[(c[0]-b[0])/l2,(c[1]-b[1])/l2],al=Math.acos(Math.max(-1,Math.min(1,u1[0]*u2[0]+u1[1]*u2[1])));if(al>Math.PI-.03||al<.03){out.push(b);continue}
     if(e.t==='chf'){const t=Math.min(e.r,l1*.49,l2*.49);out.push([b[0]+u1[0]*t,b[1]+u1[1]*t],[b[0]+u2[0]*t,b[1]+u2[1]*t]);continue}
@@ -600,8 +600,21 @@ function geoSolido(sd){const cp=solidoPlano(sd),H=Math.abs(sd.h),k=JSON.stringif
       let r;if(e.t==='chf'){const h=e.r*ch+sg*(d-d/sh);r=h/ch}else r=e.r-sg*d;mp[i]={r:Math.max(.02,r),t:e.t}}return limpaPl(rodaVert(q,mp))};
   let pl=anel(0);
   const A=Math.abs(areaPl(pl));let per=0;for(let i=0;i<pl.length;i++){const p=pl[i],q=pl[(i+1)%pl.length];per+=Math.hypot(q[0]-p[0],q[1]-p[1])}const rin=2*A/per;
-  const ar=sd.ar||{},lim=(e,n)=>e&&e.r>0?{r:Math.min(e.r,H/n*.98,rin*.9),t:e.t}:null,eb=lim(ar.base,ar.topo&&ar.topo.r>0?2:1),et=lim(ar.topo,ar.base&&ar.base.r>0?2:1);
-  const rings=[];for(const[d,z]of(perfilAresta(eb,H,0,8)||[[0,0]]))rings.push({pl:anel(d),z});for(const[d,z]of(perfilAresta(et,H,1,8)||[[0,H]]))rings.push({pl:anel(d),z});
+  /* beiras de cima/baixo: cada lado do contorno com o seu boleado/chanfro (T i / B i) ou a volta toda (topo/base) */
+  const ar=sd.ar||{},ae=ar.e||{},m0=raw.length,rv=areaPl(sd.pts.map(q=>cp.p2({x:q[0],y:q[1],z:q[2]})))<0,eIdx=j=>rv?((m0-2-j)%m0+m0)%m0:j,
+    ET=raw.map((_,j)=>{const e=ae['T'+eIdx(j)]||ar.topo;return e&&e.r>0?e:null}),EB=raw.map((_,j)=>{const e=ae['B'+eIdx(j)]||ar.base;return e&&e.r>0?e:null}),
+    lim=(e,o)=>e?{r:Math.min(e.r,H/(o?2:1)*.98,rin*.9),t:e.t}:null,LT=ET.map((e,j)=>lim(e,EB[j])),LB=EB.map((e,j)=>lim(e,ET[j]));
+  const dAt=(e,h)=>!e||h>=e.r?0:e.t==='chf'?e.r-h:e.r-Math.sqrt(Math.max(0,e.r*e.r-(e.r-h)*(e.r-h)));/* recuo da beira a h mm da face */
+  const hs=L=>{const S=new Set([0]);for(const e of L)if(e){if(e.t==='chf')S.add(e.r);else for(let k=1;k<=8;k++)S.add(e.r*(1-Math.cos(k/8*Math.PI/2)))}return S};
+  const zs=[...new Set([...[...hs(LB)].map(h=>h),...[...hs(LT)].map(h=>H-h)].map(z=>Math.round(z*1e4)/1e4))].filter(z=>z>=0&&z<=H).sort((a,b)=>a-b);
+  const anelE=ds=>{if(ds.every(d=>d===ds[0]))return anel(ds[0]);const m=raw.length,q=[],nr=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[-dy/L,dx/L]};
+    for(let i=0;i<m;i++){const a=raw[(i-1+m)%m],b=raw[i],c=raw[(i+1)%m],n1=nr(a,b),n2=nr(b,c),d1=ds[(i-1+m)%m],d2=ds[i],det=n1[0]*n2[1]-n1[1]*n2[0];
+      if(Math.abs(det)<1e-6){q.push([b[0]+n1[0]*d1,b[1]+n1[1]*d1]);continue}const x=(d1*n2[1]-d2*n1[1])/det,y=(n1[0]*d2-n2[0]*d1)/det;q.push([b[0]+x,b[1]+y])}
+    if(!mv)return limpaPl(q);const mp={};for(const k in mv){const e=mv[k];if(!e||!(e.r>0))continue;const i=+k,d=(ds[(i-1+m)%m]+ds[i])/2,a=raw[(i-1+m)%m],b=raw[i],c=raw[(i+1)%m],cv=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>0;
+      const u1=[a[0]-b[0],a[1]-b[1]],u2=[c[0]-b[0],c[1]-b[1]],l1=Math.hypot(...u1)||1,l2=Math.hypot(...u2)||1,al=Math.acos(Math.max(-1,Math.min(1,(u1[0]*u2[0]+u1[1]*u2[1])/l1/l2))),sh=Math.sin(al/2)||1,ch=Math.cos(al/2)||1,sg=cv?1:-1;
+      let r;if(e.t==='chf'){const h=e.r*ch+sg*(d-d/sh);r=h/ch}else r=e.r-sg*d;mp[i]={r:Math.max(.02,r),t:e.t}}return limpaPl(rodaVert(q,mp))};
+  const rings=zs.map(z=>({pl:anelE(raw.map((_,j)=>dAt(LB[j],z)+dAt(LT[j],H-z))),z}));
+  if(new Set(rings.map(r=>r.pl.length)).size>1){/* nº de pontos diferente (não deveria): sem as beiras */rings.length=0;rings.push({pl:anel(0),z:0},{pl:anel(0),z:H})}
   let g=loftGeo(cp,rings);const tira=[];
   if(sd.casca&&sd.casca.esp>0){const e=Math.min(sd.casca.esp,rin*.9,H*.45),ab=sd.casca.ab,pi=anel(e);tira.push(loftGeo(cp,[{pl:pi,z:ab==='base'?-1:e},{pl:pi,z:ab==='topo'?H+1:H-e}]))}
   for(const c of sd.cortes||[]){let q=limpaPl(c.map(x=>cp.p2({x:x[0],y:x[1],z:x[2]})));if(q.length<3)continue;if(areaPl(q)<0)q.reverse();tira.push(loftGeo(cp,[{pl:q,z:-1},{pl:q,z:H+1}]))}
@@ -613,14 +626,18 @@ function meshSolido(sd,mat){const g=geoSolido(sd);const m=new THREE.Mesh(g,mat);
 function arestasSol(sd){const cp=solidoPlano(sd),H=Math.abs(sd.h),pl=sd.pts.map(q=>cp.p2({x:q[0],y:q[1],z:q[2]})),m=pl.length,sg=Math.sign(areaPl(pl))||1,W=(p,z)=>cp.o.clone().add(cp.u.clone().multiplyScalar(p[0])).add(cp.v.clone().multiplyScalar(p[1])).add(cp.n.clone().multiplyScalar(z)),dW=(x,y)=>cp.u.clone().multiplyScalar(x).add(cp.v.clone().multiplyScalar(y)),E=[];
   for(let i=0;i<m;i++){const a=pl[(i-1+m)%m],b=pl[i],c=pl[(i+1)%m],u1=V(a[0]-b[0],a[1]-b[1],0).normalize(),u2=V(c[0]-b[0],c[1]-b[1],0).normalize(),bi=u1.clone().add(u2);if(bi.length()<1e-6)continue;bi.normalize();const cv=((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))*sg>0;if(!cv)bi.negate();
     E.push({k:'v'+i,i,A:W(b,0),B:W(b,H),dir:dW(bi.x,bi.y).normalize()})}
-  for(const[k,z,sn]of[['base',0,1],['topo',H,-1]])for(let i=0;i<m;i++){const a=pl[i],b=pl[(i+1)%m],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,w=dW(-dy/L*sg,dx/L*sg);E.push({k,A:W(a,z),B:W(b,z),dir:w.add(cp.n.clone().multiplyScalar(sn)).normalize()})}
+  for(const[k,z,sn]of[['B',0,1],['T',H,-1]])for(let i=0;i<m;i++){const a=pl[i],b=pl[(i+1)%m],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,w=dW(-dy/L*sg,dx/L*sg);E.push({k:k+i,i,A:W(a,z),B:W(b,z),dir:w.add(cp.n.clone().multiplyScalar(sn)).normalize()})}
   return E}
 let ARE=null;
 function pegaAresta(sx,sy){const rc=new THREE.Raycaster();rc.ray.copy(raio(sx,sy));const h=rc.intersectObjects(PICK.filter(o=>o.isMesh&&o.userData.chapa),false)[0];if(!h)return null;const sd=(P.solidos||[]).find(x=>x.id===h.object.userData.chapa);if(!sd||sd.comp)return null;
   let best=null;for(const e of arestasSol(sd)){const A=tela(VM(e.A)),B=tela(VM(e.B)),dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((sx-A.x)*dx+(sy-A.y)*dy)/L2)),d=Math.hypot(A.x+dx*t-sx,A.y+dy*t-sy);if(d<16&&(!best||d<best.d))best={d,e,t}}
   if(!best)return null;const e=best.e,p=e.A.clone().lerp(e.B,e.k[0]==='v'?.5:best.t);return{sid:sd.id,k:e.k,pt:{x:p.x,y:p.y,z:p.z},dir:e.dir}}
-function areGet(sd,k){const a=sd.ar||{};return k[0]==='v'?(a.v||{})[+k.slice(1)]:a[k]}
-function arePoe(sd,k,v,t){sd.ar=sd.ar||{};const e=v>0?{r:v,t}:null;if(k[0]==='v'){sd.ar.v=sd.ar.v||{};if(e)sd.ar.v[+k.slice(1)]=e;else delete sd.ar.v[+k.slice(1)]}else{if(e)sd.ar[k]=e;else delete sd.ar[k]}}
+/* chaves: v i = aresta em pé; T i / B i = beira de cima/de baixo do lado i (só ela, tipo Shapr3D); topo/base = a volta toda */
+function areGet(sd,k){const a=sd.ar||{};if(k[0]==='v')return(a.v||{})[+k.slice(1)];if(k==='topo'||k==='base')return a[k];return(a.e||{})[k]||(k[0]==='T'?a.topo:a.base)||null}
+function arePoe(sd,k,v,t){sd.ar=sd.ar||{};const e=v>0?{r:v,t}:null;if(k[0]==='v'){sd.ar.v=sd.ar.v||{};if(e)sd.ar.v[+k.slice(1)]=e;else delete sd.ar.v[+k.slice(1)];return}
+  if(k==='topo'||k==='base'){const L=k==='topo'?'T':'B';if(sd.ar.e)for(const x in sd.ar.e)if(x[0]===L)delete sd.ar.e[x];if(e)sd.ar[k]=e;else delete sd.ar[k];return}
+  const vol=k[0]==='T'?'topo':'base';sd.ar.e=sd.ar.e||{};if(sd.ar[vol]){for(let i=0;i<sd.pts.length;i++)if(!sd.ar.e[k[0]+i])sd.ar.e[k[0]+i]=Object.assign({},sd.ar[vol]);delete sd.ar[vol]}
+  if(e)sd.ar.e[k]=e;else delete sd.ar.e[k]}
 const matSolido=new THREE.MeshStandardMaterial({color:0x9fb3c8,roughness:.5,metalness:.1,side:THREE.DoubleSide}),matForma=new THREE.MeshBasicMaterial({color:0x2b2e31,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
 /* formas fechadas ainda em linha: ficam preenchidas (como perfil fechado no Fusion) */
 function desenhaFormas(){const fs=new Set(P.barras.filter(q=>q.forma&&!q.perfil).map(q=>q.forma));for(const f of fs){const L=lacoForma(f);if(!L)continue;const ps=L.map(noId).map(n=>V(n.x,n.y,n.z));let n=V(0,0,0);
@@ -1453,18 +1470,31 @@ function iniciaMove(sx,sy){const sp=snapPonto(sx,sy);
   if(sp&&sp.no){const n=sp.no;if(!SEL.nos.has(n.id)&&!SEL.nos.size)SEL.barras=new Set();const grupoMv=SEL.nos.has(n.id)?[...SEL.nos].map(noId).filter(Boolean):[n];
     MV={no:n,grupo:grupoMv,orig:grupoMv.map(q=>({q,x:q.x,y:q.y,z:q.z})),o0:{x:n.x,y:n.y,z:n.z},p0:tela(VM(n)),movido:false,tocou:n.id};guarda();desenha();return}
   const q=pegaBarra(sx,sy);if(q){const ids=new Set([q.a,q.b]);if(SEL.barras.has(q.id))for(const x of P.barras)if(SEL.barras.has(x.id)){ids.add(x.a);ids.add(x.b)}for(const n of SEL.nos)ids.add(n);const grupoMv=[...ids].map(noId).filter(Boolean),a=noId(q.a),b=noId(q.b),o0={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2};
-    MV={no:a,grupo:grupoMv,orig:grupoMv.map(n=>({q:n,x:n.x,y:n.y,z:n.z})),o0,p0:tela(VM(o0)),movido:false,tocou:null};guarda();return}
+    const A=tela(VM(a)),B=tela(VM(b)),dx=B.x-A.x,dy=B.y-A.y,tt=((sx-A.x)*dx+(sy-A.y)*dy)/(dx*dx+dy*dy||1),ref=tt<.35?{x:a.x,y:a.y,z:a.z}:tt>.65?{x:b.x,y:b.y,z:b.z}:o0;/* ponto que cola: a ponta mais perto do toque (ou o meio) */
+    MV={no:a,grupo:grupoMv,orig:grupoMv.map(n=>({q:n,x:n.x,y:n.y,z:n.z})),o0,ref,p0:tela(VM(o0)),movido:false,tocou:null};guarda();return}
   SEL={nos:new Set(),barras:new Set(),chapas:new Set()};desenha();MV=null}
+/* ponto onde a peça arrastada COLA (nó, canto, meio, em cima de linha) — sem contar a própria peça */
+function moveCola(sx,sy){const g=new Set(MV.grupo.map(n=>n.id)),sv=P.barras;P.barras=sv.filter(q=>!g.has(q.a)&&!g.has(q.b));let sp=null;
+  try{const sn=P.nos;P.nos=sn.filter(n=>!g.has(n.id));try{sp=snapPonto(sx,sy)}finally{P.nos=sn}}finally{P.barras=sv}return sp&&!sp.scan&&sp.pt?sp:null}
 function moveNo(sx,sy){if(!MV)return;const P0=VM(MV.o0),p0=MV.p0,dv={x:sx-p0.x,y:sy-p0.y},dl=Math.hypot(dv.x,dv.y);if(dl<6)return;
+  const cl=moveCola(sx,sy);if(cl){const R=MV.ref||MV.o0,d={x:cl.pt.x-R.x,y:cl.pt.y-R.y,z:cl.pt.z-R.z};for(const o of MV.orig){o.q.x=r1(o.x+d.x);o.q.y=r1(o.y+d.y);o.q.z=r1(o.z+d.z)}
+    MV.cola=cl;MV.movido=true;MV.eixo=null;desenha();guia.geometry.setFromPoints([VM(R),VM(cl.pt)]);guia.material.color.setHex(0x2f8cff);guia.visible=true;
+    mostraRot(sx,sy,'🧲 cola '+({'nó':'no ponto',centro:'no centro',canto:'no canto',meio:'no meio',barra:'na linha',borda:'na beira'}[cl.tipo]||'')+' · '+fmt(Math.hypot(d.x,d.y,d.z))+' mm');return}
+  MV.cola=null;
   let eixoT=TRAV_EIXO,melhor=0;if(!eixoT)for(const k of['x','y','z']){const p1=tela(P0.clone().add(EIXOS[k].clone().multiplyScalar(distCam()*.2))),ax={x:p1.x-p0.x,y:p1.y-p0.y},al=Math.hypot(ax.x,ax.y);if(al<4)continue;const c=Math.abs((ax.x*dv.x+ax.y*dv.y)/(al*dl));if(c>melhor){melhor=c;eixoT=k}}
   const u=EIXOS[eixoT],t=Math.round(emM(paramReta(P0,u,raio(sx,sy)))/GRADE)*GRADE;desloca(u,t);MV.eixo=eixoT;MV.t=t;MV.movido=true;desenha();
   guia.geometry.setFromPoints([P0,P0.clone().add(u.clone().multiplyScalar(mm(t)))]);guia.material.color.setHex(CORE[eixoT]);guia.visible=true;mostraRot(sx,sy,(t>=0?'+':'')+fmt(t)+' mm · '+eixoT.toUpperCase()+(MV.grupo.length>1?' · '+MV.grupo.length+' nós':''),eixoT)}
 function desloca(u,t){for(const o of MV.orig){o.q.x=o.x+u.x*t;o.q.y=o.y+u.y*t;o.q.z=o.z+u.z*t}}
 function terminaMove(){guia.visible=false;$('rot').hidden=true;if(!MV)return;const m=MV;
   if(!m.movido){DESF.pop();if(m.tocou){if(SEL.nos.has(m.tocou))SEL.nos.delete(m.tocou);else SEL.nos.add(m.tocou)}MV=null;desenha();return}
-  if(m.grupo.length===1){const n=m.no,o=P.nos.find(x=>x.id!==n.id&&Math.abs(x.x-n.x)<.6&&Math.abs(x.y-n.y)<.6&&Math.abs(x.z-n.z)<.6);
-    if(o){MV=null;for(const q of P.barras){if(q.a===n.id)q.a=o.id;if(q.b===n.id)q.b=o.id}P.barras=P.barras.filter(q=>q.a!==q.b);limpaNos();desenha();return}}
-  abreTeclado({mover:m.no,mv:m,eixo:m.eixo,t:m.t});MV=null}
+  MV=null;const g=new Set(m.grupo.map(n=>n.id));let junta=0;
+  /* pontos da peça que caíram em cima de outro ponto viram o mesmo ponto; em cima de uma linha, dividem a linha e ligam */
+  for(const n of m.grupo){let o=P.nos.find(x=>!g.has(x.id)&&Math.abs(x.x-n.x)<.6&&Math.abs(x.y-n.y)<.6&&Math.abs(x.z-n.z)<.6);
+    if(!o&&m.cola&&m.cola.tipo==='barra'&&Math.hypot(n.x-m.cola.pt.x,n.y-m.cola.pt.y,n.z-m.cola.pt.z)<.6){const sv=P.barras,mb=sv.filter(q=>g.has(q.a)||g.has(q.b));P.barras=sv.filter(q=>!mb.includes(q));const sn=P.nos;P.nos=sn.filter(x=>x.id!==n.id);try{o=noNoPonto({x:n.x,y:n.y,z:n.z})}finally{P.nos=P.nos.concat([n]);P.barras=P.barras.concat(mb)}}
+    if(o&&o.id!==n.id){for(const q of P.barras){if(q.a===n.id)q.a=o.id;if(q.b===n.id)q.b=o.id}junta++}}
+  if(junta){P.barras=P.barras.filter(q=>q.a!==q.b);limpaNos()}
+  desenha();try{autoIguais&&autoIguais()}catch(e){}
+  DC.aviso(m.cola?'🧲 Colou '+({'nó':'no ponto',centro:'no centro',canto:'no canto',meio:'no meio',barra:'na linha',borda:'na beira'}[m.cola.tipo]||'')+(junta?' e ligou':''):'Movido '+(m.t>=0?'+':'')+fmt(m.t||0)+' mm em '+String(m.eixo||'').toUpperCase())}
 /* ===== teclado flutuante ===== */
 let K=null,KCampo='kComp';
 const rotulo=(id,t)=>{$(id).firstChild.textContent=t};
@@ -1917,10 +1947,11 @@ function asMostra(){const el=$('assist');if(!el)return;if(CH_MARCA&&!$('chat').h
         REG=L;REG.linhas=[...SEL.barras];const pl=planoReg(L);REG.area=areaPolys([[L.vao.map(n=>pl.p2(noId(n)))]]);SEL={nos:new Set(),barras:new Set(),chapas:new Set()};pincelComeca(REG)}),B('▱ Chapa com opções (encaixe, cantos…)',()=>{const L=lacoMarcado();if(!L){const cc=cicloCasca();if(cc)return asIr('cscm',{csc:cc});return DC.aviso('As linhas marcadas não fecham um quadrado: falta um pedaço de linha em algum canto. Risque o que falta ou toque 2 vezes dentro da área.','err')}REG=L;REG.linhas=[...SEL.barras];const pl=planoReg(L);REG.area=areaPolys([[L.vao.map(n=>pl.p2(noId(n)))]]);SEL={nos:new Set(),barras:new Set(),chapas:new Set()};AS={p:'mat',ac:'chapa',hist:['menu']};desenha()}),...pecaBts(B),B('⋯ Mais',()=>{MAIS=true;AS=null;desenha()})];if(SEL.barras.size>=2)bs.splice(2,0,B('⫼ Reforços',()=>{MAIS=true;AS=null;desenha()}));bs.unshift(...tampoBt(B),...medBt(LS,B),...iguaisBt(LS,B),...fixoBt(LS,B),B('📐 Dividir igual (esquadrejar)',()=>padroniza()));if(lacoMarcado()){tit='O que você quer fazer?';bs.forEach((x,i)=>x.on=i===0)}else{const cc=cicloCasca();if(cc){bs.unshift(B('〰 Chapa curva (segue as curvas)',()=>asIr('cscm',{csc:cc}),1));tit='O que você quer fazer?';bs.forEach((x,i)=>x.on=i===0)}}break}tit='O que fazer aqui?';bs=[B('▰ Tampo',()=>asIr('mat',{ac:'chapa',tampo:true}),1),B('▰ Chapear',()=>pincelComeca()),B('▱ Chapa com opções (encaixe, cantos…)',()=>asIr('mat',{ac:'chapa'})),B('◯ Furo',()=>{if(chapaSob(REG)){vazaReg();AS=null;return asMostra()}if(!alvoNoPonto(REG))return DC.aviso('Chapeie primeiro; depois toque duas vezes onde vai o furo.','err');asIr('furo')}),
       B('▭ Rasgo',()=>{if(!alvoNoPonto(REG))return DC.aviso('Chapeie primeiro; depois toque duas vezes onde vai o rasgo.','err');asIr('rasgo')}),B('⬆ Extrudar',()=>asIr('mat',{ac:'ext'})),B('✏️ Desenhar aqui',()=>{AS=null;esbocaReg()})];
       if(REG.linhas)bs.push(B('▦ Perfil · ✥ Mover',()=>{SEL.barras=new Set(REG.linhas);REG=null;AS=null;desenha()}));break;
-    case'are':{const sd=ARE&&(P.solidos||[]).find(x=>x.id===ARE.sid);if(!sd){bs=[];break}const e=areGet(sd,ARE.k),nm=ARE.k==='topo'?'aresta de cima (toda a volta)':ARE.k==='base'?'aresta de baixo (toda a volta)':'aresta em pé';
+    case'are':{const sd=ARE&&(P.solidos||[]).find(x=>x.id===ARE.sid);if(!sd){bs=[];break}const e=areGet(sd,ARE.k),nm=ARE.k==='topo'?'aresta de cima (toda a volta)':ARE.k==='base'?'aresta de baixo (toda a volta)':ARE.k[0]==='T'?'beira de cima (só esta)':ARE.k[0]==='B'?'beira de baixo (só esta)':'aresta em pé';
       tit='◜ Bloco · '+nm+(e?' · '+(e.t==='chf'?'chanfro ':'R ')+fmt(e.r)+' mm':'');
-      bs=[B('⇕ Puxe a SETA: para dentro = chanfro reto · para fora = boleado',()=>DC.aviso('Pegue a seta azul em cima da aresta e puxe: para dentro do bloco faz chanfro reto, para fora faz boleado.'),1),B('◜ Boleado (para digitar)',()=>{CANTO_T='bol';try{localStorage.setItem('dc-canto','bol')}catch(_){}desenha();asMostra()},CANTO_T!=='chf'),B('◺ Chanfro reto (para digitar)',()=>{CANTO_T='chf';try{localStorage.setItem('dc-canto','chf')}catch(_){}desenha();asMostra()},CANTO_T==='chf'),
+      bs=[B('⇕ Puxe a SETA: para fora/cima = boleado · para dentro/baixo = chanfro',()=>DC.aviso('Pegue a seta azul em cima da aresta e puxe: para fora (para cima) vai boleando, para dentro (para baixo) faz chanfro reto.'),1),B('◜ Boleado (para digitar)',()=>{CANTO_T='bol';try{localStorage.setItem('dc-canto','bol')}catch(_){}desenha();asMostra()},CANTO_T!=='chf'),B('◺ Chanfro reto (para digitar)',()=>{CANTO_T='chf';try{localStorage.setItem('dc-canto','chf')}catch(_){}desenha();asMostra()},CANTO_T==='chf'),
         B('📏 Digitar a medida',()=>abreTeclado({canto:1,pre:e?e.r:10})),...(e?[B('↺ Tirar o boleado desta aresta',()=>{guarda();arePoe(sd,ARE.k,0);desenha();asMostra()})]:[]),
+        ...(/^[TB]\d/.test(ARE.k)?[B(ARE.k[0]==='T'?'◜ A volta toda de cima igual':'◜ A volta toda de baixo igual',()=>{const v=e?e.r:20,t=e?e.t:CANTO_T;guarda();arePoe(sd,ARE.k[0]==='T'?'topo':'base',v,t);desenha();DC.aviso('Volta toda '+(ARE.k[0]==='T'?'de cima':'de baixo')+': '+(t==='chf'?'chanfro ':'R ')+fmt(v)+' mm.')})]:[]),
         ...(ARE.k[0]==='v'?[B('◜ Todas as arestas em pé iguais',()=>{const v=e?e.r:20,t=e?e.t:CANTO_T;guarda();sd.pts.forEach((_,i)=>arePoe(sd,'v'+i,v,t));desenha();DC.aviso('Todas as arestas em pé: '+(t==='chf'?'chanfro ':'R ')+fmt(v)+' mm.')})]:[]),
         B('◻ Casca (deixar oco)',()=>{AS.sid=sd.id;asIr('cscS')}),B('✔ Pronto',()=>{ARE=null;AS=null;desenha()})];break}
     case'cscS':{const sd=(P.solidos||[]).find(x=>x.id===AS.sid);if(!sd){bs=[];break}tit='◻ Casca: qual lado fica ABERTO?';const vai=ab=>()=>{AS.ab=ab;abreTeclado({casca:sd.id,pre:sd.casca?sd.casca.esp:10})};
@@ -2001,7 +2032,7 @@ function cantoAlvo(){if(CD)return CD.alvo;if(ARE&&MODO==='sel'&&!REG){const sd=(
 function cantoPos(){const el=$('canto');if(!el)return;const a=cantoAlvo();if(!a){el.hidden=true;return}const N=a.g.N,P0=tela(VM(V(N.x,N.y,N.z))),P1=tela(VM(V(N.x,N.y,N.z).add(a.g.bis.clone().multiplyScalar(100)))),dx=P1.x-P0.x,dy=P1.y-P0.y,L=Math.hypot(dx,dy)||1;
   el.hidden=false;const off=CD?CD.off:a.are?0:46;el.style.left=(P0.x+dx/L*off)+'px';el.style.top=(P0.y+dy/L*off)+'px';const se=$('cantoS');
   if(a.are){/* seta tipo Shapr3D em cima da aresta: para DENTRO = chanfro reto, para FORA = boleado */se.textContent='⇕';se.style.transform='rotate('+(Math.atan2(dy,dx)*180/Math.PI-90)+'deg)';const at=areGet(a.sd,a.are.k);
-    $('cantoN').textContent=CD?(CD.t==='chf'?'◺ chanfro ':'◜ R ')+fmt(CD.v):at&&at.r?(at.t==='chf'?'◺ chanfro ':'◜ R ')+fmt(at.r):'puxe: dentro = chanfro · fora = boleado'}
+    $('cantoN').textContent=CD?(CD.t==='chf'?'◺ chanfro ':'◜ R ')+fmt(CD.v):at&&at.r?(at.t==='chf'?'◺ chanfro ':'◜ R ')+fmt(at.r):'puxe: fora = boleado · dentro = chanfro'}
   else{se.textContent='◜';se.style.transform='';$('cantoN').textContent=(CANTO_T==='chf'?'◺ chanfro ':'◜ R ')+(CD?fmt(CD.v):'—')}}
 function cantoComeca(e){const a=cantoAlvo();if(!a)return;e.preventDefault();e.stopPropagation();
   if(a.are){guarda();const sd=a.sd,k=a.are.k,e0=JSON.stringify(areGet(sd,k)||null),N=a.g.N,C=VM(V(N.x,N.y,N.z));const o0=areGet(sd,k);CD={alvo:a,v:0,off:0,t:o0&&o0.t||CANTO_T,id:e.pointerId};const r0=renderer.domElement.getBoundingClientRect(),t0=paramReta(C,a.g.bis,raio(e.clientX-r0.left,e.clientY-r0.top)),Q0=tela(C),Q1=tela(VM(V(N.x,N.y,N.z).add(a.g.bis.clone().multiplyScalar(100)))),qx=Q1.x-Q0.x,qy=Q1.y-Q0.y,qL=Math.hypot(qx,qy)||1;let pend=false;
