@@ -926,7 +926,7 @@ function desenhaOv(){const ov=$('ov'),cv=renderer.domElement,w=cv.clientWidth,h=
     ox.strokeStyle='#'+o.material.color.getHexString();ox.lineWidth=lw;ox.setLineDash(o===alinh?[8,6]:[]);ox.beginPath();if(par){for(let i=0;i+1<n;i+=2){const p=pt(i),q=pt(i+1);ox.moveTo(p.x,p.y);ox.lineTo(q.x,q.y)}}else{for(let i=0;i<n;i++){const p=pt(i);i?ox.lineTo(p.x,p.y):ox.moveTo(p.x,p.y)}}ox.stroke()}ox.setLineDash([])}
 /* ===== Livre: endireita, alisa curvas, fecha a forma ===== */
 let LV=null;
-function iniciaLivre(sx,sy){const i=ptIni(sx,sy),pl=TRAV_PLANO||planoDe(null);LV={o:i.pt,pl,pts:[[0,0]],scr:[[sx,sy]]}}
+function iniciaLivre(sx,sy){const i=ptIni(sx,sy),pl=TRAV_PLANO||planoDe(null);LV={o:i.pt,pl,pts:[[0,0]],scr:[[sx,sy]],gruda:!!snapPonto(sx,sy)}}
 function lv3(u,v){const[bu,bv]=BASE[LV.pl];return{x:LV.o.x+bu.x*u+bv.x*v,y:LV.o.y+bu.y*u+bv.y*v,z:LV.o.z+bu.z*u+bv.z*v}}
 function lv2(p){const[bu,bv]=BASE[LV.pl],d=V(p.x-LV.o.x,p.y-LV.o.y,p.z-LV.o.z);return[d.dot(bu),d.dot(bv)]}
 function moveLivre(sx,sy){if(!LV)return;if(MODO==='papel'&&PAPEL3D)p3Guia(sx,sy);if(LV.scr){const u=LV.scr[LV.scr.length-1];if(Math.hypot(sx-u[0],sy-u[1])>=2)LV.scr.push([sx,sy])}const[,,bn]=BASE[LV.pl],h=noPlano(raio(sx,sy),VM(LV.o),bn);if(!h)return;const q=lv2({x:emM(h.x),y:emM(h.y),z:emM(h.z)}),u=LV.pts[LV.pts.length-1];
@@ -961,6 +961,11 @@ function endireita(raw,fechada,lim){lim=lim||1.0;let tot=0;for(let i=1;i<raw.len
   const n=ps.length,G=GRADE,rg=v=>Math.round(v/G)*G;if(n<3)return null;
   /* traço aberto quase reto no todo → uma reta só (sem tremedeira) */
   if(!fechada){const cd=d2(ps[0],ps[n-1]);if(cd>tot*.85&&desvio(ps)<Math.max(1.5*h,cd*.045))return endRet(ps[0],ps[n-1],tot,rg)}
+  /* pelo MOVIMENTO: deu a volta (mesmo passando um pouco da ponta) e é redondo → bola perfeita; meia-lua redonda → arco perfeito */
+  {const c=ajCirc(ps);if(c&&c.R>G&&c.R<1e5){let sw=0,a0=Math.atan2(ps[0][1]-c.c[1],ps[0][0]-c.c[0]);for(let i=1;i<n;i++){const a1=Math.atan2(ps[i][1]-c.c[1],ps[i][0]-c.c[0]);let d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;sw+=d;a0=a1}
+    const kk=Math.max(3,Math.round(n/40));let cn=0;for(let i=kk;i<n-kk;i++){const a=ps[i-kk],p=ps[i],b=ps[i+kk];const t=Math.abs(Math.atan2((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]),(p[0]-a[0])*(b[0]-p[0])+(p[1]-a[1])*(b[1]-p[1])));if(t>1.1){cn++;i+=kk}}
+    const aw=Math.abs(sw);if(cn<2&&aw>5.3&&aw<8.2&&c.rms<c.R*.13)return{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}};
+    if(!fechada&&cn<1&&aw>.6&&aw<=5.3&&c.rms<Math.max(.8*h,c.R*.06)){const a=[rg(ps[0][0]),rg(ps[0][1])],m=ps[n>>1],b=ps[n-1],ar=arco3(a,m,b);if(ar)return{trechos:[{t:'arco',R:Math.round(ar.R),pts:ar.pts}]}}}}
   /* bola: forma fechada sem cantos e redonda → círculo perfeito */
   if(fechada){const c=ajCirc(ps);if(c&&c.rms<c.R*.09){let cn=0;const k=3;for(let i=0;i<n;i++){const a=ps[(i-k+n)%n],p=ps[i],b=ps[(i+k)%n];const t=Math.abs(Math.atan2((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]),(p[0]-a[0])*(b[0]-p[0])+(p[1]-a[1])*(b[1]-p[1])));if(t>.9)cn++}
       if(cn<3)return{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}}}}
@@ -1000,7 +1005,10 @@ function livreAoVivo(){if(!LV||LV.pts.length<4)return;const t=performance.now();
   if(res.circ){for(let i=0;i<=48;i++){const a=i/48*2*Math.PI;pl.push([res.circ.c[0]+res.circ.R*Math.cos(a),res.circ.c[1]+res.circ.R*Math.sin(a)])}}
   else for(const q of res.trechos){for(let j=0;j<q.pts.length;j++){if(pl.length&&j===0)continue;pl.push(q.pts[j])}}
   if(pl.length>1)prevLinhas(pl.map(p=>lv3(p[0],p[1])),false)}
-function terminaLivre(e){const lv=LV;LV=null;prevLimpa();apagaAcende();if(!lv||lv.pts.length<4)return;let fimNo=null;if(e){const r=renderer.domElement.getBoundingClientRect(),sp=snapPonto(e.clientX-r.left,e.clientY-r.top);if(sp&&sp.no)fimNo=sp.no}guarda();if(!criaDeTraco(lv,{fimNo}))DESF.pop();desenha()}
+function terminaLivre(e){const lv=LV;LV=null;prevLimpa();apagaAcende();if(!lv||lv.pts.length<4)return;let fimNo=null,fimP=null;if(e){const r=renderer.domElement.getBoundingClientRect(),sp=snapPonto(e.clientX-r.left,e.clientY-r.top);if(sp&&sp.no)fimNo=sp.no;else if(sp&&sp.pt&&!sp.scan)fimP=sp.pt}guarda();
+  /* encostou numa linha: a linha é dividida ali e o traço liga nela; cruzou outra reta: vira ponto no cruzamento */
+  const antes=new Set(P.barras.map(q=>q.id));if(lv.gruda)noNoPonto(lv.o);let fim2=null;if(fimP){const p0=noNoPonto(fimP);LV=lv;fim2=lv2(p0);LV=null}
+  if(!criaDeTraco(lv,{fimNo,ini2:lv.gruda?[0,0]:null,fim2}))DESF.pop();else cruzaNovas(antes);desenha()}
 function criaDeTraco(lv,op){LV=lv;
   const raw=lv.pts;let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);if(tot<20){LV=null;return}
   const fechada=op.fechada!==undefined?op.fechada:fechaLivre(raw,tot),res=endireita(raw,fechada);if(!res){LV=null;return false}
