@@ -369,25 +369,28 @@ function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filt
       /* peça INCLINADA (mão francesa) que topa noutro ferro: corta no plano da FACE dele (não atravessa o ferro nem sobe no tampo) */
       if(c.tipo==='r90'&&!s.redondo&&!q['corte'+k.toUpperCase()]){const nid=k==='a'?q.a:q.b,no=noId(nid);let best=null,incl=false;const os2=[];
         if(no)for(const o of com){if(o===q||(o.a!==nid&&o.b!==nid)||!F[o.id])continue;const dd=Math.abs(u.dot(F[o.id].d));if(dd>.97)continue;if(dd>=.05)incl=true;if(!secao(o.perfil).redondo)os2.push(o)}
-        if(incl){const ts=cs.map(()=>null);let ang=90;
-          for(const o of os2){const fo=F[o.id],so=secao(o.perfil);let n=null,h=0;for(const[e,hh]of[[fo.e1,so.w/2],[fo.e2,so.h/2]])for(const sg of[1,-1]){const nn=e.clone().multiplyScalar(sg);if(!n||nn.dot(u)>n.dot(u)){n=nn;h=hh}}
-            const dn=u.dot(n);if(dn<.05)continue;const Pf=V(no.x,no.y,no.z).add(fo.D).add(n.clone().multiplyScalar(h));
-            cs.forEach((o_,i)=>{const p=N.clone().add(o_),t=-p.clone().sub(Pf).dot(n)/dn;if(ts[i]===null||t>ts[i])ts[i]=t});const a_=Math.round(Math.acos(Math.min(1,dn))*180/Math.PI);if(Math.abs(a_-90)>Math.abs(ang-90))ang=a_}
-          if(ts.every(t=>t!==null))best={vs:cs.map((o_,i)=>N.clone().add(o_).add(u.clone().multiplyScalar(ts[i]))),ang}}
-        if(best)return{vs:best.vs,ang:best.ang}}
+        if(incl){const ts=cs.map(()=>null),tm=cs.map(()=>null),pl=[];let ang=90;const NN=V(no.x,no.y,no.z);
+          const plano=(Pf,n,face)=>{const dn=u.dot(n);if(dn<.05)return;if(!pl.some(x=>x.n.dot(n)>.9999&&Math.abs(Pf.clone().sub(x.p).dot(n))<.05))pl.push({p:Pf,n});cs.forEach((o_,i)=>{const p=N.clone().add(o_),t=-p.clone().sub(Pf).dot(n)/dn;if(ts[i]===null||t>ts[i])ts[i]=t;if(tm[i]===null||t<tm[i])tm[i]=t});if(face){const a_=Math.round(Math.acos(Math.min(1,dn))*180/Math.PI);if(Math.abs(a_-90)>Math.abs(ang-90))ang=a_}};
+          for(const o of os2){const fo=F[o.id],so=secao(o.perfil),ko=o.a===nid?'a':'b',uo=ko==='a'?fo.d:fo.d.clone().negate();
+            /* outra peça INCLINADA que também topa aqui (K / treliça): as duas se encontram no plano do MEIO entre elas (meia-esquadria), sem brecha */
+            const axo=Math.max(Math.abs(fo.d.x),Math.abs(fo.d.y),Math.abs(fo.d.z))>.978;if(!axo&&C[o.id][ko].tipo==='r90'&&!o['corte'+ko.toUpperCase()]&&u.dot(uo)<.97){plano(NN.clone().add(f.D.clone().add(fo.D).multiplyScalar(.5)),u.clone().sub(uo).normalize(),false);continue}
+            let n=null,h=0;for(const[e,hh]of[[fo.e1,so.w/2],[fo.e2,so.h/2]])for(const sg of[1,-1]){const nn=e.clone().multiplyScalar(sg);if(!n||nn.dot(u)>n.dot(u)){n=nn;h=hh}}
+            plano(NN.clone().add(fo.D).add(n.clone().multiplyScalar(h)),n,true)}
+          if(ts.every(t=>t!==null))best={vs:cs.map((o_,i)=>N.clone().add(o_).add(u.clone().multiplyScalar(ts[i]))),ang,cp:pl.length>1?{ext:cs.map((o_,i)=>N.clone().add(o_).add(u.clone().multiplyScalar(Math.min(...tm)-1))),pl}:null}}
+        if(best)return{vs:best.vs,ang:best.ang,cp:best.cp}}
       const r=c.r||0;return{vs:cs.map(o=>N.clone().add(o).add(u.clone().multiplyScalar(r))),ang:90}};
     const pa=ponta('a'),pb=ponta('b');let Lc=0;for(let i=0;i<4;i++)Lc=Math.max(Lc,pa.vs[i].distanceTo(pb.vs[i]));
     const rot=c=>c.tipo==='m45'?'45':c.tipo==='boca'?'boca':'90';
-    Object.assign(C[q.id],{va:pa.vs,vb:pb.vs,corte:Math.round(Lc),angA:pa.ang,angB:pb.ang,txtA:C[q.id].a.tipo==='boca'?'boca de lobo':pa.ang+'°',txtB:C[q.id].b.tipo==='boca'?'boca de lobo':pb.ang+'°',s,f})}
+    Object.assign(C[q.id],{cps:[pa,pb].filter(x=>x.cp).map(x=>Object.assign({vs:x.vs},x.cp)),va:pa.vs,vb:pb.vs,corte:Math.round(Lc),angA:pa.ang,angB:pb.ang,txtA:C[q.id].a.tipo==='boca'?'boca de lobo':pa.ang+'°',txtB:C[q.id].b.tipo==='boca'?'boca de lobo':pb.ang+'°',s,f})}
   montaPecas(C);return C}
 /* peças: barras retas em sequência, mesmo perfil, viram um tubo inteiro de ponta a ponta */
 function montaPecas(C){const pai={},ach=x=>pai[x]===undefined||pai[x]===x?x:(pai[x]=ach(pai[x]));const jn={};
   for(const[a,b,n]of JUNTAS){pai[ach(a)]=ach(b);(jn[a]=jn[a]||new Set()).add(n);(jn[b]=jn[b]||new Set()).add(n)}
   const gr={};for(const id in C)(gr[ach(id)]=gr[ach(id)]||[]).push(id);PECAS=[];PECA_DE={};
-  for(const ids of Object.values(gr)){const pc={ids};
+  for(const ids of Object.values(gr)){const pc={ids,cps:[].concat(...ids.map(i=>C[i].cps||[]))};
     if(ids.length===1){const c=C[ids[0]];Object.assign(pc,{va:c.va,vb:c.vb,corte:c.corte,txtA:c.txtA,txtB:c.txtB,s:c.s})}
     else{const ter=[];for(const id of ids){const q=P.barras.find(x=>x.id===id);for(const k of['a','b'])if(!(jn[id]&&jn[id].has(q[k])))ter.push({id,k})}
-      if(ter.length!==2){for(const id of ids){const c=C[id];PECAS.push({ids:[id],va:c.va,vb:c.vb,corte:c.corte,txtA:c.txtA,txtB:c.txtB,s:c.s});PECA_DE[id]=PECAS[PECAS.length-1]}continue}
+      if(ter.length!==2){for(const id of ids){const c=C[id];PECAS.push({ids:[id],cps:c.cps||[],va:c.va,vb:c.vb,corte:c.corte,txtA:c.txtA,txtB:c.txtB,s:c.s});PECA_DE[id]=PECAS[PECAS.length-1]}continue}
       const[t1,t2]=ter,V1=C[t1.id][t1.k==='a'?'va':'vb'],V2=C[t2.id][t2.k==='a'?'va':'vb'],c1=V1.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25),c2=V2.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25),ax=c2.clone().sub(c1).normalize();
       const perp=(v,c)=>{const o=v.clone().sub(c);return o.sub(ax.clone().multiplyScalar(o.dot(ax)))},V2o=V1.map(v=>{const o=perp(v,c1);return V2.slice().sort((x,y)=>perp(x,c2).distanceTo(o)-perp(y,c2).distanceTo(o))[0]});
       let Lc=0;for(let i=0;i<4;i++)Lc=Math.max(Lc,V1[i].distanceTo(V2o[i]));const tx=t=>C[t.id][t.k==='a'?'txtA':'txtB'];
@@ -480,10 +483,17 @@ function tuboRedondoPos(va,vb,r){/* anel de cada ponta com as 4 quinas viradas e
   /* normais das laterais para fora (pelo centro do tubo); as pontas ficam com a normal da face */const cc=ca.clone().add(cb).multiplyScalar(.5);for(let i=0;i<m*6*3;i+=3){const p=V(pos[i]*1000,pos[i+1]*1000,pos[i+2]*1000).sub(cc);if(nor[i]*p.x+nor[i+1]*p.y+nor[i+2]*p.z<0){nor[i]=-nor[i];nor[i+1]=-nor[i+1];nor[i+2]=-nor[i+2]}}
   /* contorno limpo: só a borda das 2 pontas (quina lisa, sem friso) */const ln=[],L_=(p,q)=>ln.push(p.x*.001,p.y*.001,p.z*.001,q.x*.001,q.y*.001,q.z*.001);for(let i=0;i<m;i++){const j=(i+1)%m;L_(A[i],A[j]);L_(B[i],B[j])}
   pos.nor=nor;pos.lin=ln;return pos}
-function corpoBarra(q,c,sel){const rq=quinaRaio(q.perfil);let pos=[];if(rq>.3){try{pos=tuboRedondoPos(c.va,c.vb,rq)}catch(e){pos=[]}}
+const PONTA_CACHE=new Map();
+/* ponta cortada por vários planos (diagonal no canto pé+travessa, K de treliça): tubo esticado até o 1º plano e cortado em cada um (CSG) → encosta certinho, sem furar nem deixar buraco */
+function pontaCortada(g,cps,s){const S=(Math.max(s.w,s.h)*4+300)*.001,cx=[];for(const cp of cps)for(const pl of cp.pl){const b=new THREE.BoxGeometry(S,S,S),m=new THREE.Matrix4().compose(pl.p.clone().multiplyScalar(.001).sub(pl.n.clone().multiplyScalar(S/2)),new THREE.Quaternion().setFromUnitVectors(V(0,0,1),pl.n),V(1,1,1));b.applyMatrix4(m);cx.push(b)}
+  const pa=g.attributes.position.array;let k=cps.map(cp=>cp.pl.map(p=>[p.p.x,p.p.y,p.p.z,p.n.x,p.n.y,p.n.z].map(v=>v.toFixed(2)).join(',')).join(';')).join('|')+'#'+pa.length+':';for(let i=0;i<pa.length;i+=11)k+=pa[i].toFixed(4)+',';
+  let r=PONTA_CACHE.get(k);if(!r){r=CSG.menos(g,cx);if(PONTA_CACHE.size>400)PONTA_CACHE.clear();PONTA_CACHE.set(k,r)}return r}
+function corpoBarra(q,c,sel){const rq=quinaRaio(q.perfil);let pos=[];
+  if(c.cps&&c.cps.length){const tr=E=>E.map(v=>{for(const cp of c.cps)for(let i=0;i<4;i++)if(cp.vs[i].distanceTo(v)<.01)return cp.ext[i];return v});c=Object.assign({},c,{va:tr(c.va),vb:tr(c.vb),corta:true})}
+  if(rq>.3){try{pos=tuboRedondoPos(c.va,c.vb,rq)}catch(e){pos=[]}}
   if(!pos.length){const V8=[...c.va,...c.vb].map(v=>v.clone().multiplyScalar(.001));for(const fc of FACES8)for(const i of fc)pos.push(V8[i].x,V8[i].y,V8[i].z)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();if(pos.nor){const na=g.attributes.normal.array,n=pos.nor;for(let i=0;i<n.length;i+=3)if(n[i]||n[i+1]||n[i+2]){na[i]=n[i];na[i+1]=n[i+1];na[i+2]=n[i+2]}g.attributes.normal.needsUpdate=true}const m=new THREE.Mesh(g,sel?matSel:matB);m.userData.barra=q.id;grupo.add(m);PICK.push(m);
-  if(pos.lin){const gl=new THREE.BufferGeometry();gl.setAttribute('position',new THREE.Float32BufferAttribute(pos.lin,3));grupo.add(new THREE.LineSegments(gl,matLin))}else grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),matLin))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();if(pos.nor){const na=g.attributes.normal.array,n=pos.nor;for(let i=0;i<n.length;i+=3)if(n[i]||n[i+1]||n[i+2]){na[i]=n[i];na[i+1]=n[i+1];na[i+2]=n[i+2]}g.attributes.normal.needsUpdate=true}let gg=g;if(c.corta){try{gg=pontaCortada(g,c.cps,c.s);delete pos.lin}catch(e){console.warn('ponta',e)}}const m=new THREE.Mesh(gg,sel?matSel:matB);m.userData.barra=q.id;grupo.add(m);PICK.push(m);
+  if(pos.lin){const gl=new THREE.BufferGeometry();gl.setAttribute('position',new THREE.Float32BufferAttribute(pos.lin,3));grupo.add(new THREE.LineSegments(gl,matLin))}else grupo.add(new THREE.LineSegments(new THREE.EdgesGeometry(gg,25),matLin))}
 function corpoRedondo(q,c,sel){const A=c.va.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25/1000),B=c.vb.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(.25/1000),d=B.clone().sub(A),L=d.length();if(L<1e-6)return;
   const m=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1,24),sel?matSel:matB);m.scale.set(mm(c.s.w),L,mm(c.s.w));m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.userData.barra=q.id;grupo.add(m);PICK.push(m)}
 function desenha(){temaCena();iguaisSinc();try{scanSinc()}catch(e){}try{sincGrupos()}catch(e){}try{chSelSinc()}catch(e){}
