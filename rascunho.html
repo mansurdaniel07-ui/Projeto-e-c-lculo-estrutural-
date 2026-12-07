@@ -2894,7 +2894,7 @@ async function scanAbreArqs(files){if(!P)return;const arqs={};let nome='';DC.avi
     const s={id,nome,un:mx>50?'mm':'m',esc:1,rz:0,rx:0,pos:[0,0,0],vis:true,op:1,grud:true,cor:false,mb:Math.round(tam/104857.6)/10};
     const w=new THREE.Group();w.matrixAutoUpdate=false;w.add(o);w.userData.scan=id;SCAN_OBJ[id]={w};scanG.add(w);
     const b=scanCaixa(s,true),c=b.getCenter(V(0,0,0));s.pos=[-Math.round(emM(c.x)),-Math.round(emM(c.y)),-Math.round(emM(b.min.z))];/* no meio, em cima do chão */
-    guarda();P.scans=(P.scans||[]).concat([s]);desenha();vista(cam.position.clone().sub(ctrl.target));const bb=scanCaixa(s).getSize(V(0,0,0));
+    try{const R=scanAnalisa(s);if(R)s.pos[2]=Math.round(s.pos[2]-R.chao)}catch(e){}guarda();P.scans=(P.scans||[]).concat([s]);desenha();vista(cam.position.clone().sub(ctrl.target));const bb=scanCaixa(s).getSize(V(0,0,0));
     DC.aviso('📡 Escaneamento aberto: '+fmt(Math.round(emM(bb.x)))+' × '+fmt(Math.round(emM(bb.y)))+' × '+fmt(Math.round(emM(bb.z)))+' mm. Linha, Trena e Marcar grudam na superfície.');scanPainel(true)}
   catch(e){console.warn(e);DC.aviso(e.message||'Não consegui abrir o arquivo.','err')}}
 function scanMexe(id,f){const s=(P.scans||[]).find(x=>x.id===id);if(!s)return;guarda();f(s);desenha();scanPainel(true)}
@@ -2910,6 +2910,7 @@ function scanPainel(manter){let d=$('scanPn');if(!d){d=document.createElement('d
      <div style="display:flex;justify-content:space-between;gap:6px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(s.nome||'Escaneamento').replace(/</g,'&lt;')}</b><span style="color:#777;font-size:12px;white-space:nowrap">${s.mb?fmt(s.mb)+' MB':''}</span></div>
      <div style="color:#666;font-size:12px;margin:2px 0 6px">${r&&r.falta?'⚠ O arquivo está em outro aparelho (o escaneamento não vai pela nuvem). Abra o arquivo de novo aqui.':sz?fmt(Math.round(emM(sz.x)))+' × '+fmt(Math.round(emM(sz.y)))+' × '+fmt(Math.round(emM(sz.z)))+' mm':'carregando…'}</div>
      <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="vis" style="${mi}">${s.vis!==false?'🙈 Esconder':'👁 Mostrar'}</button><button data-a="grud" style="${mi}">${s.grud!==false?'🧲 Grudando':'🧲 Não gruda'}</button><button data-a="cor" style="${mi}">${s.cor===true?'⬜ Só a forma':'🎨 Com a foto'}</button></div>
+     <button data-a="${s.linhas?'linT':'lin'}" style="${bt};background:#F98202;color:#fff;border:0;text-align:center;margin-top:8px">${s.linhas?'↺ Tirar as linhas do espaço':'<b>📐 Tirar as linhas do espaço</b><br><small>acha chão, teto, paredes, coluna e recuos; deixa os móveis de fora</small>'}</button>
      <button data-a="medir" style="${bt};background:#2a7fd4;color:#fff;border:0;text-align:center;margin-top:8px"><b>📏 Medir em cima do escaneamento</b><br><small>toque num ponto, arraste até o outro e solte</small></button>
      <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px">Transparência<input data-a="op" type="range" min="15" max="100" value="${Math.round((s.op==null?1:s.op)*100)}" style="flex:1"></label>
      <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="rz" style="${mi}">↻ Girar 90°</button><button data-a="rx" style="${mi}">⤵ Tombar 90°</button><button data-a="chao" style="${mi}">⬇ No chão</button></div>
@@ -2920,17 +2921,46 @@ function scanPainel(manter){let d=$('scanPn');if(!d){d=document.createElement('d
   d.querySelectorAll('[data-sc]').forEach(box=>{const id=box.dataset.sc;box.querySelectorAll('[data-a]').forEach(el=>{const a=el.dataset.a;
     if(a==='op'){el.oninput=()=>{const s=P.scans.find(x=>x.id===id);if(s){s.op=el.value/100;scanAplica(s)}};el.onchange=()=>salvaLista();return}
     el.onclick=()=>{const s=P.scans.find(x=>x.id===id);if(!s)return;
-      if(a==='vis')scanMexe(id,s=>s.vis=s.vis===false);else if(a==='grud')scanMexe(id,s=>s.grud=s.grud===false);else if(a==='cor')scanMexe(id,s=>s.cor=s.cor!==true);
+      if(a==='vis')scanMexe(id,s=>s.vis=s.vis===false);else if(a==='grud')scanMexe(id,s=>s.grud=s.grud===false);else if(a==='cor')scanMexe(id,s=>s.cor=s.cor!==true);else if(a==='lin')scanLinhas(id);else if(a==='linT')scanLinhasTira(id);
       else if(a==='medir'){d.hidden=true;$('tTrena').click();DC.aviso('📏 Toque num ponto do escaneamento, arraste até o outro e solte: aparece a medida.')}
       else if(a==='rz')scanMexe(id,s=>scanTransf(s,s=>s.rz=((s.rz||0)+90)%360));else if(a==='rx')scanMexe(id,s=>scanTransf(s,s=>s.rx=((s.rx||0)+90)%360,true));
-      else if(a==='chao')scanMexe(id,s=>{const b=scanCaixa(s);if(b)s.pos[2]=Math.round(s.pos[2]-emM(b.min.z))});
+      else if(a==='chao')scanMexe(id,s=>{let z=null;try{const R=scanAnalisa(s);if(R)z=R.chao}catch(e){}if(z==null){const b=scanCaixa(s);if(b)z=emM(b.min.z)}if(z!=null)s.pos[2]=Math.round(s.pos[2]-z)});
       else if(a==='mov'){const v=prompt('Mover o escaneamento (mm) — X Y Z, ex.: 0 0 -100','0 0 0');if(v==null)return;const n=v.replace(/,/g,'.').split(/[\s;]+/).filter(Boolean).map(Number);if(n.length!==3||n.some(isNaN))return DC.aviso('Digite 3 números: X Y Z.','err');scanMexe(id,s=>{s.pos=[s.pos[0]+n[0],s.pos[1]+n[1],s.pos[2]+n[2]]})}
       else if(a==='esc'){const c=(P.cotas||[]).slice(-1)[0],A=c&&noId(c.a),B=c&&noId(c.b);if(!A||!B)return DC.aviso('Primeiro meça com a 📏 Trena, em cima do escaneamento, uma coisa que você sabe a medida (ex.: a largura de uma porta).','err');
         const L0=v3(A).distanceTo(v3(B)),v=prompt('A Trena mediu '+fmt(Math.round(L0))+' mm. Qual é a medida certa (mm)?',String(Math.round(L0)));if(v==null)return;const nv=Number(v.replace(',','.'));if(!(nv>0))return;const k=nv/L0;
         scanMexe(id,s=>scanTransf(s,s=>s.esc=(s.esc||1)*k,true));DC.aviso('Medida do escaneamento acertada (×'+fmt(Math.round(k*1000)/1000)+'). Meça de novo para conferir.')}
       else if(a==='tira'){if(!confirm('Tirar este escaneamento do projeto?'))return;scanMexe(id,s=>{P.scans=P.scans.filter(x=>x.id!==id)});scanIDB('del',id).catch(()=>{})}}})})}
+/* 📐 LINHAS DO ESPAÇO: acha chão, teto e paredes (planos grandes do escaneamento, de alto a baixo) e desenha só elas em linhas de marcação com as medidas; móveis e objetos ficam de fora */
+function scanAnalisa(s){const r=SCAN_OBJ[s.id];if(!r||!r.w)return null;r.w.matrix.copy(scanMatriz(s));r.w.updateMatrixWorld(true);const T=[];const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+  r.w.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count;for(let i=0;i+2<n;i+=3){const i0=ix?ix.getX(i):i,i1=ix?ix.getX(i+1):i+1,i2=ix?ix.getX(i+2):i+2;
+    a.fromBufferAttribute(p,i0).applyMatrix4(o.matrixWorld).multiplyScalar(1000);b.fromBufferAttribute(p,i1).applyMatrix4(o.matrixWorld).multiplyScalar(1000);c.fromBufferAttribute(p,i2).applyMatrix4(o.matrixWorld).multiplyScalar(1000);
+    const e1=b.clone().sub(a),e2=c.clone().sub(a),nn=e1.cross(e2),A2=nn.length();if(A2<1e-6)continue;nn.divideScalar(A2);T.push([(a.x+b.x+c.x)/3,(a.y+b.y+c.y)/3,(a.z+b.z+c.z)/3,nn.x,nn.y,nn.z,A2/2e6])}});/* área em m² */
+  if(T.length<50)return null;const zs=T.map(t=>t[2]).sort((x,y)=>x-y),q=f=>zs[Math.floor(f*(zs.length-1))],z0=q(.005),z1=q(.995),H=z1-z0;
+  const pico=(f,lo,hi)=>{const B={};for(const t of T){if(!f(t)||t[2]<lo||t[2]>hi)continue;const k=Math.round(t[2]/25);B[k]=(B[k]||0)+t[6]}let bk=null;for(const k in B){const v=(B[k]||0)+(B[+k-1]||0)*.5+(B[+k+1]||0)*.5;if(!bk||v>bk.v)bk={k:+k,v}}return bk};
+  const fl=pico(t=>t[5]>.85,z0-50,z0+H*.35),ce=pico(t=>t[5]<-.85,z0+H*.6,z1+50);const chao=fl&&fl.v>.05?fl.k*25:z0,teto=ce&&ce.v>.3?ce.k*25:z1,PD=teto-chao;
+  /* direção das paredes (cômodo no esquadro) */const V=T.filter(t=>Math.abs(t[5])<.25&&t[2]>chao+50&&t[2]<teto-50);if(V.length<20)return{chao,teto,paredes:[]};
+  const HA=new Float64Array(90);for(const t of V){let g=Math.atan2(t[4],t[3])*180/Math.PI;g=((g%90)+90)%90;HA[Math.floor(g)%90]+=t[6]}let best=0,phi=0;for(let i=0;i<90;i++){const v=HA[i]+.6*(HA[(i+89)%90]+HA[(i+1)%90]);if(v>best){best=v;phi=i+.5}}
+  /* refina o ângulo pela média em volta */{let sx=0,sy=0;for(const t of V){let g=Math.atan2(t[4],t[3])*180/Math.PI;g=((g%90)+90)%90;let d=g-phi;if(d>45)d-=90;if(d<-45)d+=90;if(Math.abs(d)<4){sx+=d*t[6];sy+=t[6]}}if(sy)phi+=sx/sy}
+  const f=phi*Math.PI/180,cs=Math.cos(f),sn=Math.sin(f),U=(x,y)=>[x*cs+y*sn,-x*sn+y*cs],W=(u,v)=>[u*cs-v*sn,u*sn+v*cs];
+  const paredes=[];for(const fam of[0,1]){const B={};for(const t of V){const[nu,nv]=U(t[3],t[4]);if(Math.abs(fam?nv:nu)<.85)continue;const[u,v]=U(t[0],t[1]),off=fam?v:u,tg=fam?u:v,k=Math.round(off/20);(B[k]=B[k]||[]).push([off,tg,t[2],t[6]])}
+    const ks=Object.keys(B).map(Number).sort((x,y)=>x-y),ar=k=>(B[k]||[]).reduce((s,x)=>s+x[3],0),usado=new Set();
+    for(const k of ks.slice().sort((x,y)=>ar(y)-ar(x))){if(usado.has(k))continue;const L=[];for(let j=k-3;j<=k+3;j++)if(B[j]&&!usado.has(j)){usado.add(j);L.push(...B[j])}const A=L.reduce((s,x)=>s+x[3],0);if(A<.08)continue;
+      const off=L.reduce((s,x)=>s+x[0]*x[3],0)/A;/* ao longo da parede: trechos onde ela vai de alto a baixo */const TB={};for(const x of L){const kt=Math.floor(x[1]/100);(TB[kt]=TB[kt]||new Set()).add(Math.floor((x[2]-chao)/(PD/10)))}
+      const ok=Object.keys(TB).map(Number).filter(kt=>{const S=TB[kt];let cima=0;for(let j=5;j<=9;j++)if(S.has(j))cima++;return S.size>=4&&cima>=3})/* móvel embaixo tapa a parede: vale se ela aparece em cima até o teto */.sort((x,y)=>x-y);let run=null;const runs=[];for(const kt of ok){if(run&&kt-run[1]<=4)run[1]=kt;else{if(run)runs.push(run);run=[kt,kt]}}if(run)runs.push(run);
+      for(const[r0,r1]of runs){const t0=r0*100,t1=(r1+1)*100;if(t1-t0<200)continue;paredes.push({fam,off,t0,t1})}}}
+  /* cantos: a ponta da parede vai até a parede de través que está perto */
+  for(const p of paredes)for(const k of['t0','t1']){let bm=null;for(const o of paredes){if(o.fam===p.fam)continue;const d=Math.abs(o.off-p[k]);if(d<260&&p.off>o.t0-260&&p.off<o.t1+260&&(!bm||d<bm.d))bm={d,o}}if(bm){p[k]=bm.o.off;const kk=Math.abs(bm.o.t0-p.off)<Math.abs(bm.o.t1-p.off)?'t0':'t1';if(Math.abs(bm.o[kk]-p.off)<260)bm.o[kk]=p.off}}
+  for(const p of paredes){if(p.t0>p.t1)[p.t0,p.t1]=[p.t1,p.t0];p.L=p.t1-p.t0;const P2=t=>{const[x,y]=p.fam?W(t,p.off):W(p.off,t);return[x,y]};p.A=P2(p.t0);p.B=P2(p.t1)}
+  return{chao,teto,phi,paredes:paredes.filter(p=>p.L>=200)}}
+function scanLinhas(id){const s=(P.scans||[]).find(x=>x.id===id);const R=s&&scanAnalisa(s);if(!R||!R.paredes.length){DC.aviso('Não achei paredes neste escaneamento (precisa pegar as paredes do chão ao teto).','err');return}
+  guarda();const g='spc'+(P.seq++),cot=[];const mk=(p,z)=>no(p[0],p[1],z);let nb=0;
+  for(const p of R.paredes){const a0=mk(p.A,R.chao),b0=mk(p.B,R.chao),a1=mk(p.A,R.teto),b1=mk(p.B,R.teto);for(const[x,y]of[[a0,b0],[a1,b1],[a0,a1],[b0,b1]]){const q=barra(x,y,{cons:true,nome:'Linha do escaneamento',scanL:g});if(q)nb++}
+    P.cotas=P.cotas||[];const d=V(p.B[0]-p.A[0],p.B[1]-p.A[1],0).normalize(),nrm=V(-d.y,d.x,0).multiplyScalar(250);P.cotas.push({id:'d'+(P.seq++),a:a0.id,b:b0.id,off:[nrm.x,nrm.y,0]})}
+  s.vis=false;s.linhas=g;desenha();enquadrar();scanPainel(true);
+  const ls=R.paredes.map(p=>Math.round(p.L)).sort((a,b)=>b-a);DC.aviso('📐 '+R.paredes.length+' paredes/trechos: '+ls.map(fmt).join(' · ')+' mm · pé-direito '+fmt(Math.round(R.teto-R.chao))+' mm. Linhas tracejadas; o escaneamento foi escondido. Medidas: 📏 Trena.')}
+function scanLinhasTira(id){const s=(P.scans||[]).find(x=>x.id===id);if(!s||!s.linhas)return;guarda();const ids=new Set(P.barras.filter(q=>q.scanL===s.linhas).map(q=>q.id));P.barras=P.barras.filter(q=>!ids.has(q.id));const usa=new Set(P.barras.flatMap(q=>[q.a,q.b]));const fora=new Set(P.nos.filter(n=>!usa.has(n.id)&&!n.ref).map(n=>n.id));P.cotas=(P.cotas||[]).filter(c=>!fora.has(c.a)&&!fora.has(c.b));P.nos=P.nos.filter(n=>!fora.has(n.id));delete s.linhas;s.vis=true;desenha();scanPainel(true)}
 $('bScan').onclick=()=>scanPainel();$('bNovoScan').onclick=()=>{$('bNovo').click();setTimeout(()=>scanPainel(true),300)};
-window.__scan={scanAbreArqs,scanHit,scanCaixa:id=>scanCaixa(P.scans.find(s=>s.id===id)),SCAN_OBJ};
+window.__scan={scanAnalisa:id=>scanAnalisa(P.scans.find(s=>s.id===id)),scanLinhas,scanAbreArqs,scanHit,scanCaixa:id=>scanCaixa(P.scans.find(s=>s.id===id)),SCAN_OBJ};
 window.__fus={FUS,fusModelo,fusSync,fusParear,fusMontar,ajustaDist:(...a)=>ajustaDist(...a)};
 /* abrir pelo link (?abrir=id) ou voltar ao último */
 const qs=new URLSearchParams(location.search);
