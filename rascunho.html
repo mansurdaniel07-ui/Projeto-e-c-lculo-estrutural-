@@ -1719,15 +1719,20 @@ function esquadro(ids,fixos){const AX=['x','y','z'],c12=Math.cos(12*Math.PI/180)
       else m=r1(g.reduce((t,p)=>t+p[k],0)/g.length);for(const p of g)if(Math.abs(p[k]-m)>.05){p[k]=m;n++}}}
   return n}
 /* pontos que o Iguais automático não mexe no esquadro: pontas de linhas com perfil, 📌 fixas e pontos de chapa */
-function nosFixos(){const f=new Set();for(const q of P.barras)if((q.perfil&&!q.cons)||q.fixo){f.add(q.a);f.add(q.b)}for(const c of P.chapas||[])for(const id of c.nos||[])f.add(id);return f}
+function nosFixos(){const f=new Set(),c12=Math.cos(12*Math.PI/180);for(const q of P.barras){let fx=(q.perfil&&!q.cons)||q.fixo||q.curva||q.spl;
+    /* curvas e linhas inclinadas (feitas à mão) não são mexidas pelo automático: só as retas em pé/deitadas */
+    if(!fx&&!q.cons){const A=noId(q.a),B=noId(q.b);if(A&&B){const d=v3(B).sub(v3(A)),L=d.length();if(L>1&&Math.max(Math.abs(d.x),Math.abs(d.y),Math.abs(d.z))/L<c12)fx=true}}
+    if(fx){f.add(q.a);f.add(q.b)}}for(const c of P.chapas||[])for(const id of c.nos||[])f.add(id);return f}
 function padroniza(op){op=op||{};const pc=op.ids?{ids:op.ids}:pecaSel(),vis=new Set(),L=[];
   /* 1º põe tudo no esquadro (pernas em pé, quadro reto), depois divide igual */
-  let guardou=false;{const bk=JSON.stringify(P.nos);const nq=esquadro(pc.ids,op.quieto?nosFixos():null);if(nq&&!op.quieto){const ag=JSON.stringify(P.nos);P.nos=JSON.parse(bk);guarda();P.nos=JSON.parse(ag);guardou=true}if(nq)op._esq=nq}
+  let guardou=false;const FX=op.quieto?nosFixos():null;{const bk=JSON.stringify(P.nos);const nq=esquadro(pc.ids,FX);if(nq&&!op.quieto){const ag=JSON.stringify(P.nos);P.nos=JSON.parse(bk);guarda();P.nos=JSON.parse(ag);guardou=true}if(nq)op._esq=nq}
   for(const q of P.barras){if(vis.has(q.id)||q.curva||q.cons||!pc.ids.has(q.a))continue;const R=retaDe(q);R.forEach(x=>vis.add(x.id));const[A,B]=pontasReta(q);if(!A||!B)continue;const a=v3(A),b=v3(B),len=a.distanceTo(b);if(len<5)continue;
     L.push({R,A,B,d:b.clone().sub(a).normalize(),M:a.clone().add(b).multiplyScalar(.5),len,nos:new Set(R.flatMap(x=>[x.a,x.b]))})}
   const grau={};for(const q of P.barras){grau[q.a]=(grau[q.a]||0)+1;grau[q.b]=(grau[q.b]||0)+1}
   const usado=new Set(),mexe=new Map();let nGr=0,info=[];const cos=Math.cos(15*Math.PI/180);
   const AX=[V(1,0,0),V(0,1,0),V(0,0,1)],eixoL=l=>{let b=-1,c=cos;AX.forEach((a,i)=>{const t=Math.abs(l.d.dot(a));if(t>c){c=t;b=i}});return b};L.forEach(l=>l.ax=eixoL(l));
+  /* automático: só retas no eixo; linha presa em curva/inclinada fica parada (serve só de limite) */
+  if(op.quieto){for(let i=L.length-1;i>=0;i--)if(L[i].ax<0)L.splice(i,1);L.forEach(l=>l.presa=[...l.nos].some(id=>FX.has(id)))}
   for(const l0 of L){if(usado.has(l0))continue;
     /* linhas quase no mesmo eixo (até 15°) entram juntas e a referência é o próprio eixo (esquadro) */
     const G=L.filter(l=>(l0.ax>=0?l.ax===l0.ax:Math.abs(l.d.dot(l0.d))>cos));/* as de canto servem de limite para as 2 faces (antes só para a 1ª) */if(G.length<3){continue}
@@ -1742,7 +1747,7 @@ function padroniza(op){op=op||{};const pc=op.ids?{ids:op.ids}:pecaSel(),vis=new 
     if(op.quieto){const sp=S.filter(x=>x.l.R.some(q=>q.perfil));if(sp.length>=2){const a0=sp[0].s-1,a1=sp[sp.length-1].s+1;S=S.filter(x=>x.s>=a0&&x.s<=a1)}if(S.length<3)continue}
     const s0=S[0].s,s1=S[S.length-1].s,k=S.length-1;let mov=0;
     /* as de fora e as 📌 fixas ficam; as do meio dividem igual entre elas */
-    const fixa=i=>i===0||i===k||S[i].l.R.some(q=>q.fixo)||!(grau[S[i].l.A.id]>1&&grau[S[i].l.B.id]>1),lim=[];for(let i=0;i<=k;i++)if(fixa(i))lim.push(i);
+    const fixa=i=>i===0||i===k||S[i].l.R.some(q=>q.fixo)||S[i].l.presa||!(grau[S[i].l.A.id]>1&&grau[S[i].l.B.id]>1),lim=[];for(let i=0;i<=k;i++)if(fixa(i))lim.push(i);
     for(let j=0;j+1<lim.length;j++){const i0=lim[j],i1=lim[j+1];if(i1-i0<2)continue;info.push((i1-i0-1)+' reforço(s) a cada '+fmt(Math.round((S[i1].s-S[i0].s)/(i1-i0)*10)/10)+' mm')}
     for(let i=1;i<k;i++){const it=S[i];if(fixa(i))continue;const j=lim.findIndex(x=>x>i),i0=lim[j-1],i1=lim[j],alvo=S[i0].s+(S[i1].s-S[i0].s)*(i-i0)/(i1-i0);
       const naReta=new Set(it.l.R.map(q=>q.id));
