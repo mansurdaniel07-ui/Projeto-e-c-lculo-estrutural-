@@ -931,8 +931,8 @@ function lv3(u,v){const[bu,bv]=BASE[LV.pl];return{x:LV.o.x+bu.x*u+bv.x*v,y:LV.o.
 function lv2(p){const[bu,bv]=BASE[LV.pl],d=V(p.x-LV.o.x,p.y-LV.o.y,p.z-LV.o.z);return[d.dot(bu),d.dot(bv)]}
 /* estabilizador (corda): o traço só anda quando a caneta passa de ~5 px → tira o tremor; o que já foi riscado NÃO muda */
 function livreEstab(sx,sy){if(!LV.st){LV.st=[sx,sy];LV.sm=[sx,sy]}const R=5,dx=sx-LV.st[0],dy=sy-LV.st[1],d=Math.hypot(dx,dy);if(d<=R)return null;LV.st=[LV.st[0]+dx*(d-R)/d,LV.st[1]+dy*(d-R)/d];return LV.st}
-function moveLivre(sx,sy,fim){if(!LV)return;if(MODO==='livre'&&!fim){if(!LV.st)LV.st=LV.sm=(LV.scr&&LV.scr[0])||[sx,sy];const e=livreEstab(sx,sy);if(!e)return;sx=e[0];sy=e[1]}if(MODO==='papel'&&PAPEL3D)p3Guia(sx,sy);if(LV.scr){const u=LV.scr[LV.scr.length-1];if(Math.hypot(sx-u[0],sy-u[1])>=2)LV.scr.push([sx,sy])}const[,,bn]=BASE[LV.pl],h=noPlano(raio(sx,sy),VM(LV.o),bn);if(!h)return;const q=lv2({x:emM(h.x),y:emM(h.y),z:emM(h.z)}),u=LV.pts[LV.pts.length-1];
-  if(LV.sx!==undefined&&Math.hypot(sx-LV.sx,sy-LV.sy)<3)return;LV.sx=sx;LV.sy=sy;LV.pts.push(q);const vp=MODO==='livre'?LV.pts.map((p,i,A)=>{if(i<2||i>A.length-3)return p;let x=0,y=0;for(let j=-2;j<=2;j++){x+=A[i+j][0];y+=A[i+j][1]}return[x/5,y/5]}):LV.pts;prevLinhas(vp.map(p=>lv3(p[0],p[1])),false)}
+function moveLivre(sx,sy,fim){if(!LV)return;if((MODO==='livre'||MODO==='papel')&&!fim){(LV.scr0=LV.scr0||[]).push([sx,sy]);if(!LV.st)LV.st=LV.sm=(LV.scr&&LV.scr[0])||[sx,sy];const e=livreEstab(sx,sy);if(!e)return;sx=e[0];sy=e[1]}if(MODO==='papel'&&PAPEL3D)p3Guia(sx,sy);if(LV.scr){const u=LV.scr[LV.scr.length-1];if(Math.hypot(sx-u[0],sy-u[1])>=2)LV.scr.push([sx,sy])}const[,,bn]=BASE[LV.pl],h=noPlano(raio(sx,sy),VM(LV.o),bn);if(!h)return;const q=lv2({x:emM(h.x),y:emM(h.y),z:emM(h.z)}),u=LV.pts[LV.pts.length-1];
+  if(LV.sx!==undefined&&Math.hypot(sx-LV.sx,sy-LV.sy)<3)return;LV.sx=sx;LV.sy=sy;LV.pts.push(q);const vp=(MODO==='livre'||MODO==='papel')?LV.pts.map((p,i,A)=>{if(i<2||i>A.length-3)return p;let x=0,y=0;for(let j=-2;j<=2;j++){x+=A[i+j][0];y+=A[i+j][1]}return[x/5,y/5]}):LV.pts;prevLinhas(vp.map(p=>lv3(p[0],p[1])),false)}
 const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function reamostra(ps,h){const o=[ps[0]];let acc=0;for(let i=1;i<ps.length;i++){let a=ps[i-1];const b=ps[i];let d=d2(a,b);while(acc+d>=h){const t=(h-acc)/d;a=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];o.push(a);d=d2(a,b);acc=0}acc+=d}if(d2(o[o.length-1],ps[ps.length-1])>h*.3)o.push(ps[ps.length-1]);return o}
 function alisa(ps,fech,k){let a=ps;for(let r=0;r<k;r++){const n=a.length;a=a.map((p,i)=>{if(!fech&&(i===0||i===n-1))return p;const q=a[(i-1+n)%n],w=a[(i+1)%n];return[(q[0]+2*p[0]+w[0])/4,(q[1]+2*p[1]+w[1])/4]})}return a}
@@ -1014,7 +1014,7 @@ function endRet(a,b,tot,rg){let an=Math.atan2(b[1]-a[1],b[0]-a[0]);const s45=Mat
 function terminaLivre(e){if(e&&LV&&LV.st){const r=renderer.domElement.getBoundingClientRect();LV.sx=undefined;moveLivre(e.clientX-r.left,e.clientY-r.top,true)}const lv=LV;LV=null;prevLimpa();apagaAcende();if(!lv||lv.pts.length<4)return;let fimNo=null,fimP=null;if(e){const r=renderer.domElement.getBoundingClientRect(),sp=snapPonto(e.clientX-r.left,e.clientY-r.top);if(sp&&sp.no)fimNo=sp.no;else if(sp&&sp.pt&&!sp.scan)fimP=sp.pt}guarda();
   /* encostou numa linha: a linha é dividida ali e o traço liga nela; cruzou outra reta: vira ponto no cruzamento */
   const antes=new Set(P.barras.map(q=>q.id));if(lv.gruda)noNoPonto(lv.o);let fim2=null;if(fimP){const p0=noNoPonto(fimP);LV=lv;fim2=lv2(p0);LV=null}
-  if(!criaDeTraco(lv,{fimNo,ini2:lv.gruda?[0,0]:null,fim2,bola:MODO==='livre'?bolaTela(lv.scr):null,solto:MODO==='livre'}))DESF.pop();else cruzaNovas(antes);desenha()}
+  if(!criaDeTraco(lv,{fimNo,ini2:lv.gruda?[0,0]:null,fim2,bola:MODO==='livre'?bolaTela(lv.scr):null}))DESF.pop();else cruzaNovas(antes);desenha()}
 function criaDeTraco(lv,op){LV=lv;
   const raw=lv.pts;let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);if(tot<20){LV=null;return}
   const fechada=op.fechada!==undefined?op.fechada:fechaLivre(raw,tot);let res=null;
@@ -1059,21 +1059,23 @@ function planoDaFigura(A,S,T,eix){if(T.length<2||!T.every(t=>t.t==='reta')||!eix
   const v=[c[0]-m[0],c[1]-m[1]],L=Math.hypot(...v);if(L<bl*.05)return null;v[0]/=L;v[1]/=L;let best=null;
   for(const k of['x','y','z']){if(k===kb)continue;const e=eixoTela(A,EIXOS[k]);if(!e)continue;const cs=Math.abs(v[0]*e[0]+v[1]*e[1]);if(!best||cs>best.c)best={k,c:cs}}
   return best?nomePl([kb,best.k]):null}
-function terminaPapel3D(e){const lv=LV;LV=null;prevLimpa();apagaAcende();const S=lv&&lv.scr;if(!S||S.length<4)return;
+function terminaPapel3D(e){if(e&&LV&&LV.st){const r=renderer.domElement.getBoundingClientRect();LV.sx=undefined;moveLivre(e.clientX-r.left,e.clientY-r.top,true)}const lv=LV;LV=null;prevLimpa();apagaAcende();const S=lv&&lv.scr;if(!S||S.length<4)return;
   let tot=0;for(let i=1;i<S.length;i++)tot+=d2(S[i-1],S[i]);if(tot<14)return;
   /* em cima de uma face: plano travado na área (Desenhar aqui / caneta na face azul) ou traço que começa solto dentro de uma área fechada */
   let F=null;if(TRAV_PLANO==='reg'&&PLANO_O)F={pl:'reg',o:PLANO_O};
   else if(!snapPonto(S[0][0],S[0][1])){const f=vaoNoToque(S[0][0],S[0][1]);if(f){const q=planoReg(f);BASE.tmp=[q.u,q.v,q.n];F={pl:'tmp',o:{x:q.o.x,y:q.o.y,z:q.o.z}}}}
   if(F)return papelNaFace(S,F);
-  const fech=d2(S[0],S[S.length-1])<Math.max(tot*.12,18)&&tot>80,g0=GRADE;let res;GRADE=1;const cd=d2(S[0],S[S.length-1]);if(!fech&&cd>20&&desvio(S)<Math.max(5,cd*.05))res={trechos:[{t:'reta',pts:[S[0],S[S.length-1]]}]};try{if(!res)res=endireita(S,fech,.6);if(res&&res.trechos&&res.trechos.some(t=>t.t!=='reta'))res=endireita(S,fech)}finally{GRADE=g0}if(!res)return;
+  const fech=tot>80&&fechaLivre(S,tot),g0=GRADE;let res;GRADE=1;const cd=d2(S[0],S[S.length-1]);if(!fech&&cd>20&&desvio(S)<Math.max(5,cd*.05))res={trechos:[{t:'reta',pts:[S[0],S[S.length-1]]}]};try{if(!res)res=endireita(S,fech,.6);if(res&&res.trechos&&res.trechos.some(t=>t.t!=='reta'))res=endireita(S,fech)}finally{GRADE=g0}if(!res)return;
+  /* Papel = rabisco do jeito que riscou: só reta inteira e bola são arrumadas; o resto vira UMA curva lisa igual à prévia */
+  let PLR=null;if(!res.circ&&!(res.trechos.length===1&&res.trechos[0].t==='reta')){try{/* o plano sai do traço CRU (sem o estabilizador), como antes: lados no eixo dizem o plano */const S0=lv.scr0&&lv.scr0.length>3?lv.scr0:S;let T0;GRADE=1;try{T0=(endireita(S0,fech,.6)||{}).trechos}finally{GRADE=g0}if(T0&&T0.some(t=>t.t==='reta')){const A0=(fech?ptIni(T0[0].pts[0][0],T0[0].pts[0][1]):ptIni(S0[0][0],S0[0][1])).pt,e0=T0.map(t=>t.t==='reta'?eixoDe(A0,t.pts[0],t.pts[1]):null);PLR=planoDaFigura(A0,S0,T0,e0)}}catch(er){}res={trechos:[{t:'livre',pts:S}]}}
   const rg=v=>Math.round(v/g0)*g0,R3=p=>({x:rg(p.x),y:rg(p.y),z:rg(p.z)});guarda();let feito=[];
   /* bola ou oval fechada: acha o plano em que ela é um círculo */
   if(res.circ||(fech&&res.trechos.length===1&&res.trechos[0].t!=='reta')){const O=ptIni(S[0][0],S[0][1]).pt;let best=null;
     for(const pl of ['xy','xz','yz']){const q=p3Pts(S,O,pl);if(q.length<8)continue;const c=ajCirc(q);if(!c||c.R<1)continue;const er=c.rms/c.R;if(!best||er<best.er)best={pl,c,er,q}}
     if(best&&best.er<.08){LV={o:O,pl:best.pl};const c3=R3(lv3(best.c.c[0],best.c.c[1])),Rr=Math.max(g0,rg(best.c.R));LV=null;const fid='f'+(P.seq++),ns=pontosCirc(c3,best.pl,Rr).map(p=>no(p.x,p.y,p.z));
       for(let i=0;i<NSEG;i++)barra(ns[i],ns[(i+1)%NSEG],{curva:fid,curvaR:Rr,forma:fid});desenha();DC.aviso('Círculo Ø'+fmt(2*Rr)+' mm ('+best.pl.toUpperCase()+')');return}
-    const pl=best?best.pl:p3Facing(['xy','xz','yz']),q=p3Pts(S,O,pl);if(q.length<4){DESF.pop();return}
-    if(!criaDeTraco({o:O,pl,pts:q},{calado:true,fechada:true}))DESF.pop();else DC.aviso('Curva fechada');desenha();return}
+    const pl=PLR||(best?best.pl:p3Facing(['xy','xz','yz'])),q=p3Pts(S,O,pl);if(q.length<4){DESF.pop();return}
+    if(!criaDeTraco({o:O,pl,pts:q},{calado:true,fechada:true,solto:true}))DESF.pop();else DC.aviso('Curva fechada');desenha();return}
   const T=res.trechos;const fimSp=snapPonto(S[S.length-1][0],S[S.length-1][1]);
   let A=fech?ptIni(T[0].pts[0][0],T[0].pts[0][1]).pt:ptIni(S[0][0],S[0][1]).pt;const spA=snapPonto(...(fech?T[0].pts[0]:S[0]));A=spA?A:R3(A);if(spA&&!spA.no){const n0=noNoPonto(A);A={x:n0.x,y:n0.y,z:n0.z}}
   const fimBar=!fech&&fimSp&&!fimSp.no&&fimSp.barra?fimSp:null;
@@ -1093,9 +1095,9 @@ function terminaPapel3D(e){const lv=LV;LV=null;prevLimpa();apagaAcende();const S
       else if(N)fim={x:N.x,y:N.y,z:N.z};
       else{const p=p3NoPlano(fs[0],fs[1],cur,plT||p3Facing(['xy','xz','yz']));if(!p)continue;fim=R3(p);feito.push('reta inclinada'+(plT?' ('+plT.toUpperCase()+')':''))}
       barra(noNoPonto(cur),noNoPonto(fim))}
-    else{const pl=p3Plano(cur,t.pts,N),q=p3Pts(t.pts,cur,pl);if(q.length<3)continue;LV={o:cur,pl};
+    else{const pl=PLR||p3Plano(cur,t.pts,N),q=p3Pts(t.pts,cur,pl);if(q.length<3)continue;LV={o:cur,pl};
       if(!N){const p=p3NoPlano(fs[0],fs[1],cur,pl);N=p?R3(p):null}if(!N){LV=null;continue}if(ult&&fimBar){const nn=noNoPonto(N);N={x:nn.x,y:nn.y,z:nn.z}}const f2=lv2(N);q[0]=[0,0];q[q.length-1]=f2;LV=null;
-      criaDeTraco({o:cur,pl,pts:q},{calado:true,fechada:false,ini2:[0,0],fim2:f2});fim={x:N.x,y:N.y,z:N.z};feito.push(t.t==='arco'?'arco':'curva')}
+      criaDeTraco({o:cur,pl,pts:q},{calado:true,fechada:false,ini2:[0,0],fim2:f2,solto:true});fim={x:N.x,y:N.y,z:N.z};feito.push(t.t==='arco'?'arco':'curva')}
     cur=fim}
   desenha();DC.aviso(feito.length?feito.slice(0,4).join(' · ')+(feito.length>4?' …':''):'Traço entendido')}
 const K3=['x','y','z'];
