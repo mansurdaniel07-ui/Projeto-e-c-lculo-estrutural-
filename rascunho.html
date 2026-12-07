@@ -1014,12 +1014,14 @@ function endRet(a,b,tot,rg){let an=Math.atan2(b[1]-a[1],b[0]-a[0]);const s45=Mat
 function terminaLivre(e){if(e&&LV&&LV.st){const r=renderer.domElement.getBoundingClientRect();LV.sx=undefined;moveLivre(e.clientX-r.left,e.clientY-r.top,true)}const lv=LV;LV=null;prevLimpa();apagaAcende();if(!lv||lv.pts.length<4)return;let fimNo=null,fimP=null;if(e){const r=renderer.domElement.getBoundingClientRect(),sp=snapPonto(e.clientX-r.left,e.clientY-r.top);if(sp&&sp.no)fimNo=sp.no;else if(sp&&sp.pt&&!sp.scan)fimP=sp.pt}guarda();
   /* encostou numa linha: a linha é dividida ali e o traço liga nela; cruzou outra reta: vira ponto no cruzamento */
   const antes=new Set(P.barras.map(q=>q.id));if(lv.gruda)noNoPonto(lv.o);let fim2=null;if(fimP){const p0=noNoPonto(fimP);LV=lv;fim2=lv2(p0);LV=null}
-  if(!criaDeTraco(lv,{fimNo,ini2:lv.gruda?[0,0]:null,fim2,bola:MODO==='livre'?bolaTela(lv.scr):null}))DESF.pop();else cruzaNovas(antes);desenha()}
+  if(!criaDeTraco(lv,{fimNo,ini2:lv.gruda?[0,0]:null,fim2,bola:MODO==='livre'?bolaTela(lv.scr):null,solto:MODO==='livre'}))DESF.pop();else cruzaNovas(antes);desenha()}
 function criaDeTraco(lv,op){LV=lv;
   const raw=lv.pts;let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);if(tot<20){LV=null;return}
   const fechada=op.fechada!==undefined?op.fechada:fechaLivre(raw,tot);let res=null;
   if(op.bola){const[,,bn]=BASE[lv.pl],hh=noPlano(raio(op.bola[0],op.bola[1]),VM(lv.o),bn);if(hh){const q=lv2({x:emM(hh.x),y:emM(hh.y),z:emM(hh.z)});let R=0;for(const p of raw)R+=d2(p,q);R/=raw.length;const G=GRADE,rg=v=>Math.round(v/G)*G;res={circ:{c:[rg(q[0]),rg(q[1])],R:Math.max(G,rg(R))}}}}
-  if(!res)res=endireita(raw,fechada);if(!res){LV=null;return false}
+  if(!res)res=endireita(raw,fechada);
+  /* Livre = do jeito que riscou: só reta e bola são arrumadas; o resto fica a linha lisa igual à laranja (sem virar retas/cantos) */
+  if(op.solto&&res&&!res.circ&&!(res.trechos&&res.trechos.length===1&&res.trechos[0].t==='reta')){const sp=alisa(reamostra(raw,Math.max(2,tot/150)),fechada,3);if(fechada){sp.pop();sp.push(sp[0].slice())}res={trechos:[{t:'livre',pts:sp}]}}if(!res){LV=null;return false}
   const fid='f'+(P.seq++);let nb=0;
   if(res.circ){const c=lv3(res.circ.c[0],res.circ.c[1]),ns=pontosCirc(c,lv.pl,res.circ.R).map(p=>no(p.x,p.y,p.z));for(let i=0;i<NSEG;i++)if(barra(ns[i],ns[(i+1)%NSEG],{curva:fid,curvaR:res.circ.R,forma:fid}))nb++;LV=null;if(!op.calado)DC.aviso('Círculo Ø'+fmt(2*res.circ.R)+' mm');return true}
   /* ponta final em cima de um nó: liga nele */
