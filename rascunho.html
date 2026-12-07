@@ -2854,7 +2854,10 @@ const scr=u=>SCR[u]||(SCR[u]=new Promise((ok,er)=>{const s=document.createElemen
 const scanDB=()=>new Promise((ok,er)=>{const r=indexedDB.open('dc-scan',1);r.onupgradeneeded=()=>r.result.createObjectStore('arq');r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)});
 async function scanIDB(modo,id,v){const db=await scanDB();return new Promise((ok,er)=>{const t=db.transaction('arq',modo==='get'?'readonly':'readwrite'),st=t.objectStore('arq'),r=modo==='get'?st.get(id):modo==='put'?st.put(v,id):st.delete(id);t.oncomplete=()=>ok(r.result);t.onerror=()=>er(t.error)})}
 const abuf=u=>u instanceof ArrayBuffer?u:u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength),extDe=n=>(n.split('.').pop()||'').toLowerCase();
-async function scanLe(arqs){/* {nome:ArrayBuffer} → Object3D cru (unidades e eixos do arquivo) */
+/* textura gigante do scanner (8192 px) trava o celular: reduz para 4096 */
+function scanTexReduz(o){const mx=Math.min(4096,(renderer.capabilities&&renderer.capabilities.maxTextureSize)||4096);o.traverse(m=>{for(const mt of[].concat(m.material||[]))for(const k of['map','emissiveMap']){const t=mt&&mt[k],im=t&&t.image;if(!im||!(im.width>mx||im.height>mx))continue;const f=mx/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.round(im.width*f);c.height=Math.round(im.height*f);c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(im.close)try{im.close()}catch(e){}t.image=c;t.needsUpdate=true}})}
+async function scanLe(arqs){const o=await scanLe0(arqs);try{scanTexReduz(o)}catch(e){console.warn(e)}return o}
+async function scanLe0(arqs){/* {nome:ArrayBuffer} → Object3D cru (unidades e eixos do arquivo) */
   const nomes=Object.keys(arqs).filter(n=>!/__MACOSX|\/\._|^\._/.test(n));let main=null;for(const e of['glb','gltf','obj','ply','stl']){main=nomes.find(n=>extDe(n)===e);if(main)break}
   if(!main){if(nomes.some(n=>/usdz?$/.test(extDe(n))))throw new Error('O arquivo USDZ não abre aqui. No app do scanner exporte em GLB (ou OBJ).');throw new Error('Não achei o modelo 3D. Use GLB, OBJ, PLY ou STL (ou o ZIP que o scanner gera).')}
   const urls={};for(const n of nomes)urls[n.split('/').pop().toLowerCase()]=URL.createObjectURL(new Blob([arqs[n]]));setTimeout(()=>{for(const k in urls)URL.revokeObjectURL(urls[k])},60000);
