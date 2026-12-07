@@ -2872,6 +2872,8 @@ async function scanLe0(arqs){/* {nome:ArrayBuffer} → Object3D cru (unidades e 
 function scanMatriz(s,semPos){const k=(s.un==='mm'?.001:1)*(s.esc||1),p=semPos?[0,0,0]:s.pos||[0,0,0];return new THREE.Matrix4().makeTranslation(p[0]/1000,p[1]/1000,p[2]/1000).multiply(new THREE.Matrix4().makeRotationZ((s.rz||0)*Math.PI/180)).multiply(new THREE.Matrix4().makeRotationX((s.rx||0)*Math.PI/180)).multiply(new THREE.Matrix4().makeScale(k,k,k)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2))}
 function scanCaixa(s,semPos){const o=SCAN_OBJ[s.id]&&SCAN_OBJ[s.id].w;if(!o)return null;o.matrix.copy(scanMatriz(s,semPos));o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o);o.matrix.copy(scanMatriz(s));o.updateMatrixWorld(true);return b}
 function scanAplica(s){const r=SCAN_OBJ[s.id];if(!r||!r.w)return;const w=r.w;w.matrix.copy(scanMatriz(s));w.matrixWorldNeedsUpdate=true;w.visible=s.vis!==false&&!(typeof APR!=='undefined'&&APR&&s.apr===false);const op=s.op==null?1:s.op;
+  /* só a forma (cinza, sem a foto) ou com a foto do scanner */const cor=s.cor===true;if(!r.cinza)r.cinza=new THREE.MeshStandardMaterial({color:0xc9cdd3,roughness:.85,metalness:0,flatShading:true,side:THREE.DoubleSide});
+  w.traverse(o=>{if(!o.isMesh)return;if(!o.userData.mat0)o.userData.mat0=o.material;o.material=cor?o.userData.mat0:r.cinza});
   w.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;for(const m of[].concat(o.material)){if(!m)continue;m.side=THREE.DoubleSide;m.transparent=op<.99;m.opacity=op;m.depthWrite=op>=.99;m.needsUpdate=true}});SCAN_HIT.k=null}
 /* deixa a cena igual a P.scans (abre do aparelho o que falta, tira o que saiu; desfazer também passa por aqui) */
 function scanSinc(){const L=(P&&P.scans)||[],ids=new Set(L.map(s=>s.id));
@@ -2889,7 +2891,7 @@ async function scanAbreArqs(files){if(!P)return;const arqs={};let nome='';DC.avi
     const o=await scanLe(arqs),id='sc'+Date.now().toString(36);const raw=new THREE.Box3().setFromObject(o),sz=raw.getSize(V(0,0,0)),mx=Math.max(sz.x,sz.y,sz.z);
     if(!isFinite(mx)||mx<=0)throw new Error('O arquivo não tem nada para mostrar.');
     let tam=0;for(const n in arqs)tam+=arqs[n].byteLength;try{await scanIDB('put',id,{arqs,nome})}catch(e){throw new Error('Sem espaço no aparelho para guardar o escaneamento ('+Math.round(tam/1048576)+' MB).')}
-    const s={id,nome,un:mx>50?'mm':'m',esc:1,rz:0,rx:0,pos:[0,0,0],vis:true,op:1,grud:true,mb:Math.round(tam/104857.6)/10};
+    const s={id,nome,un:mx>50?'mm':'m',esc:1,rz:0,rx:0,pos:[0,0,0],vis:true,op:1,grud:true,cor:false,mb:Math.round(tam/104857.6)/10};
     const w=new THREE.Group();w.matrixAutoUpdate=false;w.add(o);w.userData.scan=id;SCAN_OBJ[id]={w};scanG.add(w);
     const b=scanCaixa(s,true),c=b.getCenter(V(0,0,0));s.pos=[-Math.round(emM(c.x)),-Math.round(emM(c.y)),-Math.round(emM(b.min.z))];/* no meio, em cima do chão */
     guarda();P.scans=(P.scans||[]).concat([s]);desenha();vista(cam.position.clone().sub(ctrl.target));const bb=scanCaixa(s).getSize(V(0,0,0));
@@ -2907,17 +2909,19 @@ function scanPainel(manter){let d=$('scanPn');if(!d){d=document.createElement('d
    L.map(s=>{const r=SCAN_OBJ[s.id],b=r&&r.w?scanCaixa(s):null,sz=b&&b.getSize(V(0,0,0));return`<div style="border-top:1px solid #e2e2dc;margin-top:10px;padding-top:8px" data-sc="${s.id}">
      <div style="display:flex;justify-content:space-between;gap:6px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(s.nome||'Escaneamento').replace(/</g,'&lt;')}</b><span style="color:#777;font-size:12px;white-space:nowrap">${s.mb?fmt(s.mb)+' MB':''}</span></div>
      <div style="color:#666;font-size:12px;margin:2px 0 6px">${r&&r.falta?'⚠ O arquivo está em outro aparelho (o escaneamento não vai pela nuvem). Abra o arquivo de novo aqui.':sz?fmt(Math.round(emM(sz.x)))+' × '+fmt(Math.round(emM(sz.y)))+' × '+fmt(Math.round(emM(sz.z)))+' mm':'carregando…'}</div>
-     <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="vis" style="${mi}">${s.vis!==false?'🙈 Esconder':'👁 Mostrar'}</button><button data-a="grud" style="${mi}">${s.grud!==false?'🧲 Grudando':'🧲 Não gruda'}</button></div>
+     <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="vis" style="${mi}">${s.vis!==false?'🙈 Esconder':'👁 Mostrar'}</button><button data-a="grud" style="${mi}">${s.grud!==false?'🧲 Grudando':'🧲 Não gruda'}</button><button data-a="cor" style="${mi}">${s.cor===true?'⬜ Só a forma':'🎨 Com a foto'}</button></div>
+     <button data-a="medir" style="${bt};background:#2a7fd4;color:#fff;border:0;text-align:center;margin-top:8px"><b>📏 Medir em cima do escaneamento</b><br><small>toque num ponto, arraste até o outro e solte</small></button>
      <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px">Transparência<input data-a="op" type="range" min="15" max="100" value="${Math.round((s.op==null?1:s.op)*100)}" style="flex:1"></label>
      <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-a="rz" style="${mi}">↻ Girar 90°</button><button data-a="rx" style="${mi}">⤵ Tombar 90°</button><button data-a="chao" style="${mi}">⬇ No chão</button></div>
      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button data-a="mov" style="${mi}">✥ Mover (mm)</button><button data-a="esc" style="${mi}">📏 Acertar medida</button></div>
      <button data-a="tira" style="${bt};color:#c62f2f;margin-top:8px">🗑 Tirar este escaneamento</button></div>`}).join('')+
-   (L.length?`<div style="color:#666;font-size:12px;line-height:1.4;margin-top:8px">Com o escaneamento aparecendo, a <b>Linha</b>, a <b>Trena</b> e o <b>📍 Marcar</b> grudam na superfície: toque em cima dele para começar. Ele não entra na lista de material.</div>`:'');
+   (L.length?`<div style="color:#666;font-size:12px;line-height:1.4;margin-top:8px">Com o escaneamento aparecendo, a <b>Linha</b>, a <b>Trena</b> e o <b>📍 Marcar</b> grudam na superfície: toque em cima dele para começar. Ele não entra na lista de material.<br><b>Exatidão do LiDAR:</b> margem de mais ou menos 1 a 2 cm (até 3 cm em lugar grande, escuro, com vidro ou espelho). Para chegar no milímetro, meça uma coisa conhecida e use <b>📏 Acertar medida</b>.</div>`:'');
   $('scX').onclick=()=>d.hidden=true;const inp=$('scArq');$('scAbre').onclick=()=>inp.click();inp.onchange=()=>{const f=[...inp.files];inp.value='';if(f.length)scanAbreArqs(f)};
   d.querySelectorAll('[data-sc]').forEach(box=>{const id=box.dataset.sc;box.querySelectorAll('[data-a]').forEach(el=>{const a=el.dataset.a;
     if(a==='op'){el.oninput=()=>{const s=P.scans.find(x=>x.id===id);if(s){s.op=el.value/100;scanAplica(s)}};el.onchange=()=>salvaLista();return}
     el.onclick=()=>{const s=P.scans.find(x=>x.id===id);if(!s)return;
-      if(a==='vis')scanMexe(id,s=>s.vis=s.vis===false);else if(a==='grud')scanMexe(id,s=>s.grud=s.grud===false);
+      if(a==='vis')scanMexe(id,s=>s.vis=s.vis===false);else if(a==='grud')scanMexe(id,s=>s.grud=s.grud===false);else if(a==='cor')scanMexe(id,s=>s.cor=s.cor!==true);
+      else if(a==='medir'){d.hidden=true;$('tTrena').click();DC.aviso('📏 Toque num ponto do escaneamento, arraste até o outro e solte: aparece a medida.')}
       else if(a==='rz')scanMexe(id,s=>scanTransf(s,s=>s.rz=((s.rz||0)+90)%360));else if(a==='rx')scanMexe(id,s=>scanTransf(s,s=>s.rx=((s.rx||0)+90)%360,true));
       else if(a==='chao')scanMexe(id,s=>{const b=scanCaixa(s);if(b)s.pos[2]=Math.round(s.pos[2]-emM(b.min.z))});
       else if(a==='mov'){const v=prompt('Mover o escaneamento (mm) — X Y Z, ex.: 0 0 -100','0 0 0');if(v==null)return;const n=v.replace(/,/g,'.').split(/[\s;]+/).filter(Boolean).map(Number);if(n.length!==3||n.some(isNaN))return DC.aviso('Digite 3 números: X Y Z.','err');scanMexe(id,s=>{s.pos=[s.pos[0]+n[0],s.pos[1]+n[1],s.pos[2]+n[2]]})}
