@@ -341,7 +341,10 @@ function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filt
   const meia=(e1,e2,N)=>{const n=e1.u.clone().sub(e2.u).normalize(),Pc=canto(e1,e2,N);for(const e of[e1,e2])C[e.q.id][e.k]={tipo:'m45',n,N,Pc}};
   for(const nid in porNo){const LA=porNo[nid],nn=noId(nid),N=V(nn.x,nn.y,nn.z);if(LA.length<2)continue;
     /* ordem: as primeiras peças (pelo menos 2) que receberam perfil casam entre si (meia-esquadria/passante); as que vieram depois topam na lateral delas */
-    const os_=LA.map(e=>e.q.ord||0).sort((x,y)=>x-y),o0=os_.filter(v=>v===os_[0]).length>=2?os_[0]:os_[1],L=LA.filter(e=>(e.q.ord||0)<=o0),TD=LA.filter(e=>(e.q.ord||0)>o0);
+    /* automático: peças INCLINADAS (diagonais, mão francesa) sempre topam nas do esquadro; canto de 3 peças no esquadro (quadro + pé) fecha igual, qualquer ordem de clique */
+    const axE=e=>Math.max(Math.abs(e.u.x),Math.abs(e.u.y),Math.abs(e.u.z))>.978;let LA0=LA,TI=[];{const pr=LA.filter(axE);if(pr.length>=2&&pr.length<LA.length){TI=LA.filter(e=>!axE(e));LA0=pr}}
+    const os_=LA0.map(e=>e.q.ord||0).sort((x,y)=>x-y),o0=os_.filter(v=>v===os_[0]).length>=2?os_[0]:os_[1];let L=LA0.filter(e=>(e.q.ord||0)<=o0),TD=LA0.filter(e=>(e.q.ord||0)>o0);
+    if(LA0.length===3&&LA0.every((e,i)=>LA0.every((o,j)=>i===j||Math.abs(e.u.dot(o.u))<.1))){L=LA0;TD=[]}
     const passa=new Set();let par=null;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(L[i].u.dot(L[j].u)<-.999){const t=F[L[i].q.id].L+F[L[j].q.id].L+(mesmoPf(L[i].q.perfil,L[j].q.perfil)?1e6:0);if(!par||t>par[2])par=[L[i],L[j],t]}
     if(par){passa.add(par[0]);passa.add(par[1]);if(mesmoPf(par[0].q.perfil,par[1].q.perfil)&&!par[0].q['corte'+par[0].k.toUpperCase()]&&!par[1].q['corte'+par[1].k.toUpperCase()]&&(par[0].q.bloco||'')===(par[1].q.bloco||''))JUNTAS.push([par[0].q.id,par[1].q.id,nid])}
     const E=L.filter(e=>!passa.has(e));
@@ -350,7 +353,8 @@ function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filt
     else if(E.length===3&&E.some(e=>Math.abs(e.u.z)>.9)){const k=E.find(e=>Math.abs(e.u.z)>.9),par=E.filter(e=>e!==k);meia(par[0],par[1],N);C[k.q.id][k.k]={tipo:'r90',r:Math.max(...par.map(p=>alc(p,k)))}}
     else if(E.length>=3){const pas=E.slice().sort((x,y)=>(Math.abs(y.u.z)-Math.abs(x.u.z))||(F[y.q.id].L-F[x.q.id].L))[0];
       for(const e of E)if(e!==pas)C[e.q.id][e.k]={tipo:'r90',r:alc(pas,e)}}
-    for(const e of TD){const ant=LA.filter(o=>(o.q.ord||0)<(e.q.ord||0));C[e.q.id][e.k]={tipo:'r90',r:Math.max(0,...ant.map(o=>alc(o,e)))}}
+    for(const e of TD){const ant=LA0.filter(o=>(o.q.ord||0)<(e.q.ord||0));C[e.q.id][e.k]={tipo:'r90',r:Math.max(0,...ant.map(o=>alc(o,e)))}}
+    for(const e of TI)C[e.q.id][e.k]={tipo:'r90',r:Math.max(0,...LA0.map(o=>alc(o,e)))};
     /* pontas escolhidas à mão */
     for(const e of LA){const f=e.q['corte'+e.k.toUpperCase()];if(!f||f==='auto')continue;const out=LA.filter(o=>o!==e);
       if(f==='reto')C[e.q.id][e.k]={tipo:'reto',r:0};
@@ -362,11 +366,13 @@ function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filt
     const ponta=(k)=>{const c=C[q.id][k],N=(k==='a'?f.A:f.B).clone().add(f.D),u=k==='a'?f.d:f.d.clone().negate();
       if(c.tipo==='m45'&&!s.redondo){const dn=u.dot(c.n);const Pc=c.Pc||N;return{vs:cs.map(o=>{const p=N.clone().add(o);return p.add(u.clone().multiplyScalar(Math.abs(dn)<1e-6?0:-p.clone().sub(Pc).dot(c.n)/dn))}),ang:Math.round(Math.acos(Math.min(1,Math.abs(dn)))*180/Math.PI)}}
       /* peça INCLINADA (mão francesa) que topa noutro ferro: corta no plano da FACE dele (não atravessa o ferro nem sobe no tampo) */
-      if(c.tipo==='r90'&&!s.redondo&&!q['corte'+k.toUpperCase()]){const nid=k==='a'?q.a:q.b,no=noId(nid);let best=null;
-        if(no)for(const o of com){if(o===q||(o.a!==nid&&o.b!==nid)||!F[o.id])continue;const fo=F[o.id],dd=Math.abs(u.dot(fo.d));if(dd<.05||dd>.97)continue;const so=secao(o.perfil);if(so.redondo)continue;
-          let n=null,h=0;for(const[e,hh]of[[fo.e1,so.w/2],[fo.e2,so.h/2]])for(const sg of[1,-1]){const nn=e.clone().multiplyScalar(sg);if(!n||nn.dot(u)>n.dot(u)){n=nn;h=hh}}
-          const dn=u.dot(n);if(dn<.05)continue;const Pf=V(no.x,no.y,no.z).add(fo.D).add(n.clone().multiplyScalar(h)),vs=cs.map(o_=>{const p=N.clone().add(o_);return p.add(u.clone().multiplyScalar(-p.clone().sub(Pf).dot(n)/dn))}),t=Math.min(...vs.map((v,i)=>v.clone().sub(N.clone().add(cs[i])).dot(u)));
-          if(!best||t>best.t)best={t,vs,ang:Math.round(Math.acos(Math.min(1,dn))*180/Math.PI)}}
+      if(c.tipo==='r90'&&!s.redondo&&!q['corte'+k.toUpperCase()]){const nid=k==='a'?q.a:q.b,no=noId(nid);let best=null,incl=false;const os2=[];
+        if(no)for(const o of com){if(o===q||(o.a!==nid&&o.b!==nid)||!F[o.id])continue;const dd=Math.abs(u.dot(F[o.id].d));if(dd>.97)continue;if(dd>=.05)incl=true;if(!secao(o.perfil).redondo)os2.push(o)}
+        if(incl){const ts=cs.map(()=>null);let ang=90;
+          for(const o of os2){const fo=F[o.id],so=secao(o.perfil);let n=null,h=0;for(const[e,hh]of[[fo.e1,so.w/2],[fo.e2,so.h/2]])for(const sg of[1,-1]){const nn=e.clone().multiplyScalar(sg);if(!n||nn.dot(u)>n.dot(u)){n=nn;h=hh}}
+            const dn=u.dot(n);if(dn<.05)continue;const Pf=V(no.x,no.y,no.z).add(fo.D).add(n.clone().multiplyScalar(h));
+            cs.forEach((o_,i)=>{const p=N.clone().add(o_),t=-p.clone().sub(Pf).dot(n)/dn;if(ts[i]===null||t>ts[i])ts[i]=t});const a_=Math.round(Math.acos(Math.min(1,dn))*180/Math.PI);if(Math.abs(a_-90)>Math.abs(ang-90))ang=a_}
+          if(ts.every(t=>t!==null))best={vs:cs.map((o_,i)=>N.clone().add(o_).add(u.clone().multiplyScalar(ts[i]))),ang}}
         if(best)return{vs:best.vs,ang:best.ang}}
       const r=c.r||0;return{vs:cs.map(o=>N.clone().add(o).add(u.clone().multiplyScalar(r))),ang:90}};
     const pa=ponta('a'),pb=ponta('b');let Lc=0;for(let i=0;i<4;i++)Lc=Math.max(Lc,pa.vs[i].distanceTo(pb.vs[i]));
@@ -463,8 +469,8 @@ function quinaRaio(pf){pf=normPf(pf);if(!pf||(pf.tipo!=='quad'&&pf.tipo!=='ret')
 function tuboRedondoPos(va,vb,r){/* anel de cada ponta com as 4 quinas viradas em arco (mapa afim da seção no plano do corte) */const N=6,d=vb[0].clone().add(vb[2]).sub(va[0]).sub(va[2]).normalize(),tl=v=>v.clone().sub(d.clone().multiplyScalar(v.dot(d))).length();
   const NR=[],anel=(Q,nr)=>{const R=[];for(let i=0;i<4;i++){const c=Q[i],a=Q[(i+3)%4],b=Q[(i+1)%4],ea=a.clone().sub(c),eb=b.clone().sub(c),la=tl(ea),lb=tl(eb),rr=Math.min(r,la*.45,lb*.45);
     const ua=ea.clone().sub(d.clone().multiplyScalar(ea.dot(d))).normalize(),ub=eb.clone().sub(d.clone().multiplyScalar(eb.dot(d))).normalize();
-      for(let k=0;k<=N;k++){const f=k/N*Math.PI/2,x=rr*(1-Math.cos(f)),y=rr*(1-Math.sin(f));R.push(c.clone().add(ea.clone().multiplyScalar(x/la)).add(eb.clone().multiplyScalar(y/lb)));
-        /* normal da quina = para fora do arco (canto liso, sem frisos) */if(nr)nr.push(ua.clone().multiplyScalar(-Math.sin(f)).add(ub.clone().multiplyScalar(-Math.cos(f))).normalize())}}return R};
+      for(let k=N;k>=0;k--){const f=k/N*Math.PI/2,x=rr*(1-Math.cos(f)),y=rr*(1-Math.sin(f));R.push(c.clone().add(ea.clone().multiplyScalar(x/la)).add(eb.clone().multiplyScalar(y/lb)));
+        /* normal da quina = para fora do arco (canto liso, sem frisos) */if(nr)nr.push(ua.clone().multiplyScalar(-Math.cos(f)).add(ub.clone().multiplyScalar(-Math.sin(f))).normalize())}}return R};
   const A=anel(va,NR),B=anel(vb),m=A.length,pos=[],nor=[],P_=v=>pos.push(v.x*.001,v.y*.001,v.z*.001),T=(x,y,z)=>{P_(x);P_(y);P_(z)},Nn=(...ns)=>{for(const n of ns)nor.push(n.x,n.y,n.z)};
   for(let i=0;i<m;i++){const j=(i+1)%m;T(A[i],A[j],B[j]);T(A[i],B[j],B[i]);Nn(NR[i],NR[j],NR[j],NR[i],NR[j],NR[i])}
   const ca=A.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/m),cb=B.reduce((s,v)=>s.add(v),V(0,0,0)).multiplyScalar(1/m);for(let i=0;i<m;i++){const j=(i+1)%m;T(ca,A[j],A[i]);T(cb,B[i],B[j]);for(let k=0;k<6;k++)nor.push(0,0,0)}
