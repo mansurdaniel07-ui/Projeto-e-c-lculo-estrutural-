@@ -954,24 +954,33 @@ function voltaInfo(raw){let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],
   const X=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0};let cruza=false;
   for(let i=0;i<n-1&&!cruza;i++)for(let j=i+2;j<n-1;j++){if(i<3&&j>n-5)continue;if(X(p[i],p[i+1],p[j],p[j+1])){cruza=true;break}}return{giro,cruza}}
 /* bola pelo movimento NA TELA (o chão visto de lado deixa a bola oval no plano): redonda na tela e deu a volta → círculo */
-function bolaTela(S){if(!S||S.length<10)return null;let tot=0;for(let i=1;i<S.length;i++)tot+=d2(S[i-1],S[i]);if(tot<60)return null;const p=reamostra(S,tot/120),n=p.length,c=ajCirc(p);if(!c||c.R<12)return null;
+function bolaTela(S0){for(const[t0,t1]of[[0,0],[.06,0],[0,.06],[.06,.06],[.12,0],[0,.12],[.12,.12]]){const n=S0?S0.length:0,S=n?S0.slice(Math.round(n*t0),n-Math.round(n*t1)):S0;const r=bolaTela1(S);if(r)return r}return null}
+function bolaTela1(S){if(!S||S.length<10)return null;let tot=0;for(let i=1;i<S.length;i++)tot+=d2(S[i-1],S[i]);if(tot<60)return null;const p=reamostra(S,tot/120),n=p.length,c=ajCirc(p);if(!c||c.R<12)return null;
   let sw=0,a0=Math.atan2(p[0][1]-c.c[1],p[0][0]-c.c[0]);for(let i=1;i<n;i++){const a1=Math.atan2(p[i][1]-c.c[1],p[i][0]-c.c[0]);let d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;sw+=d;a0=a1}
   const kk=Math.max(4,Math.round(n/25));let cn=0;for(let i=kk;i<n-kk;i++){const a=p[i-kk],q=p[i],b=p[i+kk];const t=Math.abs(Math.atan2((q[0]-a[0])*(b[1]-q[1])-(q[1]-a[1])*(b[0]-q[0]),(q[0]-a[0])*(b[0]-q[0])+(q[1]-a[1])*(b[1]-q[1])));if(t>.9){cn++;i+=kk}}
-  const aw=Math.abs(sw);return cn<2&&aw>5.3&&aw<8.2&&c.rms<c.R*.14?c.c:null}
+  const aw=Math.abs(sw);return cn<2&&aw>5&&aw<8.2&&c.rms<c.R*.18?c.c:null}
 /* oval na tela que é um círculo deitado/em pé/de lado (vista inclinada): acha o plano X/Y/Z em que ele fica redondo */
-function bolaPlanos(lv){const S=lv.scr;if(!S||S.length<10)return null;let tot=0;for(let i=1;i<S.length;i++)tot+=d2(S[i-1],S[i]);if(tot<60)return null;const Sr=reamostra(S,tot/120);let best=null;
+function bolaPlanos(lv){const S0=lv.scr;if(!S0)return null;for(const[t0,t1]of[[0,0],[.06,0],[0,.06],[.06,.06],[.12,0],[0,.12],[.12,.12]]){const n=S0.length,r=bolaPlanos1(lv,S0.slice(Math.round(n*t0),n-Math.round(n*t1)));if(r)return r}return null}
+function cantosTela(p){const n=p.length,kk=Math.max(4,Math.round(n/25));let cn=0;for(let i=kk;i<n-kk;i++){const a=p[i-kk],q=p[i],b=p[i+kk];const t=Math.abs(Math.atan2((q[0]-a[0])*(b[1]-q[1])-(q[1]-a[1])*(b[0]-q[0]),(q[0]-a[0])*(b[0]-q[0])+(q[1]-a[1])*(b[1]-q[1])));if(t>.9){cn++;i+=kk}}return cn}
+function bolaPlanos1(lv,S){if(!S||S.length<10)return null;let tot=0;for(let i=1;i<S.length;i++)tot+=d2(S[i-1],S[i]);if(tot<60)return null;const Sr=reamostra(S,tot/120);if(cantosTela(Sr)>=2)return null;let best=null;
   /* bola em pé: sem ponto de partida, fica apoiada no chão (o ponto mais baixo da tela encosta no chão) */let lo=Sr[0];for(const p of Sr)if(p[1]>lo[1])lo=p;let Oc=null;if(!lv.gruda){const hh=noPlano(raio(lo[0],lo[1]),V(0,0,0),V(0,0,1));if(hh)Oc={x:emM(hh.x),y:emM(hh.y),z:0}}
   const fz=(pl,O)=>{const q=p3Pts(Sr,O,pl);if(q.length<10)return null;const c=ajCirc(q);if(!c)return null;const[bu,bv]=BASE[pl];return{q,c,z:O.z+bu.z*c.c[0]+bv.z*c.c[1]-c.R}};
   for(const pl of['xy','xz','yz']){let O=lv.o;if(pl!=='xy'&&Oc){/* acha a profundidade em que a bola encosta no chão (secante) */const k=pl==='xz'?'y':'x',at=d=>{const o={...Oc};o[k]=d;return o};let d0=Oc[k],d1=Oc[k]+200,r0=fz(pl,at(d0)),r1=fz(pl,at(d1));
       for(let it=0;it<8&&r0&&r1&&Math.abs(r1.z)>.5&&Math.abs(r1.z-r0.z)>1e-6;it++){const d2_=d1-r1.z*(d1-d0)/(r1.z-r0.z);d0=d1;r0=r1;d1=d2_;r1=fz(pl,at(d1))}if(r1&&Math.abs(r1.z)<5)O=at(d1);else O=Oc}
     const fr=fz(pl,O);if(!fr)continue;const q=fr.q,c=fr.c;if(c.R<1)continue;
     let sw=0,a0=Math.atan2(q[0][1]-c.c[1],q[0][0]-c.c[0]);for(let i=1;i<q.length;i++){const a1=Math.atan2(q[i][1]-c.c[1],q[i][0]-c.c[0]);let d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;sw+=d;a0=a1}
-    const er=c.rms/c.R;if(Math.abs(sw)>5.3&&Math.abs(sw)<8.2&&(!best||er<best.er))best={pl,c,er,O}}
-  return best&&best.er<.09?best:null}
+    const er=c.rms/c.R;if(Math.abs(sw)>5&&Math.abs(sw)<8.2&&(!best||er<best.er))best={pl,c,er,O}}
+  return best&&best.er<.13?best:null}
 /* lápis: traço reto na tela = reta de verdade como na ferramenta Linha (segue X/Y/Z pela direção na tela; senão inclinada no plano) */
 function retoTela(S){if(!S||S.length<3)return false;const n=S.length,cd=d2(S[0],S[n-1]);if(cd<25)return false;let tot=0;for(let i=1;i<n;i++)tot+=d2(S[i-1],S[i]);return tot<cd*1.07&&desvio(S)<Math.max(4,cd*.04)}
-function retaLapis(lv,sx,sy){const O=lv.o,ax=eixoDe(O,lv.scr[0],[sx,sy]),G=GRADE;if(ax){const u=EIXOS[ax.k].clone().multiplyScalar(ax.s);const L=Math.max(G,Math.round(emM(paramReta(VM(O),u,raio(sx,sy)))/G)*G),f={x:O.x,y:O.y,z:O.z};f[ax.k]+=ax.s*L;return{fim:f,ax,L}}
+function retaLapis(lv,sx,sy){const O=lv.o,ax=eixoDe(O,lv.scr[0],[sx,sy]),G=GRADE;if(ax){const u=EIXOS[ax.k].clone().multiplyScalar(ax.s);const L=p3Igual(ax.k,Math.max(G,Math.round(emM(paramReta(VM(O),u,raio(sx,sy)))/G)*G),.1,true),f={x:O.x,y:O.y,z:O.z};f[ax.k]+=ax.s*L;const tf=tela(VM(f));if(tf.z<1&&Math.hypot(tf.x-sx,tf.y-sy)<Math.max(30,.25*d2(lv.scr[0],[sx,sy])))return{fim:f,ax,L}}
   const h=noPlano(raio(sx,sy),VM(O),BASE[lv.pl][2]);if(!h)return null;const f={x:emM(h.x),y:emM(h.y),z:emM(h.z)};for(const k of['x','y','z'])f[k]=Math.round(f[k]/G)*G;return{fim:f,ax:null,L:Math.round(Math.hypot(f.x-O.x,f.y-O.y,f.z-O.z))}}
+/* lápis: curva de um ponto a outro (ex. topo de duas pernas) = arco perfeito (pedaço de uma bola grande) no plano que contém os dois pontos e a barriga da curva */
+function arcoEntre(lv,A,B){const S=lv.scr,a=tela(VM(A)),b=tela(VM(B)),cx=b.x-a.x,cy=b.y-a.y,cl=Math.hypot(cx,cy);if(cl<15)return null;let bm=0,P_=null;for(const p of S){const d=((p[0]-a.x)*cy-(p[1]-a.y)*cx)/cl;if(Math.abs(d)>Math.abs(bm)){bm=d;P_=p}}if(!P_||Math.abs(bm)<Math.max(6,cl*.06))return null;
+  const u=V(B.x-A.x,B.y-A.y,B.z-A.z),L=u.length();if(L<1)return null;u.normalize();const bt=[P_[0]-(a.x+b.x)/2,P_[1]-(a.y+b.y)/2],bl=Math.hypot(...bt);let best=null;
+  for(const k of['x','y','z']){let w=EIXOS[k].clone();w.sub(u.clone().multiplyScalar(w.dot(u)));if(w.length()<.3)continue;w.normalize();const t=eixoTela(A,w);if(!t)continue;const sc=Math.abs(t[0]*bt[0]+t[1]*bt[1])/(bl||1);if(!best||sc>best.sc)best={w,sc}}
+  if(!best)return null;const n=u.clone().cross(best.w).normalize(),h=noPlano(raio(P_[0],P_[1]),VM(A),n);if(!h)return null;const M={x:emM(h.x),y:emM(h.y),z:emM(h.z)},dm=V(M.x-A.x,M.y-A.y,M.z-A.z);
+  const m2=[dm.dot(u),dm.dot(best.w)];if(Math.abs(m2[1])<L*.03)return null;const ar=arco3([0,0],m2,[L,0]);if(!ar)return null;return{pts:ar.pts.map(p=>({x:A.x+u.x*p[0]+best.w.x*p[1],y:A.y+u.y*p[0]+best.w.y*p[1],z:A.z+u.z*p[0]+best.w.z*p[1]})),R:Math.round(ar.R)}}
 function rdp2(ps,tol){if(ps.length<3)return ps.slice();const a=ps[0],b=ps[ps.length-1],L=d2(a,b);let im=0,dm=-1;for(let i=1;i<ps.length-1;i++){const p=ps[i],d=L<1e-9?d2(p,a):Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/L;if(d>dm){dm=d;im=i}}
   if(dm<=tol)return[a,b];const l=rdp2(ps.slice(0,im+1),tol),r=rdp2(ps.slice(im),tol);return l.slice(0,-1).concat(r)}
 /* curva lisa (Catmull-Rom centrípeta) passando por poucos pontos: tira a tremedeira da mão */
@@ -1039,6 +1048,7 @@ function endRet(a,b,tot,rg){let an=Math.atan2(b[1]-a[1],b[0]-a[0]);const s45=Mat
 function terminaLivre(e){if(e&&LV&&LV.st){const r=renderer.domElement.getBoundingClientRect();LV.sx=undefined;moveLivre(e.clientX-r.left,e.clientY-r.top,true)}const lv=LV;LV=null;prevLimpa();apagaAcende();if(!lv||lv.pts.length<4)return;let fimNo=null,fimP=null;if(e){const r=renderer.domElement.getBoundingClientRect(),sp=snapPonto(e.clientX-r.left,e.clientY-r.top);if(sp&&sp.no)fimNo=sp.no;else if(sp&&sp.pt&&!sp.scan)fimP=sp.pt}guarda();
   /* encostou numa linha: a linha é dividida ali e o traço liga nela; cruzou outra reta: vira ponto no cruzamento */
   let bp=null;if(MODO==='livre'){try{bp=bolaPlanos(lv);if(bp){lv.pl=bp.pl;lv.o=bp.O}}catch(er){}}
+  if(MODO==='livre'&&!bp&&lv.gruda&&(fimNo||fimP)&&!retoTela(lv.scr)){const A=noNoPonto(lv.o),B=fimNo||noNoPonto(fimP);if(A.id!==B.id){const ar=arcoEntre(lv,A,B);if(ar){const cid='k'+(P.seq++),fid='f'+(P.seq++),ns=ar.pts.map((p,i)=>i===0?A:i===ar.pts.length-1?B:no(Math.round(p.x*10)/10,Math.round(p.y*10)/10,Math.round(p.z*10)/10));for(let i=0;i<ns.length-1;i++)barra(ns[i],ns[i+1],{curva:cid,curvaR:ar.R,forma:fid});DC.aviso('Curva perfeita R '+fmt(ar.R)+' mm');desenha();return}}}
   if(MODO==='livre'&&!bp&&retoTela(lv.scr)){const S=lv.scr,u=S[S.length-1];let fim=fimNo?{x:fimNo.x,y:fimNo.y,z:fimNo.z}:null,r=null;if(!fim&&fimP){const p0=noNoPonto(fimP);fim={x:p0.x,y:p0.y,z:p0.z}}if(!fim){r=retaLapis(lv,u[0],u[1]);fim=r&&r.fim}
     if(fim){const antes=new Set(P.barras.map(q=>q.id)),a=lv.gruda?noNoPonto(lv.o):no(lv.o.x,lv.o.y,lv.o.z),b=noNoPonto(fim);if(a.id!==b.id&&barra(a,b)){cruzaNovas(antes);DC.aviso(r&&r.ax?'Reta '+r.ax.k.toUpperCase()+' '+fmt(r.L)+' mm':'Reta '+fmt(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z))+' mm');desenha();return}}DESF.pop();desenha();return}
   const antes=new Set(P.barras.map(q=>q.id));if(lv.gruda&&!bp)noNoPonto(lv.o);let fim2=null;if(fimP){const p0=noNoPonto(fimP);LV=lv;fim2=lv2(p0);LV=null}
@@ -1165,7 +1175,7 @@ function p3Guia(sx,sy){if(!LV||!LV.scr||LV.scr.length<3){return}const S=LV.scr,a
     else{let g=Math.round(Math.atan2(-(sy-a[1]),sx-a[0])*180/Math.PI);if(g<-90)g+=180;if(g>90)g-=180;t='inclinada '+Math.abs(g)+'°'}}
   prev.material.color.setHex(k?CORE[k]:0xF98202);mostraRot(sx+18,sy-34,t,k)}
 /* medida parecida com uma que já existe no mesmo eixo (até 6%) → fica igual: o dado sai com os lados iguais */
-function p3Igual(k,L){let best=null;for(const q of P.barras){const a=noId(q.a),b=noId(q.b);if(!a||!b)continue;const d=K3.map(j=>Math.abs(b[j]-a[j]));if(d.filter(x=>x>1).length!==1)continue;const m=Math.max(...d);if(Math.abs(m-L)<=L*.06&&(!best||Math.abs(m-L)<Math.abs(best-L)))best=m}return best||L}
+function p3Igual(k,L,tol=.06,mesmo=false){let best=null;for(const q of P.barras){const a=noId(q.a),b=noId(q.b);if(!a||!b)continue;const d=K3.map(j=>Math.abs(b[j]-a[j]));if(d.filter(x=>x>1).length!==1)continue;const m=Math.max(...d);if(mesmo&&d[K3.indexOf(k)]!==m)continue;if(Math.abs(m-L)<=L*tol&&(!best||Math.abs(m-L)<Math.abs(best-L)))best=m}return best||L}
 function aperfeicoar(){const L=P.papel||[];if(!L.length)return;guarda();
   /* pontas que quase se encostam viram o mesmo ponto (para fechar a piscina, a escada…) */
   const pontas=[];let tam=0;for(const t of L){LV={o:t.o,pl:t.pl};const a=lv3(...t.pts[0]),b=lv3(...t.pts[t.pts.length-1]);pontas.push(a,b);for(let i=1;i<t.pts.length;i++)tam+=d2(t.pts[i-1],t.pts[i])}
