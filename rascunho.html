@@ -17,7 +17,8 @@
 /* app aberto pela tela de início (iPad): o relógio/bateria deixa uma faixa embaçada em cima — desce tudo para fora dela */
 @media (display-mode:standalone){:root{--st:max(calc(env(safe-area-inset-top,0px) + 14px),34px)}}
 
-:root{--bg:#1b1e21;--card:#202326;--line:#33373c;--tx:#e8e9ea;--mut:#9aa0a6;--or:#2f8cff;--ok:#6fbf8a;--x:#e5484d;--y:#46a758;--z:#3e8ed0}
+:root{--bg:#1b1e21;--card:#202326;--line:#33373c;--tx:#e8e9ea;--mut:#9aa0a6;--or:#F98202;--ok:#6fbf8a;--x:#e5484d;--y:#46a758;--z:#3e8ed0}
+#palco,#palco *{--or:#2f8cff}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px 'IBM Plex Sans',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 .wrap{max-width:1100px;margin:0 auto;padding:14px 14px 40px}
@@ -376,7 +377,7 @@ function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filt
             const axo=Math.max(Math.abs(fo.d.x),Math.abs(fo.d.y),Math.abs(fo.d.z))>.978;if(!axo&&C[o.id][ko].tipo==='r90'&&!o['corte'+ko.toUpperCase()]&&u.dot(uo)<.97){plano(NN.clone().add(f.D.clone().add(fo.D).multiplyScalar(.5)),u.clone().sub(uo).normalize(),false);continue}
             let n=null,h=0;for(const[e,hh]of[[fo.e1,so.w/2],[fo.e2,so.h/2]])for(const sg of[1,-1]){const nn=e.clone().multiplyScalar(sg);if(!n||nn.dot(u)>n.dot(u)){n=nn;h=hh}}
             plano(NN.clone().add(fo.D).add(n.clone().multiplyScalar(h)),n,true)}
-          if(ts.every(t=>t!==null))best={vs:cs.map((o_,i)=>N.clone().add(o_).add(u.clone().multiplyScalar(ts[i]))),ang,cp:pl.length>1?{ext:cs.map((o_,i)=>N.clone().add(o_).add(u.clone().multiplyScalar(Math.min(...tm)-1))),pl}:null}}
+          if(ts.every(t=>t!==null))best={vs:cs.map((o_,i)=>N.clone().add(o_).add(u.clone().multiplyScalar(ts[i]))),ang,cp:pl.length>1?(()=>{const t0=Math.max(Math.min(...tm),Math.min(...ts)-2*Math.max(s.w,s.h))-1;return{ext:cs.map((o_,i)=>N.clone().add(o_).add(u.clone().multiplyScalar(t0))),pl,el:Math.max(...ts)-t0}})():null}}
         if(best)return{vs:best.vs,ang:best.ang,cp:best.cp}}
       const r=c.r||0;return{vs:cs.map(o=>N.clone().add(o).add(u.clone().multiplyScalar(r))),ang:90}};
     const pa=ponta('a'),pb=ponta('b');let Lc=0;for(let i=0;i<4;i++)Lc=Math.max(Lc,pa.vs[i].distanceTo(pb.vs[i]));
@@ -485,7 +486,7 @@ function tuboRedondoPos(va,vb,r){/* anel de cada ponta com as 4 quinas viradas e
   pos.nor=nor;pos.lin=ln;return pos}
 const PONTA_CACHE=new Map();
 /* ponta cortada por vários planos (diagonal no canto pé+travessa, K de treliça): tubo esticado até o 1º plano e cortado em cada um (CSG) → encosta certinho, sem furar nem deixar buraco */
-function pontaCortada(g,cps,s){const S=(Math.max(s.w,s.h)*4+300)*.001,cx=[];for(const cp of cps)for(const pl of cp.pl){const b=new THREE.BoxGeometry(S,S,S),m=new THREE.Matrix4().compose(pl.p.clone().multiplyScalar(.001).sub(pl.n.clone().multiplyScalar(S/2)),new THREE.Quaternion().setFromUnitVectors(V(0,0,1),pl.n),V(1,1,1));b.applyMatrix4(m);cx.push(b)}
+function pontaCortada(g,cps,s){const S=(Math.max(s.w,s.h)*4+300+2*Math.max(0,...cps.map(c=>c.el||0)))*.001,cx=[];for(const cp of cps)for(const pl of cp.pl){const b=new THREE.BoxGeometry(S,S,S),m=new THREE.Matrix4().compose(pl.p.clone().multiplyScalar(.001).sub(pl.n.clone().multiplyScalar(S/2)),new THREE.Quaternion().setFromUnitVectors(V(0,0,1),pl.n),V(1,1,1));b.applyMatrix4(m);cx.push(b)}
   const pa=g.attributes.position.array;let k=cps.map(cp=>cp.pl.map(p=>[p.p.x,p.p.y,p.p.z,p.n.x,p.n.y,p.n.z].map(v=>v.toFixed(2)).join(',')).join(';')).join('|')+'#'+pa.length+':';for(let i=0;i<pa.length;i+=11)k+=pa[i].toFixed(4)+',';
   let r=PONTA_CACHE.get(k);if(!r){r=CSG.menos(g,cx);if(PONTA_CACHE.size>400)PONTA_CACHE.clear();PONTA_CACHE.set(k,r)}return r}
 function corpoBarra(q,c,sel){const rq=quinaRaio(q.perfil);let pos=[];
@@ -660,6 +661,9 @@ function plaVivo(pl){pl=COR_PL[pl]?pl:null;if(pl===PL_VIVO)return;PL_VIVO=pl;con
 function tam(){const w=palco.clientWidth||innerWidth,h=palco.clientHeight||innerHeight;renderer.setSize(w,h,false);camP.aspect=w/h;camP.updateProjectionMatrix();ajustaOrto()}
 function ajustaOrto(){const w=palco.clientWidth||innerWidth,h=palco.clientHeight||innerHeight,d=camO.position.distanceTo(ctrlO.target)*.42/camO.zoom||1;camO.left=-d*w/h;camO.right=d*w/h;camO.top=d;camO.bottom=-d;camO.updateProjectionMatrix()}
 addEventListener('resize',tam);
+/* a tela do 3D muda de tamanho sem 'resize' (voltar ao projeto, app voltando do fundo no iPad, girar o iPad): mede de novo para não ficar esticado */
+try{let rw=0,rh=0;new ResizeObserver(()=>{const w=palco.clientWidth,h=palco.clientHeight;if(w&&h&&(w!==rw||h!==rh)){rw=w;rh=h;tam()}}).observe(palco)}catch(e){}
+addEventListener('pageshow',()=>setTimeout(tam,50));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tam,50)});addEventListener('orientationchange',()=>setTimeout(tam,300));
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),VM=p=>V(mm(p.x),mm(p.y),mm(p.z));
 function tela(v){const r=renderer.domElement.getBoundingClientRect(),p=v.clone().project(cam);return{x:(p.x*.5+.5)*r.width,y:(-p.y*.5+.5)*r.height,z:p.z}}
 function raio(sx,sy){const r=renderer.domElement.getBoundingClientRect(),nd=new THREE.Vector2(sx/r.width*2-1,-(sy/r.height)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(nd,cam);return rc.ray}
@@ -728,7 +732,9 @@ let BRILHO=null;
 function linhaNoFim(sx,sy,eixoT,plano){const I=V(T.ini.x,T.ini.y,T.ini.z),s={x:sx,y:sy};let best=null;
   for(const q of P.barras){if(T.noIni&&(q.a===T.noIni.id||q.b===T.noIni.id))continue;if(T.divIni&&q.id===T.divIni.id)continue;const a=noId(q.a),b=noId(q.b);if(!a||!b||!noPlanoCh(a)||!noPlanoCh(b))continue;const A=v3(a),B=v3(b),d=B.clone().sub(A),L=d.length();if(L<1)continue;let X=null;
     if(eixoT){const u=EIXOS[eixoT],w=I.clone().sub(A),bb=u.dot(d)/L,dn=1-bb*bb;if(dn<1e-6)continue;const e=d.clone().divideScalar(L),dd=u.dot(w),ee=e.dot(w),tl=(bb*ee-dd)/dn,ts=(ee-bb*dd)/dn;if(ts<=L*.001||ts>=L*.999||Math.abs(tl)<1)continue;const p1=I.clone().add(u.clone().multiplyScalar(tl)),p2=A.clone().add(e.clone().multiplyScalar(ts));if(p1.distanceTo(p2)>Math.max(3,Math.abs(tl)*.01))continue;X=p2}
-    else{const bn=(BASE[plano]||BASE.xy)[2],den=bn.dot(d);if(Math.abs(den)>1e-6){const t=bn.dot(I.clone().sub(A))/den;if(t<=.001||t>=.999)continue;X=A.clone().add(d.clone().multiplyScalar(t))}else{if(Math.abs(bn.dot(A.clone().sub(I)))>1)continue;const pp=pertoNaBarra(a,b,sx,sy);X=V(pp.x,pp.y,pp.z)}}
+    else{const bn=(BASE[plano]||BASE.xy)[2],den=bn.dot(d);if(Math.abs(den)>1e-6){const t=bn.dot(I.clone().sub(A))/den;if(t>.001&&t<.999)X=A.clone().add(d.clone().multiplyScalar(t))}else if(Math.abs(bn.dot(A.clone().sub(I)))<=1){const pp=pertoNaBarra(a,b,sx,sy);X=V(pp.x,pp.y,pp.z)}
+      /* linha torta (treliça) que chega perto de outra fora do plano do traço: acende e liga no ponto da linha mais perto da caneta */
+      const tx=X?tela(VM(X)):null;if(!X||tx.z>1||dist2(tx,s)>=TOL*1.1){const pp=pertoNaBarra(a,b,sx,sy),Y=V(pp.x,pp.y,pp.z),tl=Y.clone().sub(A).dot(d)/(L*L);if(tl>.002&&tl<.998)X=Y;else if(!X)continue}}
     if(X.distanceTo(I)<5)continue;const t=tela(VM(X));if(t.z>1)continue;const dd=dist2(t,s);if(dd<TOL*1.1&&(!best||dd<best.d))best={d:dd,q,pt:{x:r1(X.x),y:r1(X.y),z:r1(X.z)}}}
   return best}
 /* ===== PLANOS DE TRABALHO: planos paralelos com as distâncias digitadas; toca no número e desenha nele ===== */
@@ -2444,7 +2450,7 @@ async function fazPDF(tipo){tipo=tipo||'tudo';if(FAZ_PDF||!P)return;if(!P.barras
     for(const G of PLANO.chapas){let nf=0;const tf=G.fol.filter(x=>!x.grande).length;G.fol.forEach((f,i)=>{if(!f.grande)nf++;c=folha('Plano de corte — '+G.nm+(f.grande?' · peça maior que a chapa':' · chapa '+nf+' de '+tf));
       const W=f.grande?f.pcs[0].w:G.W,H=f.grande?f.pcs[0].h:G.H,bw=FW-2*MG-200,bh=FH-2*MG-560,sc=Math.min(bw/W,bh/H),x0=MG+100,y0=MG+170;
       c.fillStyle='#f7f5ef';c.fillRect(x0,y0,W*sc,H*sc);c.strokeStyle='#2C2A2E';c.lineWidth=3;c.strokeRect(x0,y0,W*sc,H*sc);DC.cota(c,[x0,y0],[x0+W*sc,y0],W+' mm',-40);DC.cota(c,[x0,y0+H*sc],[x0,y0],H+' mm',-40);
-      for(const it of f.pcs){const px=x0+it.x*sc,py=y0+it.y*sc,pw=it.w*sc,ph=it.h*sc,gi=!!it.rot!==!!it.pc.gira;c.fillStyle='rgba(47,140,255,.18)';c.strokeStyle='#c05a10';c.lineWidth=2;
+      for(const it of f.pcs){const px=x0+it.x*sc,py=y0+it.y*sc,pw=it.w*sc,ph=it.h*sc,gi=!!it.rot!==!!it.pc.gira;c.fillStyle='rgba(249,130,2,.18)';c.strokeStyle='#c05a10';c.lineWidth=2;
         c.beginPath();for(const pl of it.pc.polys)for(const rg of pl){rg.forEach((q,j)=>{const X=gi?q[1]:q[0],Y=gi?q[0]:q[1];const sx=px+X*sc,sy=py+Y*sc;j?c.lineTo(sx,sy):c.moveTo(sx,sy)});c.closePath()}c.fill('evenodd');c.stroke();
         c.setLineDash([8,6]);c.strokeStyle='#888';c.strokeRect(px,py,pw,ph);c.setLineDash([]);const fs=Math.max(18,Math.min(34,pw/8));DC.txt(c,'#'+it.pc.n,px+pw/2,py+ph/2-4,fs,'#222','center',true);DC.txt(c,it.w+' × '+it.h,px+pw/2,py+ph/2+fs,fs*.8,'#333','center')}
       DC.txt(c,f.pcs.length+' peça(s) · serra 3 mm · medidas planificadas (maior × menor) · aproveitamento '+Math.round(f.pcs.reduce((t,x)=>t+x.pc.area,0)/(W*H)*100)+'%',x0,y0+H*sc+70,28,'#222','left')})}
@@ -2923,18 +2929,18 @@ function renderDet(){const L=detalhar(),box=$('detLista');box.innerHTML='';
   const r=document.createElement('div');r.className='card';
   r.innerHTML=`<h2>Resumo</h2>
   <h2 style="font-size:15px;margin-top:6px">1. Quadros para fazer — ${nQ} no total</h2>
-  <table><tr><th>Quadro</th><th class="n">Medida por fora</th><th class="n">Quantos</th></tr>${L.map((g,i)=>g.lig||g.barras?'':`<tr><td>${i+1}. ${detEsc(detTit(g))}</td><td class="n">${detMed(g)}</td><td class="n"><b style="font-size:17px;color:#2f8cff">${g.n}</b></td></tr>`).join('')}</table>${XQ.length?`<div style="margin-top:6px">Também: ${XQ.map(g=>`<b style="color:#2f8cff">${g.lig?g.TL[0].q:g.L.length}</b> ${g.lig?'cantoneiras de ligação ('+g.TL[0].L+' mm)':'barras da '+detEsc(detTit(g).toLowerCase())} (cartão ${L.indexOf(g)+1})`).join(' · ')}</div>`:''}
+  <table><tr><th>Quadro</th><th class="n">Medida por fora</th><th class="n">Quantos</th></tr>${L.map((g,i)=>g.lig||g.barras?'':`<tr><td>${i+1}. ${detEsc(detTit(g))}</td><td class="n">${detMed(g)}</td><td class="n"><b style="font-size:17px;color:#F98202">${g.n}</b></td></tr>`).join('')}</table>${XQ.length?`<div style="margin-top:6px">Também: ${XQ.map(g=>`<b style="color:#F98202">${g.lig?g.TL[0].q:g.L.length}</b> ${g.lig?'cantoneiras de ligação ('+g.TL[0].L+' mm)':'barras da '+detEsc(detTit(g).toLowerCase())} (cartão ${L.indexOf(g)+1})`).join(' · ')}</div>`:''}
   <h2 style="font-size:15px;margin-top:12px">2. Peças para cortar (todas)</h2>
-  <table><tr><th class="n">Medida</th><th>Corte</th><th class="n">Quantas</th></tr>${TT.map((t,j)=>(j===0||TT[j-1].nm!==t.nm?`<tr><td colspan="3" style="padding-top:10px;color:#2f8cff"><b>${detEsc(t.nm)}</b></td></tr>`:'')+`<tr><td class="n"><b>${t.L} mm</b></td><td>${detEsc(t.ct)}${t.L>6000?' · <b>emendar</b> (maior que a vara)':''}</td><td class="n"><b>${t.q}</b></td></tr>`).join('')}</table>
+  <table><tr><th class="n">Medida</th><th>Corte</th><th class="n">Quantas</th></tr>${TT.map((t,j)=>(j===0||TT[j-1].nm!==t.nm?`<tr><td colspan="3" style="padding-top:10px;color:#F98202"><b>${detEsc(t.nm)}</b></td></tr>`:'')+`<tr><td class="n"><b>${t.L} mm</b></td><td>${detEsc(t.ct)}${t.L>6000?' · <b>emendar</b> (maior que a vara)':''}</td><td class="n"><b>${t.q}</b></td></tr>`).join('')}</table>
   ${vz.length?`<h2 style="font-size:15px;margin-top:12px">3. Comprar (varas de 6 m)</h2><ul style="margin:4px 0 0 18px;line-height:1.6">${vz.map(l=>'<li><b>'+detEsc(l)+'</b></li>').join('')}</ul>`:''}`;
   box.appendChild(r);
   /* 2) um cartão por modelo: quantos, desenho, peças, montagem */
   L.forEach((g,i)=>{const d=document.createElement('div');d.className='card';const cv=document.createElement('canvas');cv.width=1400;cv.height=800;cv.style='width:100%;max-width:900px;background:#fff;border-radius:8px';const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,1400,800);desenhaDet(c,g,0,0,1400,800);
     const n=g.n||1,ks=(g.ks||[g.k]).map(k=>k.slice(2)).join(','),med=detMed(g);
-    const faz=g.lig?`Fazer <b style="color:#2f8cff;font-size:20px">${g.TL[0].q}</b> peças`:g.barras?`<b style="color:#2f8cff;font-size:20px">${g.L.length}</b> barras`:`Fazer <b style="color:#2f8cff;font-size:20px">${n}</b> quadro${n>1?'s':''} · <b>${med}</b> por fora`;
+    const faz=g.lig?`Fazer <b style="color:#F98202;font-size:20px">${g.TL[0].q}</b> peças`:g.barras?`<b style="color:#F98202;font-size:20px">${g.L.length}</b> barras`:`Fazer <b style="color:#F98202;font-size:20px">${n}</b> quadro${n>1?'s':''} · <b>${med}</b> por fora`;
     d.innerHTML=`<h2>${i+1}. ${detEsc(detTit(g))}</h2><div style="font-size:16px;margin:2px 0 6px">${faz}</div>`;d.appendChild(cv);
     const um=n>1;
-    d.insertAdjacentHTML('beforeend',`<table style="margin-top:8px"><tr><th>Peça</th><th class="n">Medida</th><th>Corte</th><th class="n">${um?'Por quadro':'Quantas'}</th>${um?'<th class="n">Total</th>':''}</tr>${g.TL.map(t=>`<tr><td><b style="color:#2f8cff">${t.letra}</b> <span style="color:#888;font-size:12px">${detEsc(t.nm)}</span></td><td class="n"><b>${t.L} mm</b></td><td>${detEsc(t.ct)}</td><td class="n"><b>${t.q}</b></td>${um?`<td class="n"><b>${t.q*n}</b></td>`:''}</tr>`).join('')}</table>
+    d.insertAdjacentHTML('beforeend',`<table style="margin-top:8px"><tr><th>Peça</th><th class="n">Medida</th><th>Corte</th><th class="n">${um?'Por quadro':'Quantas'}</th>${um?'<th class="n">Total</th>':''}</tr>${g.TL.map(t=>`<tr><td><b style="color:#F98202">${t.letra}</b> <span style="color:#888;font-size:12px">${detEsc(t.nm)}</span></td><td class="n"><b>${t.L} mm</b></td><td>${detEsc(t.ct)}</td><td class="n"><b>${t.q}</b></td>${um?`<td class="n"><b>${t.q*n}</b></td>`:''}</tr>`).join('')}</table>
     <h2 style="margin-top:10px;font-size:15px">Como montar</h2><ol style="margin:4px 0 0 18px;line-height:1.5">${g.passos.filter(x=>!/^Separe as peças|^Faça \d+ quadros iguais|encosta em:/.test(x)).map(x=>'<li>'+detEsc(x)+'</li>').join('')}</ol>`+
     (um?`<div class="sub" style="margin-top:6px">Onde vão: ${g.nomes.map(x=>detEsc(x.replace(/\s*\([^)]*\)\s*$/,''))).join(' · ')}</div>`:'')+
     (g.k[0]==='b'&&!g.barras?`<div class="sub" style="margin-top:8px">Mudar cantos deste quadro: <span class="bt" data-m45="${ks}">◸ 45°</span> <span class="bt" data-c90="${ks}">⊓ 90° deitadas passam</span> <span class="bt" data-c90m="${ks}">⊏ 90° em pé passam</span></div>`:''));
