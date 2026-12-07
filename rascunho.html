@@ -930,7 +930,7 @@ function iniciaLivre(sx,sy){const i=ptIni(sx,sy),pl=TRAV_PLANO||planoDe(null);LV
 function lv3(u,v){const[bu,bv]=BASE[LV.pl];return{x:LV.o.x+bu.x*u+bv.x*v,y:LV.o.y+bu.y*u+bv.y*v,z:LV.o.z+bu.z*u+bv.z*v}}
 function lv2(p){const[bu,bv]=BASE[LV.pl],d=V(p.x-LV.o.x,p.y-LV.o.y,p.z-LV.o.z);return[d.dot(bu),d.dot(bv)]}
 function moveLivre(sx,sy){if(!LV)return;if(MODO==='papel'&&PAPEL3D)p3Guia(sx,sy);if(LV.scr){const u=LV.scr[LV.scr.length-1];if(Math.hypot(sx-u[0],sy-u[1])>=2)LV.scr.push([sx,sy])}const[,,bn]=BASE[LV.pl],h=noPlano(raio(sx,sy),VM(LV.o),bn);if(!h)return;const q=lv2({x:emM(h.x),y:emM(h.y),z:emM(h.z)}),u=LV.pts[LV.pts.length-1];
-  if(LV.sx!==undefined&&Math.hypot(sx-LV.sx,sy-LV.sy)<3)return;LV.sx=sx;LV.sy=sy;LV.pts.push(q);prevLinhas(LV.pts.map(p=>lv3(p[0],p[1])),false)}
+  if(LV.sx!==undefined&&Math.hypot(sx-LV.sx,sy-LV.sy)<3)return;LV.sx=sx;LV.sy=sy;LV.pts.push(q);if(MODO==='livre'&&LV.pts.length>=4)livreAoVivo();else prevLinhas(LV.pts.map(p=>lv3(p[0],p[1])),false)}
 const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function reamostra(ps,h){const o=[ps[0]];let acc=0;for(let i=1;i<ps.length;i++){let a=ps[i-1];const b=ps[i];let d=d2(a,b);while(acc+d>=h){const t=(h-acc)/d;a=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];o.push(a);d=d2(a,b);acc=0}acc+=d}if(d2(o[o.length-1],ps[ps.length-1])>h*.3)o.push(ps[ps.length-1]);return o}
 function alisa(ps,fech,k){let a=ps;for(let r=0;r<k;r++){const n=a.length;a=a.map((p,i)=>{if(!fech&&(i===0||i===n-1))return p;const q=a[(i-1+n)%n],w=a[(i+1)%n];return[(q[0]+2*p[0]+w[0])/4,(q[1]+2*p[1]+w[1])/4]})}return a}
@@ -944,20 +944,33 @@ function desvio(ps){const a=ps[0],b=ps[ps.length-1],L=d2(a,b)||1;let m=0;for(con
 function arco3(a,m,b){const c=circ3(a,m,b);if(!c||c.R>1e5)return null;const an=p=>Math.atan2(p[1]-c.c[1],p[0]-c.c[0]);let t0=an(a),tm=an(m),t1=an(b);
   const norm=x=>{while(x<0)x+=2*Math.PI;while(x>=2*Math.PI)x-=2*Math.PI;return x};let d1=norm(t1-t0),dm=norm(tm-t0);if(dm>d1)d1=d1-2*Math.PI;
   const n=Math.max(4,Math.ceil(Math.abs(d1)/(Math.PI/18)));return{R:c.R,pts:Array.from({length:n+1},(_,i)=>{const t=t0+d1*i/n;return[c.c[0]+c.R*Math.cos(t),c.c[1]+c.R*Math.sin(t)]})}}
+function rdp2(ps,tol){if(ps.length<3)return ps.slice();const a=ps[0],b=ps[ps.length-1],L=d2(a,b);let im=0,dm=-1;for(let i=1;i<ps.length-1;i++){const p=ps[i],d=L<1e-9?d2(p,a):Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/L;if(d>dm){dm=d;im=i}}
+  if(dm<=tol)return[a,b];const l=rdp2(ps.slice(0,im+1),tol),r=rdp2(ps.slice(im),tol);return l.slice(0,-1).concat(r)}
+/* curva lisa (Catmull-Rom centrípeta) passando por poucos pontos: tira a tremedeira da mão */
+function catm(C,fech,passo){const n=C.length;if(n<2)return C.slice();const g=i=>fech?C[(i+n)%n]:C[Math.max(0,Math.min(n-1,i))],o=[];const m=fech?n:n-1;
+  for(let i=0;i<m;i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2),t=(a,b)=>Math.max(1e-6,Math.sqrt(d2(a,b))),t01=t(p0,p1),t12=t(p1,p2),t23=t(p2,p3);
+    const m1=[0,1].map(k=>(p2[k]-p1[k]+t12*((p1[k]-p0[k])/t01-(p2[k]-p0[k])/(t01+t12)))),m2=[0,1].map(k=>(p2[k]-p1[k]+t12*((p3[k]-p2[k])/t23-(p3[k]-p1[k])/(t12+t23))));
+    const ns=Math.max(3,Math.ceil(d2(p1,p2)/passo));for(let j=0;j<ns;j++){const u=j/ns,u2=u*u,u3=u2*u,h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;o.push([0,1].map(k=>h00*p1[k]+h10*m1[k]+h01*p2[k]+h11*m2[k]))}}
+  o.push(fech?C[0].slice():C[n-1].slice());return o}
+function suaveLivre(seg,fech,h,cmp){const tol=Math.max(1.5*h,cmp*.03);let C=fech?rdp2(seg.concat([seg[0]]),tol).slice(0,-1):rdp2(seg,tol);if(fech&&C.length<4){const k=Math.max(1,Math.floor(seg.length/6));C=seg.filter((_,i)=>i%k===0)}
+  if(C.length>3){const C2=C.map((p,i)=>{if(!fech&&(i===0||i===C.length-1))return p;const a=C[(i-1+C.length)%C.length],b=C[(i+1)%C.length];return[(a[0]+6*p[0]+b[0])/8,(a[1]+6*p[1]+b[1])/8]});C=C2}
+  return catm(C,fech,Math.max(h,cmp/60))}
 function endireita(raw,fechada,lim){lim=lim||1.0;let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);const h=Math.max(2,tot/90);let ps=alisa(reamostra(raw,h),fechada,2);if(fechada&&d2(ps[0],ps[ps.length-1])<h*2)ps.pop();
   const n=ps.length,G=GRADE,rg=v=>Math.round(v/G)*G;if(n<3)return null;
+  /* traço aberto quase reto no todo → uma reta só (sem tremedeira) */
+  if(!fechada){const cd=d2(ps[0],ps[n-1]);if(cd>tot*.85&&desvio(ps)<Math.max(1.5*h,cd*.045))return endRet(ps[0],ps[n-1],tot,rg)}
   /* bola: forma fechada sem cantos e redonda → círculo perfeito */
   if(fechada){const c=ajCirc(ps);if(c&&c.rms<c.R*.09){let cn=0;const k=3;for(let i=0;i<n;i++){const a=ps[(i-k+n)%n],p=ps[i],b=ps[(i+k)%n];const t=Math.abs(Math.atan2((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]),(p[0]-a[0])*(b[0]-p[0])+(p[1]-a[1])*(b[1]-p[1])));if(t>.9)cn++}
       if(cn<3)return{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}}}}
   /* cantos: onde a direção muda de repente */
   const k=Math.max(2,Math.round(n/30)),ang=i=>{const a=ps[fechada?(i-k+n)%n:Math.max(0,i-k)],p=ps[i],b=ps[fechada?(i+k)%n:Math.min(n-1,i+k)];const ux=p[0]-a[0],uy=p[1]-a[1],vx=b[0]-p[0],vy=b[1]-p[1];if(!(ux||uy)||!(vx||vy))return 0;return Math.abs(Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy))};
   const A=ps.map((_,i)=>ang(i));let cant=[];for(let i=fechada?0:k;i<(fechada?n:n-k);i++){if(A[i]<lim)continue;let mx=true;for(let j=-k;j<=k;j++){const w=fechada?(i+j+n)%n:i+j;if(w>=0&&w<n&&A[w]>A[i])mx=false}if(mx&&(!cant.length||i-cant[cant.length-1]>k))cant.push(i)}
-  let idx;if(fechada){if(!cant.length){const c=ajCirc(ps);if(c&&c.rms<c.R*.12)return{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}};const sp=alisa(reamostra(ps.concat([ps[0]]),Math.max(h*1.2,tot/80)),true,3);sp.pop();return{trechos:[{t:'livre',fech:true,pts:sp.concat([sp[0]])}]}}ps=ps.slice(cant[0]).concat(ps.slice(0,cant[0]+1));idx=cant.map(c=>c-cant[0]).concat([n])}
+  let idx;if(fechada){if(!cant.length){const c=ajCirc(ps);if(c&&c.rms<c.R*.12)return{circ:{c:[rg(c.c[0]),rg(c.c[1])],R:Math.max(G,rg(c.R))}};const sp=suaveLivre(ps,true,h,tot);return{trechos:[{t:'livre',fech:true,pts:sp}]}}ps=ps.slice(cant[0]).concat(ps.slice(0,cant[0]+1));idx=cant.map(c=>c-cant[0]).concat([n])}
   else idx=[0].concat(cant,[n-1]);
   /* cada trecho entre cantos: reta só se for bem reta, arco só se encaixar bem, senão curva lisa seguindo o lápis */
   const tr=[];for(let i=0;i<idx.length-1;i++){const seg=ps.slice(idx[i],idx[i+1]+1);if(seg.length<2)continue;let cmp=0;for(let j=1;j<seg.length;j++)cmp+=d2(seg[j-1],seg[j]);
-    if(desvio(seg)<Math.max(.8*h,.02*cmp)){tr.push({t:'reta',a:seg[0],b:seg[seg.length-1]});continue}
-    const c=ajCirc(seg);if(c&&c.R<1e5&&seg.every(p=>Math.abs(d2(p,c.c)-c.R)<Math.max(h,c.R*.05))){tr.push({t:'arco',a:seg[0],m:seg[seg.length>>1],b:seg[seg.length-1]});continue}
+    if(desvio(seg)<Math.max(1.3*h,.04*cmp)){tr.push({t:'reta',a:seg[0],b:seg[seg.length-1]});continue}
+    const c=ajCirc(seg);if(c&&c.R<1e5&&c.rms<Math.max(.8*h,c.R*.035)&&seg.every(p=>Math.abs(d2(p,c.c)-c.R)<Math.max(1.5*h,c.R*.09))){tr.push({t:'arco',a:seg[0],m:seg[seg.length>>1],b:seg[seg.length-1]});continue}
     tr.push({t:'livre',pts:seg,a:seg[0],b:seg[seg.length-1]})}
   if(!tr.length)return null;
   /* junta retas seguidas na mesma direção */
@@ -966,16 +979,23 @@ function endireita(raw,fechada,lim){lim=lim||1.0;let tot=0;for(let i=1;i<raw.len
   /* monta em sequência: retas no ângulo certo (encaixa 0/45/90° se perto) e na grade; curvas acompanham */
   const ini=[rg(tr[0].a[0]),rg(tr[0].a[1])];let cur=ini.slice();const out=[];
   for(let i=0;i<tr.length;i++){const q=tr[i],ult=i===tr.length-1,sh=[cur[0]-q.a[0],cur[1]-q.a[1]];let fim=ult&&fechada?ini:null;
-    if(q.t==='reta'){if(!fim){let an=Math.atan2(q.b[1]-q.a[1],q.b[0]-q.a[0]);const s45=Math.round(an/(Math.PI/4))*(Math.PI/4);an=(Math.abs(an-s45)<.07&&d2(q.a,q.b)>tot*.15)?s45:an;const L=rg(d2(q.a,q.b));fim=[cur[0]+L*Math.cos(an),cur[1]+L*Math.sin(an)];fim=[Math.round(fim[0]*10)/10,Math.round(fim[1]*10)/10]}
+    if(q.t==='reta'){if(!fim){let an=Math.atan2(q.b[1]-q.a[1],q.b[0]-q.a[0]);const s45=Math.round(an/(Math.PI/4))*(Math.PI/4);an=(Math.abs(an-s45)<.1&&d2(q.a,q.b)>tot*.1)?s45:an;const L=rg(d2(q.a,q.b));fim=[cur[0]+L*Math.cos(an),cur[1]+L*Math.sin(an)];fim=[Math.round(fim[0]*10)/10,Math.round(fim[1]*10)/10]}
       out.push({t:'reta',pts:[cur,fim]})}
     else{if(!fim)fim=[q.b[0]+sh[0],q.b[1]+sh[1]];const dm=[(sh[0]+fim[0]-q.b[0])/2,(sh[1]+fim[1]-q.b[1])/2];
       if(q.t==='arco'){const m=[q.m[0]+dm[0],q.m[1]+dm[1]],ar=arco3(cur,m,fim);if(ar)out.push({t:'arco',R:Math.round(ar.R),pts:ar.pts});else out.push({t:'reta',pts:[cur,fim]})}
-      else{const sp=alisa(reamostra(q.pts,Math.max(h*1.2,tot/80)),false,3),n2=sp.length-1;out.push({t:'livre',pts:sp.map((p,j)=>j===0?cur:j===n2?fim:[p[0]+sh[0]+(fim[0]-q.b[0]-sh[0])*j/n2,p[1]+sh[1]+(fim[1]-q.b[1]-sh[1])*j/n2])})}}
+      else{const sp=suaveLivre(q.pts,false,h,d2(q.a,q.b)+desvio(q.pts)*2),n2=sp.length-1;out.push({t:'livre',pts:sp.map((p,j)=>j===0?cur:j===n2?fim:[p[0]+sh[0]+(fim[0]-q.b[0]-sh[0])*j/n2,p[1]+sh[1]+(fim[1]-q.b[1]-sh[1])*j/n2])})}}
     cur=fim}
   /* forma fechada: as duas últimas retas se ajustam para fechar no ângulo (o último lado não sai torto) */
   if(fechada&&out.length>=3){const a=out[out.length-2],b=out[out.length-1];if(a.t==='reta'&&b.t==='reta'){const P0=a.pts[0],u=[a.pts[1][0]-P0[0],a.pts[1][1]-P0[1]],qa=tr[tr.length-1];let an=Math.atan2(qa.b[1]-qa.a[1],qa.b[0]-qa.a[0]);const s45=Math.round(an/(Math.PI/4))*(Math.PI/4);if(Math.abs(an-s45)<.12)an=s45;
     const w=[Math.cos(an),Math.sin(an)],det=u[0]*(-w[1])-u[1]*(-w[0]);if(Math.abs(det)>1e-6){const rx=ini[0]-P0[0],ry=ini[1]-P0[1],t=(rx*(-w[1])-ry*(-w[0]))/det;if(t>.2&&t<5){const X=[Math.round((P0[0]+u[0]*t)*10)/10,Math.round((P0[1]+u[1]*t)*10)/10];a.pts[1]=X;b.pts[0]=X}}}}
   return{trechos:out}}
+function endRet(a,b,tot,rg){let an=Math.atan2(b[1]-a[1],b[0]-a[0]);const s45=Math.round(an/(Math.PI/4))*(Math.PI/4);if(Math.abs(an-s45)<.1)an=s45;const ini=[rg(a[0]),rg(a[1])],L=rg(d2(a,b));return{trechos:[{t:'reta',pts:[ini,[Math.round((ini[0]+L*Math.cos(an))*10)/10,Math.round((ini[1]+L*Math.sin(an))*10)/10]]}]}}
+/* Livre: enquanto risca já mostra o traço arrumado (reta reta, curva lisa, canto vivo) */
+function livreAoVivo(){if(!LV||LV.pts.length<4)return;const t=performance.now();if(LV.tv&&t-LV.tv<45)return;LV.tv=t;const raw=LV.pts;let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);if(tot<20)return;
+  const fech=d2(raw[0],raw[raw.length-1])<Math.max(tot*.12,15)&&tot>60;let res;try{res=endireita(raw,fech)}catch(e){return}if(!res)return;let pl=[];
+  if(res.circ){for(let i=0;i<=48;i++){const a=i/48*2*Math.PI;pl.push([res.circ.c[0]+res.circ.R*Math.cos(a),res.circ.c[1]+res.circ.R*Math.sin(a)])}}
+  else for(const q of res.trechos){for(let j=0;j<q.pts.length;j++){if(pl.length&&j===0)continue;pl.push(q.pts[j])}}
+  if(pl.length>1)prevLinhas(pl.map(p=>lv3(p[0],p[1])),false)}
 function terminaLivre(e){const lv=LV;LV=null;prevLimpa();apagaAcende();if(!lv||lv.pts.length<4)return;let fimNo=null;if(e){const r=renderer.domElement.getBoundingClientRect(),sp=snapPonto(e.clientX-r.left,e.clientY-r.top);if(sp&&sp.no)fimNo=sp.no}guarda();if(!criaDeTraco(lv,{fimNo}))DESF.pop();desenha()}
 function criaDeTraco(lv,op){LV=lv;
   const raw=lv.pts;let tot=0;for(let i=1;i<raw.length;i++)tot+=d2(raw[i-1],raw[i]);if(tot<20){LV=null;return}
