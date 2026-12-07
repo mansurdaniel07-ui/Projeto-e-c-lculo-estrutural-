@@ -2927,7 +2927,8 @@ window.__scan={scanAbreArqs,scanHit,scanCaixa:id=>scanCaixa(P.scans.find(s=>s.id
 window.__fus={FUS,fusModelo,fusSync,fusParear,fusMontar,ajustaDist:(...a)=>ajustaDist(...a)};
 /* abrir pelo link (?abrir=id) ou voltar ao último */
 const qs=new URLSearchParams(location.search);
-if(qs.get('abrir')&&abre(qs.get('abrir'))){aba('mod');setTimeout(enquadrar,60)}
+if(qs.get('scan')){$('nNome').value='Escaneamento '+new Date().toLocaleDateString('pt-BR');$('bNovoScan').click();try{history.replaceState(null,'','rascunho.html')}catch(e){}}
+else if(qs.get('abrir')&&abre(qs.get('abrir'))){aba('mod');setTimeout(enquadrar,60)}
 else{try{const u=localStorage.getItem('dc-rasc-ultimo');if(u)abre(u)}catch(e){}aba('novo')}
 tam();
 /* acesso para testes */
