@@ -306,7 +306,7 @@ function poeLado(L){const ns=[...new Set(L.flatMap(q=>[q.a,q.b]))].map(noId),G=V
   for(const q of L){const a=noId(q.a),b=noId(q.b),d=V(b.x-a.x,b.y-a.y,b.z-a.z).normalize(),w=G.clone().sub(V((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2));w.sub(d.clone().multiplyScalar(w.dot(d)));if(w.length()>1){w.normalize();q.lado=[w.x,w.y,w.z].map(v=>Math.round(v*1e4)/1e4)}else delete q.lado}}
 /* cantos das barras marcadas: meia-esquadria 45° ou uma topa na outra (a mais comprida passa) */
 function poeCantos(L,tipo){const ids=new Set(L.map(q=>q.id)),por={};for(const q of L)for(const k of['a','b'])(por[q[k]]=por[q[k]]||[]).push([q,k]);
-  for(const nid in por){const E=por[nid];if(E.length<2)continue;if(tipo==='m45'){for(const[q,k]of E)q['corte'+k.toUpperCase()]=E.length===2?'m45':'auto';continue}
+  for(const nid in por){const E=por[nid];if(E.length<2)continue;if(tipo==='m45'){const tot=P.barras.filter(o=>o.perfil&&(o.a===nid||o.b===nid)).length;for(const[q,k]of E)q['corte'+k.toUpperCase()]=E.length===2&&tot<=2?'m45':'auto';continue}
     const comp=q=>{const a=noId(q.a),b=noId(q.b);return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)};const pas=E.slice().sort((x,y)=>comp(y[0])-comp(x[0]))[0];for(const[q,k]of E)q['corte'+k.toUpperCase()]=q===pas[0]&&k===pas[1]?'passa':'r90'}}
 /* ESQUADREJAR os cantos dos quadros: tira a pontinha que a travessa inteira deixa passando do canto (o canto fica no cruzamento dos eixos)
    e põe meia-esquadria 45° (ou 90°, a mais comprida passa) onde 2 perfis do mesmo quadro fecham em L. Reforços do meio (em T) continuam 90°. */
@@ -356,7 +356,8 @@ function calcCortes(){const C={},F={},porNo={};JUNTAS=[];const com=P.barras.filt
     for(const e of TD){const ant=LA0.filter(o=>(o.q.ord||0)<(e.q.ord||0));C[e.q.id][e.k]={tipo:'r90',r:Math.max(0,...ant.map(o=>alc(o,e)))}}
     for(const e of TI)C[e.q.id][e.k]={tipo:'r90',r:Math.max(0,...LA0.map(o=>alc(o,e)))};
     /* pontas escolhidas à mão */
-    for(const e of LA){const f=e.q['corte'+e.k.toUpperCase()];if(!f||f==='auto')continue;const out=LA.filter(o=>o!==e);
+    /* 45° posto à mão só vale em encontro de 2 perfis: com 3 ou mais, quem fechou primeiro (ordem) fica com o canto e as outras só apoiam */
+    for(const e of LA){const f=e.q['corte'+e.k.toUpperCase()];if(!f||f==='auto'||(f==='m45'&&LA.length>2))continue;const out=LA.filter(o=>o!==e);
       if(f==='reto')C[e.q.id][e.k]={tipo:'reto',r:0};
       else if(f==='passa'&&out.length)C[e.q.id][e.k]={tipo:'r90',r:Math.min(...out.map(o=>F[o.q.id].D.dot(e.u)-alcance(o.q,F[o.q.id],e.u)))};
       else if(f==='r90'||f==='boca')C[e.q.id][e.k]={tipo:f,r:Math.max(0,...out.map(o=>alc(o,e)))};
@@ -3216,7 +3217,7 @@ async function chAddRefs(fs){DC.aviso('Carregando foto…');for(const f of fs){c
 $('chTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chEnvia()}});
 try{DC.ditado($("chTxt"),{mic:$("chMic"),continuo:true,rotulo:["🎤","■ parar"],antes:()=>DC.aviso("Pode falar. Toque em ■ parar quando terminar."),onFim:()=>{if($("chTxt").value.trim())chEnvia()},aviso:t=>DC.aviso(t)})}catch(e){}
 
-window.RASC={get G(){return grupo},get T(){return T},get cena(){return scene},get HOV(){return HOV},get ARE(){return ARE},geoSolido:sd=>geoSolido(sd),volGeo:g=>volGeo(g),autoIguais:()=>autoIguais(),baixoChapa:c=>baixoChapa(c),chapaSob:f=>chapaSob(f),geomChapa:c=>geomChapa(c),snapPonto:(...a)=>snapPonto(...a),eixoTela:(...a)=>eixoTela(...a),EIXOS,vaoNoToque:(...a)=>vaoNoToque(...a),get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v},chAplica,chFoto,get CHAT(){return CHAT},set tecAuto(v){TEC_AUTO=v},get SEL(){return SEL},get CPINC(){return CPINC},get AS(){return AS},lacoOffs:()=>lacoOffs(),contorno:(o,d)=>contorno(o,d),no:(...a)=>no(...a),barra:(...a)=>barra(...a),asMostra:()=>asMostra(),get APR(){return APR},set SEL(v){SEL=v},compLiga:(c,l)=>compLiga(c,l),conjuntosLista:()=>conjuntosLista(),get PECA_DE(){return PECA_DE}};
+window.RASC={get G(){return grupo},cortes:()=>calcCortes(),get T(){return T},get cena(){return scene},get HOV(){return HOV},get ARE(){return ARE},geoSolido:sd=>geoSolido(sd),volGeo:g=>volGeo(g),autoIguais:()=>autoIguais(),baixoChapa:c=>baixoChapa(c),chapaSob:f=>chapaSob(f),geomChapa:c=>geomChapa(c),snapPonto:(...a)=>snapPonto(...a),eixoTela:(...a)=>eixoTela(...a),EIXOS,vaoNoToque:(...a)=>vaoNoToque(...a),get P(){return P},set P(v){P=v},tela,VM,desenha,vista,enquadrar,aba,get cam(){return cam},get ctrl(){return ctrl},material,endireita,setLV:v=>{LV=v},chAplica,chFoto,get CHAT(){return CHAT},set tecAuto(v){TEC_AUTO=v},get SEL(){return SEL},get CPINC(){return CPINC},get AS(){return AS},lacoOffs:()=>lacoOffs(),contorno:(o,d)=>contorno(o,d),no:(...a)=>no(...a),barra:(...a)=>barra(...a),asMostra:()=>asMostra(),get APR(){return APR},set SEL(v){SEL=v},compLiga:(c,l)=>compLiga(c,l),conjuntosLista:()=>conjuntosLista(),get PECA_DE(){return PECA_DE}};
 })();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
