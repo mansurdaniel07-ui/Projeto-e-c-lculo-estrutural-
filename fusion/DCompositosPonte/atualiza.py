@@ -30,7 +30,16 @@ def versao_local():
         return 0
 
 
-def atualiza(espera=5):
+def _log(txt):
+    try:
+        import time
+        with open(os.path.join(AQUI, 'atualiza.log'), 'a', encoding='utf-8') as f:
+            f.write(time.strftime('%d/%m %H:%M:%S ') + txt + '\n')
+    except Exception:
+        pass
+
+
+def atualiza(espera=20):
     """devolve a lista dos arquivos trocados ([] se já estava em dia ou sem internet)"""
     try:
         txt = _baixa('versao.json?t=%d' % os.getpid(), espera)
@@ -43,6 +52,7 @@ def atualiza(espera=5):
                 continue
             dado = _baixa(nome + '?v=%s' % rem['v'], espera)
             if hashlib.sha256(dado).hexdigest() != sha:
+                _log('arquivo nao confere: ' + nome)
                 return []           # arquivo não confere: não troca nada
             novos[nome] = dado
         trocou = []
@@ -60,6 +70,8 @@ def atualiza(espera=5):
             trocou.append(nome)
         with open(LOCAL, 'wb') as f:
             f.write(txt)
+        _log('versao %s: trocou %s' % (rem.get('v'), ', '.join(trocou) or 'nada'))
         return trocou
-    except Exception:
+    except Exception as e:
+        _log('erro: %r' % (e,))
         return []

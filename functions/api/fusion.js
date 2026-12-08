@@ -11,7 +11,8 @@ async function prepara(DB){if(pronto)return;await DB.batch([
   DB.prepare('CREATE TABLE IF NOT EXISTS canais (id TEXT PRIMARY KEY, codigo TEXT, tok_f TEXT, tok_a TEXT, criado INTEGER, visto_f INTEGER, visto_a INTEGER)'),
   DB.prepare('CREATE TABLE IF NOT EXISTS msgs (n INTEGER PRIMARY KEY AUTOINCREMENT, canal TEXT, para TEXT, corpo TEXT, criado INTEGER)'),
   DB.prepare('CREATE INDEX IF NOT EXISTS msgs_i ON msgs (canal, para, n)'),
-  DB.prepare('CREATE INDEX IF NOT EXISTS canais_c ON canais (codigo)')]);pronto=true}
+  DB.prepare('CREATE INDEX IF NOT EXISTS canais_c ON canais (codigo)'),
+  DB.prepare('CREATE TABLE IF NOT EXISTS diag (cod TEXT PRIMARY KEY, corpo TEXT, criado INTEGER)')]);pronto=true}
 /* quem: 'fusion' ou 'app' — confere a chave */
 async function quem(DB,canal,tok){if(!canal||!tok)return null;const c=await DB.prepare('SELECT * FROM canais WHERE id=?').bind(canal).first();if(!c)return null;
   if(tok===c.tok_f)return{c,lado:'fusion',outro:'app'};if(c.tok_a&&tok===c.tok_a)return{c,lado:'app',outro:'fusion'};return null}
@@ -38,6 +39,13 @@ export async function onRequest({request,env}){
     const tok=aleat(16);await DB.prepare('UPDATE canais SET tok_a=?, codigo=NULL, visto_a=? WHERE id=?').bind(tok,agora(),c.id).run();
     await DB.prepare('INSERT INTO msgs (canal,para,corpo,criado) VALUES (?,?,?,?)').bind(c.id,'fusion',JSON.stringify({cmd:'pareado'}),agora()).run();
     return json({canal:c.id,tok})}
+  /* diagnóstico: o Perfilar manda as linhas que usou e mostra um código; o assistente lê pelo código (vale 3 dias) */
+  if(a==='diag'){const t=JSON.stringify(b.dados||null);if(t.length>2e6)return json({erro:'grande'},413);
+    const cod=aleat(4);await DB.prepare('INSERT INTO diag (cod,corpo,criado) VALUES (?,?,?)').bind(cod,t,agora()).run();
+    try{await DB.prepare('DELETE FROM diag WHERE criado<?').bind(agora()-3*864e5).run()}catch(e){}
+    return json({cod})}
+  if(a==='lediag'){const r=await DB.prepare('SELECT corpo,criado FROM diag WHERE cod=?').bind(String(p('cod')||'').toLowerCase()).first();
+    return r?json({dados:JSON.parse(r.corpo),criado:r.criado}):json({erro:'nao_achei'},404)}
   const q=await quem(DB,p('canal'),p('tok'));if(!q)return json({erro:'chave',msg:'Conexão desfeita. Pareie de novo.'},401);
   const marca=()=>DB.prepare(`UPDATE canais SET ${q.lado==='fusion'?'visto_f':'visto_a'}=? WHERE id=?`).bind(agora(),q.c.id).run();
   /* manda uma ou várias mensagens para o outro lado */
