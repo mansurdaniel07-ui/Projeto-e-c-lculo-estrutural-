@@ -7,8 +7,15 @@ import adsk.core, adsk.fusion, traceback, json, os, sys, queue, math
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
+import importlib  # noqa: E402
+import atualiza  # noqa: E402
+_trocou = atualiza.atualiza()      # busca a versão nova no site antes de carregar o resto
 import ponte_rede  # noqa: E402
 import perfilar  # noqa: E402
+if 'ponte_rede.py' in _trocou:
+    importlib.reload(ponte_rede)
+if 'perfilar.py' in _trocou:
+    importlib.reload(perfilar)
 
 app = adsk.core.Application.get()
 ui = app.userInterface
@@ -578,6 +585,8 @@ def run(context):
         except Exception:
             aviso('Botão Perfilar não ligou:\n' + traceback.format_exc())
         ponte.inicia()
+        if 'DCompositosPonte.py' in _trocou:
+            aviso('Ponte iPad atualizada pelo site. Feche e abra o Fusion uma vez para valer tudo.')
         if not ponte.pareado():
             r = ponte.novo_codigo()
             if r.get('codigo'):
