@@ -56,6 +56,27 @@ def meia(b, u):
     return abs(dot(b.e1, u)) * b.a / 2 + abs(dot(b.e2, u)) * b.b / 2
 
 
+def faces(b, u, os, P):
+    """ponta da barra b (u = para dentro dela) que topa nos ferros os: corta no plano da FACE de cada um
+    (diagonal sai com o corte inclinado, encostando certinho); quase paralela = corte reto como antes"""
+    pls = []
+    for o in os:
+        if o.tipo == 'red':
+            w = sub(u, mul(o.d, dot(u, o.d)))
+            cs = [(unit(w), o.a / 2)] if norm(w) > 1e-6 else []
+        else:
+            cs = [(o.e1, o.a / 2), (mul(o.e1, -1), o.a / 2), (o.e2, o.b / 2), (mul(o.e2, -1), o.b / 2)]
+        n, h = max(cs, key=lambda c: dot(c[0], u)) if cs else (u, 0.0)
+        if dot(n, u) > 0.35:
+            Pf = add(add(P, o.D), mul(n, h))
+        else:
+            n = u
+            Pf = add(add(P, b.D), mul(u, dot(o.D, u) + meia(o, u)))
+        if not any(dot(n, q[1]) > 0.999 and abs(dot(sub(Pf, q[0]), n)) < 0.01 for q in pls):
+            pls.append((Pf, n))
+    return ('f', pls)
+
+
 def junta(barras, tol=0.02):
     """linhas seguidas na mesma reta viram uma peça só (o tubo passa inteiro)"""
     pai = list(range(len(barras)))
@@ -140,7 +161,21 @@ def calcula(barras, cfg, up):
                         break
                 else:
                     cands.append([1, n])
-        if cands:
+        AX = ([1, 0, 0], [0, 1, 0], [0, 0, 1])
+        perp = [e for e in AX if abs(dot(e, b.d)) < 0.02]
+        b.inc = len(perp) == 0          # fora de todo plano no esquadro (diagonal de face torta)
+        if len(perp) == 2:
+            # peça no eixo: tubo no esquadro (deitada = de pé no chão; em pé = lados em X e Y)
+            if abs(dot(b.d, up)) < 0.05:
+                b.e2 = list(up)
+                b.e1 = unit(cross(b.e2, b.d))
+            else:
+                b.e1, b.e2 = eixos(b.d, up)
+        elif len(perp) == 1:
+            # inclinada num plano no esquadro (perna do triângulo): lado do tubo rente a esse plano
+            b.e2 = list(perp[0])
+            b.e1 = unit(cross(b.e2, b.d))
+        elif cands:
             cands.sort(key=lambda c: (c[0], abs(dot(c[1], up))), reverse=True)
             b.e2 = cands[0][1]
             b.e1 = unit(cross(b.e2, b.d))
@@ -154,8 +189,13 @@ def calcula(barras, cfg, up):
             c = sub(cen, meio)
             c = sub(c, mul(b.d, dot(c, b.d)))
             s = 1 if cfg['pos'] == 0 else -1
-            for e, h in ((b.e1, b.a / 2), (b.e2, b.b / 2)):
+            for e, h, o in (((b.e2, b.b / 2, b.e1),) if b.inc else ((b.e1, b.a / 2, b.e2), (b.e2, b.b / 2, b.e1))):
                 v = dot(c, e)
+                # só anda se a peça é BEIRA do quadro (os pontos do mesmo plano ficam todos de um lado);
+                # diagonal/reforço no meio do quadro fica centrada na linha
+                lados = [dot(sub(q, b.A), e) for q in nos if abs(dot(sub(q, b.A), o)) < 0.05]
+                if any(x > 0.05 for x in lados) and any(x < -0.05 for x in lados):
+                    continue
                 if abs(v) > 0.5:      # o centro do projeto está para esse lado (mais de 5 mm)
                     b.D = add(b.D, mul(e, s * h * (1 if v > 0 else -1)))
         b.ponta = {}
@@ -171,8 +211,7 @@ def calcula(barras, cfg, up):
             us[(b.i, p)] = b.d if p == 'a' else mul(b.d, -1)   # direção para dentro da barra
         if passa.get(k):
             for b, p in lst:
-                u = us[(b.i, p)]
-                b.ponta[p] = ('t', max(dot(o.D, u) + meia(o, u) for o in passa[k]))
+                b.ponta[p] = faces(b, us[(b.i, p)], passa[k], P)
             continue
         if len(lst) == 1:
             b, p = lst[0]
@@ -193,7 +232,8 @@ def calcula(barras, cfg, up):
                     n = cross(ux, uy)
                     if norm(n) < 1e-6:
                         continue
-                    sc = abs(dot(unit(n), up)) + (0.5 if abs(dot(ux, uy)) < 0.05 else 0)
+                    nu = unit(n)
+                    sc = max(abs(v) for v in nu) + (0.5 if abs(dot(ux, uy)) < 0.05 else 0) + 0.1 * abs(dot(nu, up))
                     if best is None or sc > best[0]:
                         best = (sc, x, y)
             par = ('can', best[1], best[2]) if best else ('col', 0, 1)
@@ -226,10 +266,9 @@ def calcula(barras, cfg, up):
             bp, pp, up_ = pas
             bt, pt, ut = top
             bp.ponta[pp] = ('t', dot(bt.D, up_) - meia(bt, up_))
-            bt.ponta[pt] = ('t', dot(bp.D, ut) + meia(bp, ut))
+            bt.ponta[pt] = faces(bt, ut, [bp], P)
         for b, p in outros:
-            u = us[(b.i, p)]
-            b.ponta[p] = ('t', max(dot(o.D, u) + meia(o, u) for o, _ in prin))
+            b.ponta[p] = faces(b, us[(b.i, p)], [o for o, _ in prin], P)
     return nos
 
 
@@ -284,7 +323,7 @@ def faz_corpos(barras, cfg, up):
     tbm = adsk.fusion.TemporaryBRepManager.get()
     barras = junta(barras)
     calcula(barras, cfg, up)
-    ext = max(cfg['a'], cfg['b']) * 2 + 1
+    ext = max(cfg['a'], cfg['b']) * 5 + 1      # diagonal precisa de sobra para o corte inclinado
     out = []
     for b in barras:
         S = (max(cfg['a'], cfg['b']) + ext) * 6 + 10
@@ -295,6 +334,9 @@ def faz_corpos(barras, cfg, up):
             u = b.d if p == 'a' else mul(b.d, -1)          # para dentro da barra
             if info[0] == 'p':
                 corta(tbm, corpo, info[1], mul(info[2], -1), S)
+            elif info[0] == 'f':
+                for Pf, n in info[1]:
+                    corta(tbm, corpo, Pf, mul(n, -1), S)
             else:
                 Pt = add(add(base, b.D), mul(u, info[1]))
                 corta(tbm, corpo, Pt, mul(u, -1), S)
