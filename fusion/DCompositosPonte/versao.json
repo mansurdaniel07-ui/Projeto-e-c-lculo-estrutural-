@@ -1,9 +1,9 @@
 {
- "v": 1796744873,
+ "v": 1796748822,
  "arquivos": {
   "DCompositosPonte.py": "2409b2e74d4b8312e64abf611d9a051c4ab87b29c6e31b1c27de430e8eb1d59d",
   "atualiza.py": "02081bd2360a6c17f8244d9e7167286aa598b015f9aafbb8111a3e39f16792dd",
-  "perfilar.py": "55501f11c948e97755eca60ea31768c7308f796ce0ce56163240d081cd6e7e76",
+  "perfilar.py": "61f52f2387f14f9e88a9ef18e27e69aa421c926ac9e6a77deee4cfed1775aa24",
   "ponte_rede.py": "139bd32c388a2fb34401cc7ed487be695289c416700ab312eb6352d879adaf5a"
  }
 }

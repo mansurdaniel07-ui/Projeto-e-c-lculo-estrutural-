@@ -67,7 +67,7 @@ def faces(b, u, os, P):
         else:
             cs = [(o.e1, o.a / 2), (mul(o.e1, -1), o.a / 2), (o.e2, o.b / 2), (mul(o.e2, -1), o.b / 2)]
         n, h = max(cs, key=lambda c: dot(c[0], u)) if cs else (u, 0.0)
-        if dot(n, u) > 0.35:
+        if dot(n, u) > 0.2:
             Pf = add(add(P, o.D), mul(n, h))
         else:
             n = u
@@ -164,6 +164,7 @@ def calcula(barras, cfg, up):
         AX = ([1, 0, 0], [0, 1, 0], [0, 0, 1])
         perp = [e for e in AX if abs(dot(e, b.d)) < 0.02]
         b.inc = len(perp) == 0          # fora de todo plano no esquadro (diagonal de face torta)
+        b.eixo = len(perp) == 2         # peça no eixo X/Y/Z
         if len(perp) == 2:
             # peça no eixo: tubo no esquadro (deitada = de pé no chão; em pé = lados em X e Y)
             if abs(dot(b.d, up)) < 0.05:
@@ -210,8 +211,7 @@ def calcula(barras, cfg, up):
         for b, p in lst:
             us[(b.i, p)] = b.d if p == 'a' else mul(b.d, -1)   # direção para dentro da barra
         if passa.get(k):
-            for b, p in lst:
-                b.ponta[p] = faces(b, us[(b.i, p)], passa[k], P)
+            topam(lst, us, passa[k], P)
             continue
         if len(lst) == 1:
             b, p = lst[0]
@@ -267,9 +267,31 @@ def calcula(barras, cfg, up):
             bt, pt, ut = top
             bp.ponta[pp] = ('t', dot(bt.D, up_) - meia(bt, up_))
             bt.ponta[pt] = faces(bt, ut, [bp], P)
-        for b, p in outros:
-            b.ponta[p] = faces(b, us[(b.i, p)], [o for o, _ in prin], P)
+        if outros:
+            topam(outros, us, [o for o, _ in prin], P)
     return nos
+
+
+def topam(lst, us, base, P):
+    """pontas que topam num nó: cada uma corta na face dos ferros de base (os que passam / o par do canto),
+    a inclinada também na face das peças no esquadro que chegam ali, e duas inclinadas que chegam juntas
+    se encontram no plano do MEIO entre elas (V) — não entram uma na outra"""
+    for b, p in lst:
+        u = us[(b.i, p)]
+        os = list(base)
+        if not b.eixo:
+            os += [o for o, q in lst if o is not b and o.eixo]
+        tipo, pls = faces(b, u, os, P)
+        if not b.eixo:
+            for o, q in lst:
+                uo = us[(o.i, q)]
+                if o is b or o.eixo or dot(u, uo) < -0.2:
+                    continue
+                n = sub(u, uo)
+                if norm(n) < 1e-6:
+                    continue
+                pls.append((add(P, mul(add(b.D, o.D), 0.5)), unit(n)))
+        b.ponta[p] = (tipo, pls)
 
 
 def caixa(tbm, c, l, w, L, W, H):
