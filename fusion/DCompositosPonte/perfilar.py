@@ -397,6 +397,12 @@ class _Criado(adsk.core.CommandCreatedEventHandler):
 
     def notify(s, args):
         try:
+            try:       # versão nova no site? troca as contas antes de abrir a janela
+                import atualiza, importlib, sys
+                if 'perfilar.py' in atualiza.atualiza(4):
+                    importlib.reload(sys.modules[__name__])
+            except Exception:
+                pass
             cmd = args.command
             ins = cmd.commandInputs
             sel = ins.addSelectionInput('linhas', 'Linhas', 'Toque nas linhas (ou num esboço inteiro)')
