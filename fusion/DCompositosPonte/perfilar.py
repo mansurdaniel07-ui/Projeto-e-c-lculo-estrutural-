@@ -2,7 +2,7 @@
 # Marca as linhas do esboço, escolhe o tubo da nossa lista e cria todos os perfis de uma vez,
 # com meia-esquadria 45° ou 90°, sem um passo da linha do tempo por peça (corpo base único).
 # Tudo aqui em CENTÍMETROS (unidade interna do Fusion); medidas da lista em mm.
-import adsk.core, adsk.fusion, math, traceback
+import adsk.core, adsk.fusion, math, traceback, time
 
 POL = [('3/4"', 19.05), ('1"', 25.4), ('1 1/4"', 31.75), ('1 1/2"', 38.1), ('2"', 50.8), ('3"', 76.2)]
 TIPOS = [
@@ -373,6 +373,31 @@ def faz_corpos(barras, cfg, up):
     return out
 
 
+def _versao():
+    try:
+        import atualiza
+        return time.strftime('%d/%m %H:%M', time.localtime(atualiza.versao_local()))
+    except Exception:
+        return '?'
+
+
+def _diag(barras, cfg, up):
+    """manda as linhas usadas (cm) para o servidor e devolve um código curto: o assistente lê e testa igualzinho"""
+    try:
+        import json, ssl, os, urllib.request
+        dados = {'v': _versao(), 'cfg': cfg, 'up': up,
+                 'linhas': [[[round(x, 4) for x in b.A], [round(x, 4) for x in b.B]] for b in barras]}
+        ca = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cacert.pem')
+        ctx = ssl.create_default_context(cafile=ca) if os.path.exists(ca) else ssl.create_default_context()
+        req = urllib.request.Request('https://dcompositos-projetos.pages.dev/api/fusion', method='POST',
+                                     data=json.dumps({'a': 'diag', 'dados': dados}).encode('utf-8'),
+                                     headers={'content-type': 'application/json', 'user-agent': 'DCompositosPonte/1'})
+        with urllib.request.urlopen(req, timeout=10, context=ctx) as r:
+            return json.loads(r.read().decode('utf-8')).get('cod') or ''
+    except Exception:
+        return ''
+
+
 # ---------------------------------------------------------------- comando do Fusion
 CMD = 'dcPerfilarCmd'
 _hs = []
@@ -421,7 +446,10 @@ class _Criado(adsk.core.CommandCreatedEventHandler):
         try:
             try:       # versão nova no site? troca as contas antes de abrir a janela
                 import atualiza, importlib, sys
-                if 'perfilar.py' in atualiza.atualiza(4):
+                tr = atualiza.atualiza(15)
+                if 'atualiza.py' in tr:
+                    importlib.reload(atualiza)
+                if 'perfilar.py' in tr:
                     importlib.reload(sys.modules[__name__])
             except Exception:
                 pass
@@ -521,7 +549,9 @@ class _Executa(adsk.core.CommandEventHandler):
             for b, bd in feitos:
                 lista[b.corte] = lista.get(b.corte, 0) + 1
             txt = '\n'.join('%d × %d mm' % (n, c) for c, n in sorted(lista.items(), reverse=True))
-            app.userInterface.messageBox('%d perfil(is) %s criados.\n\nLista de corte:\n%s' % (len(res), nome_p, txt), 'D. Compósitos — Perfilar')
+            cod = _diag(barras, cfg, up)
+            app.userInterface.messageBox('%d perfil(is) %s criados.\n\nLista de corte:\n%s\n\nVersão %s%s' % (
+                len(res), nome_p, txt, _versao(), ('  ·  código para o assistente: ' + cod) if cod else ''), 'D. Compósitos — Perfilar')
         except Exception:
             app.userInterface.messageBox('Erro ao perfilar:\n' + traceback.format_exc(), 'D. Compósitos — Perfilar')
 
