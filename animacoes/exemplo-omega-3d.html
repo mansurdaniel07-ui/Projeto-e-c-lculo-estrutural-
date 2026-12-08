@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tração em ômega 3D — mesa laminadora</title>
+<style>
+:root{color-scheme:light;--ink:#14171d;--mut:#5b6170;--line:#d6d9e0;--bg:#f4f5f7;--acc:#2f5fd0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif}
+header{padding:18px max(4vw,14px) 8px}
+h1{font-size:clamp(22px,3.4vw,32px);line-height:1.15;margin:0 0 6px;font-weight:650;text-wrap:balance}
+.lead{margin:0;color:var(--mut);max-width:70ch;font-size:15px}
+.view{position:relative;margin:10px max(4vw,14px) 0;height:min(72vh,720px);min-height:380px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:linear-gradient(#fbfbfc,#e4e7ec)}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font-size:12.5px;font-weight:500;background:rgba(20,23,29,.82);color:#fff;padding:3px 8px;border-radius:5px}
+.tag::after{content:"";position:absolute;left:50%;bottom:-5px;width:1px;height:5px;background:rgba(20,23,29,.82)}
+#hud{position:absolute;left:10px;bottom:10px;font:12.5px/1.4 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.85);padding:5px 9px;border-radius:6px;color:var(--ink)}
+#err{position:absolute;inset:0;display:none;place-items:center;padding:20px;text-align:center;color:var(--mut)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:10px max(4vw,14px)}
+.ctl button{font:inherit;font-size:14px;min-height:40px;padding:0 13px;border-radius:8px;border:1px solid #b9bec9;background:#fff;color:var(--ink);cursor:pointer}
+.ctl button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.ctl .sep{width:1px;background:var(--line);margin:4px 2px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding:6px max(4vw,14px) 40px;max-width:1100px}
+main h2{font-size:19px;margin:18px 0 6px}
+main p{margin:0 0 10px;max-width:72ch;color:#2b2f38}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<header>
+<h1>Carro trator em ômega com correia — simulação 3D</h1>
+<p class="lead">Trecho de 4 m de uma mesa (a real tem 12 m). A correia fica parada, presa nas duas pontas; o motor gira a polia e o carro anda por ela. Arraste para girar, pinça para zoom. Medidas provisórias, a confirmar no Fusion.</p>
+</header>
+<div class="view" id="view"><div id="tags"></div><div id="hud"></div><div id="err">Não deu para abrir a vista 3D neste aparelho.</div></div>
+<div class="ctl">
+<button id="bPlay" class="on" type="button">Pausar</button>
+<button id="bSlow" type="button">Devagar</button>
+<span class="sep"></span>
+<button data-v="iso" type="button" class="on">Isométrica</button>
+<button data-v="front" type="button">Lateral</button>
+<button data-v="end" type="button">Ponta</button>
+<button data-v="top" type="button">Topo</button>
+<span class="sep"></span>
+<button id="bIn" type="button" class="on">Ver por dentro</button>
+<button id="bCapa" type="button">Capa</button>
+<button id="bTag" type="button" class="on">Nomes</button>
+<button id="bFol" type="button" class="on">Seguir o carro</button>
+</div>
+<main>
+<h2>O que está na tela</h2>
+<p>A viga lateral da mesa leva por cima uma tira de UHMW, e a correia aberta HTD 8M de 30 mm com alma de aço deita nela com os dentes para baixo. Nas pontas, a placa de fixação prende a correia, e o esticador puxa.</p>
+<p>O carro é um U que abraça a viga. Quatro rodas de PU correm em cima, e quatro roletes de lado seguram o carro sem folga. Entre as chapas, dois roletes lisos levantam a correia e fazem ela abraçar meia volta da polia motriz.</p>
+<p>O motor de passo NEMA 34 com redutor 10:1 fica do lado de fora, no mesmo eixo da polia, e do outro lado vai um mancal. A esteira porta-cabos é presa no meio da mesa e acompanha o carro. Em cima, a ponte azul atravessa a mesa e leva o forno ou o rolo.</p>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const view=document.getElementById('view');
+try{
+const L=4000, PI=Math.PI;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xe9ebef);
+scene.fog=new THREE.Fog(0xe9ebef,6000,16000);
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(new RoomEnvironment(renderer),0.04).texture;
+const camera=new THREE.PerspectiveCamera(40,1,5,40000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.maxPolarAngle=PI*0.495;
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0aa,0.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-1800,right:1800,top:1800,bottom:-1800,near:10,far:9000});
+sun.shadow.bias=-0.0004;scene.add(sun,sun.target);
+const mat=(c,m,r,o={})=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,...o});
+const mSteel=mat(0xb4b9c2,.75,.38), mSteelD=mat(0x8d939d,.7,.45), mAlu=mat(0xd3d6dc,.85,.28);
+const mPlate=mat(0xc3c8d0,.7,.35,{transparent:true,opacity:.32,depthWrite:false});
+const mUhmw=mat(0xf3f2ec,0,.75), mBelt=mat(0xc8763f,0,.6), mPU=mat(0xe2a52a,0,.55);
+const mBlack=mat(0x25272b,.45,.42), mGear=mat(0x3c4048,.7,.35), mBolt=mat(0x1b1c1f,.6,.4);
+const mBlue=mat(0x5a63d8,.25,.45), mTampo=mat(0xe8e2d0,0,.7), mFloor=mat(0xcfd2d8,0,.9);
+const mCapa=mat(0x9aa1ac,.6,.4,{transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
+function box(w,h,d,m,x,y,z,p=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;}
+function cylZ(r,len,m,x,y,z,p=scene,seg=40){const g=new THREE.CylinderGeometry(r,r,len,seg);g.rotateX(PI/2);const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;}
+function cylY(r,len,m,x,y,z,p=scene,seg=32){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;}
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),mFloor);fl.rotation.x=-PI/2;fl.receiveShadow=true;scene.add(fl);
+const grid=new THREE.GridHelper(30000,60,0xb3b8c2,0xc4c8cf);grid.position.y=1;scene.add(grid);
+box(L,120,80,mSteel,L/2,740,0);
+for(const x of [150,L/2,L-150]){box(80,680,80,mSteelD,x,340,0);box(180,10,180,mSteelD,x,5,0);
+ for(const [dx,dz] of [[-65,-65],[65,-65],[-65,65],[65,65]])cylY(8,14,mBolt,x+dx,14,dz);}
+box(L,8,40,mUhmw,L/2,804,0);
+for(const s of [-1,1]){const x=s<0?45:L-45;
+ box(90,8,60,mSteelD,x,818,0);
+ for(const dx of [-28,28])for(const dz of [-22,22])cylY(5,12,mBolt,x+dx,826,dz);
+ box(14,70,80,mSteelD,s<0?-7:L+7,775,0);
+ box(70,10,10,mBolt,s<0?-30:L+30,818,0);box(10,18,18,mBolt,s<0?-62:L+62,818,0);}
+box(L,100,60,mSteel,L/2,760,230);box(L,100,60,mSteel,L/2,760,1300);
+for(const x of [150,L/2,L-150])for(const z of [230,1300]){box(70,710,70,mSteelD,x,355,z);box(160,10,160,mSteelD,x,5,z);}
+for(let x=500;x<L;x+=1000)box(60,60,1070,mSteelD,x,780,765);
+box(L,40,1240,mTampo,L/2,830,765);
+const car=new THREE.Group();scene.add(car);
+const Yb=812.5, ri=31.5, rp=46.5, d=78, Yi=Yb+ri, Yp=Yi+70;
+const plates=[];
+for(const z of [-75,75]){plates.push(box(380,270,10,mPlate,0,875,z,car));}
+box(380,12,170,mAlu,0,1016,0,car);
+box(110,80,1500,mBlue,0,1062,690,car);box(110,10,1500,mSteelD,0,1017,690,car);
+const wheels=[];
+for(const x of [-150,150]){cylZ(8,160,mSteel,x,830,0,car);for(const z of [-30,30]){const w=new THREE.Group();w.position.set(x,830,z);car.add(w);cylZ(30,14,mPU,0,0,0,w);cylZ(12,16,mAlu,0,0,0,w);box(20,3,15,mBolt,0,22,0,w);wheels.push(w);}}
+const side=[];
+for(const x of [-150,150])for(const s of [-1,1]){const z=s*55;box(40,10,30,mSteelD,x,795-50,s*67,car);const g=new THREE.Group();g.position.set(x,750,z);car.add(g);cylY(15,28,mPU,0,0,0,g);box(14,30,3,mBolt,0,0,13,g);side.push([g,s]);cylY(5,60,mSteel,x,760,z,car);}
+const pul=new THREE.Group();pul.position.set(0,Yp,0);car.add(pul);
+cylZ(43,34,mAlu,0,0,0,pul,48);
+{const gs=[];const n=36;for(let k=0;k<n;k++){const g=new THREE.BoxGeometry(3.2,4.5,34);g.translate(0,44.5,0);g.rotateZ(k*2*PI/n);gs.push(g);}const t=new THREE.Mesh(mergeGeometries(gs),mAlu);t.castShadow=true;pul.add(t);}
+for(const z of [-18.5,18.5])cylZ(53,2.5,mAlu,0,0,z,pul,48);
+cylZ(20,52,mAlu,0,0,0,pul);box(6,3,52,mBolt,0,20,0,pul);
+cylZ(12.5,180,mSteel,0,Yp,-5,car);
+const idl=[];
+for(const s of [-1,1]){const g=new THREE.Group();g.position.set(s*d,Yi,0);car.add(g);cylZ(30,32,mPU,0,0,0,g);for(const z of [-17.5,17.5])cylZ(36,2.5,mAlu,0,0,z,g);cylZ(9,40,mAlu,0,0,0,g);box(5,3,40,mBolt,0,9,0,g);idl.push(g);cylZ(8,160,mSteel,s*d,Yi,0,car);}
+box(96,96,12,mGear,0,Yp,-86,car);
+cylZ(43,80,mGear,0,Yp,-132,car);cylZ(46,8,mGear,0,Yp,-170,car);
+box(86,86,10,mBlack,0,Yp,-179,car);
+const mot=box(86,86,112,mBlack,0,Yp,-240,car);
+for(let k=-3;k<=3;k++)box(88,88,2,mGear,0,Yp,-240+k*14,car);
+box(78,78,14,mGear,0,Yp,-303,car);
+cylY(9,22,mGear,30,Yp+52,-280,car);
+box(70,30,30,mSteelD,0,Yp-28,96,car);cylZ(30,30,mSteelD,0,Yp,96,car);cylZ(16,32,mAlu,0,Yp,96,car);
+box(40,20,320,mSteelD,150,870,-235,car);box(50,40,20,mSteelD,150,858,-390,car);
+const capa=new THREE.Group();car.add(capa);capa.visible=false;
+box(300,3,150,mCapa,0,975,0,capa);for(const z of [-71,71])box(300,150,3,mCapa,0,900,z,capa);
+const xL=30, xR=L-30;
+function segs(c){const a=[{t:'l',x1:xL,y1:Yb,x2:c-d,y2:Yb},{t:'a',cx:c-d,cy:Yi,r:ri,a1:-PI/2,a2:0},{t:'l',x1:c-rp,y1:Yi,x2:c-rp,y2:Yp},{t:'a',cx:c,cy:Yp,r:rp,a1:PI,a2:0},{t:'l',x1:c+rp,y1:Yp,x2:c+rp,y2:Yi},{t:'a',cx:c+d,cy:Yi,r:ri,a1:PI,a2:1.5*PI},{t:'l',x1:c+d,y1:Yb,x2:xR,y2:Yb}];
+ for(const s of a)s.len=s.t==='l'?Math.hypot(s.x2-s.x1,s.y2-s.y1):Math.abs(s.a2-s.a1)*s.r;return a;}
+function at(a,s,o){for(const g of a){if(s<=g.len){if(g.t==='l'){const u=s/g.len,tx=(g.x2-g.x1)/g.len,ty=(g.y2-g.y1)/g.len;o.x=g.x1+(g.x2-g.x1)*u;o.y=g.y1+(g.y2-g.y1)*u;o.th=Math.atan2(ty,tx);return true;}
+ const sg=Math.sign(g.a2-g.a1),an=g.a1+sg*s/g.r;o.x=g.cx+g.r*Math.cos(an);o.y=g.cy+g.r*Math.sin(an);o.th=an+sg*PI/2;return true;}s-=g.len;}return false;}
+const PT=8;
+const bg=mergeGeometries([new THREE.BoxGeometry(8.3,3,30),new THREE.BoxGeometry(4.6,3,30).translate(0,-3,0)]);
+const total=segs(L/2).reduce((t,g)=>t+g.len,0),NB=Math.ceil(total/PT)+2;
+const belt=new THREE.InstancedMesh(bg,mBelt,NB);belt.castShadow=belt.receiveShadow=true;belt.frustumCulled=false;scene.add(belt);
+const M4=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0),P={x:0,y:0,th:0};
+function drawBelt(c){const a=segs(c);for(let k=0;k<NB;k++){const s=k*PT+4;if(at(a,s,P)){M4.makeRotationZ(P.th);M4.setPosition(P.x,P.y,0);belt.setMatrixAt(k,M4);}else belt.setMatrixAt(k,Z);}belt.instanceMatrix.needsUpdate=true;}
+const ZC=-390,y0=704.5,R=70,xa=L/2;
+box(L-500,4,74,mSteelD,L/2,690,ZC);for(const s of [-1,1])box(L-500,40,3,mSteelD,L/2,710,ZC+s*38);
+for(let x=400;x<L-300;x+=800){box(30,30,300,mSteelD,x,705,-215);}
+box(50,20,60,mSteelD,xa-30,700,ZC);
+const lgs=[];for(const s of [-1,1])lgs.push(new THREE.BoxGeometry(29,25,4).translate(0,0,s*23));for(const s of [-1,1])lgs.push(new THREE.BoxGeometry(29,3.5,46).translate(0,s*10.5,0));
+const lg=mergeGeometries(lgs),PC=33;
+const Lc=L/2-450+PI*R+60,NC=Math.ceil(Lc/PC)+1;
+const chain=new THREE.InstancedMesh(lg,mBlack,NC);chain.castShadow=true;chain.frustumCulled=false;scene.add(chain);
+function drawChain(c){const xc=c+150,xb=(Lc-PI*R+xa+xc)/2;
+ const a=[{t:'l',x1:xa,y1:y0,x2:xb,y2:y0},{t:'a',cx:xb,cy:y0+R,r:R,a1:-PI/2,a2:PI/2},{t:'l',x1:xb,y1:y0+2*R,x2:xc,y2:y0+2*R}];
+ for(const s of a)s.len=s.t==='l'?Math.abs(s.x2-s.x1)+1e-6:PI*R;
+ for(let k=0;k<NC;k++){const s=k*PC+PC/2;if(s<Lc&&at(a,s,P)){M4.makeRotationZ(P.th);M4.setPosition(P.x,P.y,ZC);chain.setMatrixAt(k,M4);}else chain.setMatrixAt(k,Z);}chain.instanceMatrix.needsUpdate=true;}
+const tagsEl=document.getElementById('tags');
+const T=[['Correia aberta parada',c=>[c+700,830,0]],['Polia motriz HTD 8M',c=>[c,Yp+62,0]],['Rolete liso',c=>[c+d,Yi+44,20]],['Motor de passo + redutor 10:1',c=>[c,Yp+58,-250]],['Rodas e roletes de guia em PU',c=>[c-150,870,-40]],['Esteira porta-cabos',c=>[xa-500,y0+30,ZC]],['Placa de fixação + esticador',c=>[40,840,0]],['Leito de UHMW',c=>[c-900,812,-20]],['Ponte do carro (forno / rolo)',c=>[0+c,1110,1200]],['Tampo da mesa',c=>[L-500,860,1000]],['Mancal',c=>[0+c,Yp+36,100]]];
+const tagDivs=T.map(t=>{const e=document.createElement('div');e.className='tag';e.textContent=t[0];tagsEl.appendChild(e);return e;});
+const V=new THREE.Vector3();let showTags=true;
+function drawTags(c,w,h){T.forEach((t,i)=>{const e=tagDivs[i];if(!showTags){e.style.display='none';return;}V.set(...t[1](c)).project(camera);
+ if(V.z>1||Math.abs(V.x)>1.05||Math.abs(V.y)>1.05){e.style.display='none';return;}e.style.display='';e.style.transform=`translate(${((V.x+1)/2*w).toFixed(0)}px,${((1-V.y)/2*h).toFixed(0)}px) translate(-50%,calc(-100% - 6px))`;});}
+let run=!matchMedia('(prefers-reduced-motion:reduce)').matches,slow=false,follow=true,ph=0,c=L/2,prevC=c;
+const amp=(L-1300)/2,hud=document.getElementById('hud');
+const $=id=>document.getElementById(id);
+const setOn=(b,v)=>b.classList.toggle('on',v);
+$('bPlay').onclick=e=>{run=!run;e.target.textContent=run?'Pausar':'Andar';setOn(e.target,run);};
+if(!run){$('bPlay').textContent='Andar';setOn($('bPlay'),false);}
+$('bSlow').onclick=e=>{slow=!slow;e.target.textContent=slow?'Normal':'Devagar';setOn(e.target,slow);};
+$('bIn').onclick=e=>{const v=!(mPlate.opacity<.5);mPlate.opacity=v?.32:1;mPlate.transparent=v;mPlate.depthWrite=!v;mPlate.needsUpdate=true;setOn(e.target,v);};
+$('bCapa').onclick=e=>{capa.visible=!capa.visible;setOn(e.target,capa.visible);};
+$('bTag').onclick=e=>{showTags=!showTags;setOn(e.target,showTags);};
+$('bFol').onclick=e=>{follow=!follow;setOn(e.target,follow);};
+const VIEWS={iso:[-1000,1450,-1350],front:[0,980,-1900],end:[-1700,1150,-250],top:[0,2900,-1]};
+function setView(k){const t=new THREE.Vector3(c,900,0);controls.target.copy(t);camera.position.set(t.x+VIEWS[k][0],VIEWS[k][1],VIEWS[k][2]);controls.update();
+ document.querySelectorAll('[data-v]').forEach(b=>setOn(b,b.dataset.v===k));}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+setView('iso');
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(view);resize();
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(run)ph+=dt*(slow?0.07:0.22);
+ c=L/2+amp*Math.sin(ph);const v=c-prevC;prevC=c;
+ car.position.x=c;
+ pul.rotation.z+=v/rp;idl.forEach(g=>g.rotation.z-=v/ri);wheels.forEach(g=>g.rotation.z-=v/30);side.forEach(([g,s])=>g.rotation.y+=s*v/15);
+ drawBelt(c);drawChain(c);
+ if(follow&&v){camera.position.x+=v;controls.target.x+=v;}
+ sun.position.set(c-1500,3200,-1600);sun.target.position.set(c,800,300);
+ controls.update();renderer.render(scene,camera);
+ drawTags(c,view.clientWidth,view.clientHeight);
+ const vel=dt>0?Math.abs(v/dt):0;
+ hud.textContent=`carro: ${(c/1000).toFixed(2)} m   ${run&&vel>1?(v>0?'→ ':'← ')+vel.toFixed(0)+' mm/s':'parado'}`;
+ requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+}catch(e){console.error(e);document.getElementById('err').style.display='grid';}
+</script>
+</body></html>

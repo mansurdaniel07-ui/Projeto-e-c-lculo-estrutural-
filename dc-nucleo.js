@@ -55,6 +55,7 @@
     {id:'livre',nome:'+ Projeto novo',desc:'Fale, escreva ou mande foto/PDF e o assistente monta',destaque:true},
     {id:'rascunho',nome:'✏️ D. Compósitos 3D',desc:'iPad + Pencil: desenhe a estrutura em 3D, plano automático',pagina:'rascunho.html',destaque:true},
     {id:'scan',nome:'📡 Scanner 3D (LiDAR)',desc:'Escaneie com o iPhone e meça/desenhe em cima',pagina:'rascunho.html?scan=1',destaque:true},
+    {id:'anim',nome:'🎬 Animações de máquinas',desc:'Simuladores 3D feitos conversando com o assistente (texto, foto e voz)',pagina:'animacoes.html',destaque:true},
     {id:'branco',nome:'Em branco (desenhar)',desc:'Desenhar à mão',preset:'branco'},
     {id:'piscina',nome:'Piscina',desc:'Gabarito',preset:'piscina'},
     {id:'tanque',nome:'Tanque retangular',desc:'Gabarito',preset:'tanque'},
