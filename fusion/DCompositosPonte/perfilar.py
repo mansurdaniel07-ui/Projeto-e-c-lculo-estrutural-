@@ -341,6 +341,84 @@ def corta(tbm, corpo, P, nrm_tira, S):
     tbm.booleanOperation(corpo, caixa(tbm, c, n, w, S, S, S), adsk.fusion.BooleanTypes.DifferenceBooleanType)
 
 
+def angulos(b, fs):
+    """ângulo de cada ponta (0 = reto, 45 = meia-esquadria…) pelas faces planas do corpo pronto"""
+    out = {'a': set(), 'b': set()}
+    for n, p, ar in fs:
+        c = abs(dot(unit(n), b.d))
+        if c < 0.02 or ar < 0.05 * b.a * b.b:      # lateral do tubo ou lasquinha
+            continue      # lateral do tubo
+        t = dot(sub(p, b.A), b.d)
+        g = round(math.degrees(math.acos(min(1.0, c))) * 2) / 2
+        out['a' if t < b.L / 2 else 'b'].add(g)
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def txt_ang(v):
+    if not v or v == [0.0]:
+        return 'reto 90°'
+    v = [x for x in v if x > 0.4] or v
+    f = lambda x: ('%g' % x).replace('.', ',') + '°'
+    return f(v[0]) if len(v) == 1 else 'em V ' + ' / '.join(f(x) for x in v)
+
+
+def plano_varas(pecas, vara=6000, serra=3):
+    """pecas = [(mm, letra)] → varas de 6 m: maiores primeiro, cada uma na primeira vara onde cabe"""
+    varas = []
+    for mm, le in sorted(pecas, reverse=True):
+        for v in varas:
+            if v['sobra'] >= mm + (serra if v['pc'] else 0):
+                v['sobra'] -= mm + (serra if v['pc'] else 0)
+                v['pc'].append((mm, le))
+                break
+        else:
+            varas.append({'pc': [(mm, le)], 'sobra': vara - mm})
+    return varas
+
+
+def relatorio(barras, nome_p, cfg, doc):
+    """monta a lista de corte (peças com letra, ângulo de cada ponta) e o plano das varas de 6 m em HTML"""
+    grupos = {}
+    for b in barras:
+        k = (b.corte, tuple(sorted([txt_ang(b.ang['a']), txt_ang(b.ang['b'])])))
+        grupos.setdefault(k, []).append(b)
+    ordem = sorted(grupos.items(), key=lambda kv: (-kv[0][0], kv[0][1]))
+    letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    linhas, pecas = [], []
+    for j, ((mm, angs), bs) in enumerate(ordem):
+        le = letras[j % 26] + ('' if j < 26 else str(j // 26))
+        for b in bs:
+            b.letra = le
+            pecas.append((mm, le))
+        linhas.append((le, len(bs), mm, angs[0], angs[1]))
+    varas = plano_varas(pecas)
+    pos = ['POR FORA (a linha é a medida de fora)', 'NO MEIO (linha no centro do tubo)', 'POR DENTRO (a linha é a medida de dentro)'][cfg['pos']]
+    esc = lambda t: str(t).replace('&', '&amp;').replace('<', '&lt;')
+    h = ['<!doctype html><meta charset="utf-8"><title>Lista de corte</title><style>body{font:15px Arial;margin:24px;color:#222}'
+         'h1{font-size:20px;margin:0}h2{font-size:16px;margin:22px 0 8px;color:#F98202}table{border-collapse:collapse}'
+         'td,th{border:1px solid #bbb;padding:5px 10px;text-align:left}th{background:#eee}.v{margin:6px 0}'
+         '.b{display:flex;height:30px;border:1px solid #555;width:100%;max-width:900px}.p{border-right:2px solid #F98202;'
+         'background:#e9eef3;font-size:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}'
+         '.s{background:repeating-linear-gradient(45deg,#fff,#fff 4px,#ddd 4px,#ddd 8px)}small{color:#666}</style>',
+         '<h1>D. Compósitos — Lista de corte</h1><small>%s · %s · %s</small>' % (esc(doc), time.strftime('%d/%m/%Y %H:%M'), esc(nome_p)),
+         '<p>Medidas pela linha do desenho: <b>%s</b>. Medida = ponta a ponta no lado mais comprido. '
+         'Ângulo = quanto o corte sai do reto (45° = meia-esquadria).</p>' % pos,
+         '<h2>Peças para cortar</h2><table><tr><th>Peça</th><th>Qtd</th><th>Medida</th><th>Ponta 1</th><th>Ponta 2</th></tr>']
+    for le, n, mm, a1, a2 in linhas:
+        h.append('<tr><td><b>%s</b></td><td>%d</td><td>%d mm</td><td>%s</td><td>%s</td></tr>' % (le, n, mm, a1, a2))
+    tot = sum(mm for mm, _ in pecas)
+    h.append('</table><p>Total: %d peças · %,d mm de tubo</p>'.replace(',d', 'd') % (len(pecas), tot))
+    h.append('<h2>Como cortar as varas de 6 m (%d vara%s · %s)</h2><small>serra de 3 mm entre peças; listrado = sobra</small>' % (
+        len(varas), '' if len(varas) == 1 else 's', esc(nome_p)))
+    for i, v in enumerate(varas):
+        h.append('<div class="v">Vara %d: %s · sobra %d mm<div class="b">' % (
+            i + 1, ' + '.join('%s %d' % (le, mm) for mm, le in v['pc']), v['sobra']))
+        for mm, le in v['pc']:
+            h.append('<div class="p" style="width:%.2f%%">%s %d</div>' % (mm / 60.0, le, mm))
+        h.append('<div class="s" style="width:%.2f%%"></div></div></div>' % (max(0, v['sobra']) / 60.0))
+    return ''.join(h), linhas, varas
+
+
 def faz_corpos(barras, cfg, up):
     tbm = adsk.fusion.TemporaryBRepManager.get()
     barras = junta(barras)
@@ -369,6 +447,14 @@ def faz_corpos(barras, cfg, up):
             g = vs.item(k).geometry
             ts.append(dot(sub([g.x, g.y, g.z], b.A), b.d))
         b.corte = round((max(ts) - min(ts)) * 10) if ts else round(b.L * 10)
+        fs = []
+        for k in range(corpo.faces.count):
+            fc = corpo.faces.item(k)
+            pl = adsk.core.Plane.cast(fc.geometry)
+            if pl:
+                nn, pp = pl.normal, fc.pointOnFace
+                fs.append(([nn.x, nn.y, nn.z], [pp.x, pp.y, pp.z], fc.area))
+        b.ang = angulos(b, fs)
         out.append((b, corpo))
     return out
 
@@ -534,21 +620,36 @@ class _Executa(adsk.core.CommandEventHandler):
             if des.designType == adsk.fusion.DesignTypes.ParametricDesignType:
                 bf = root.features.baseFeatures.add()
                 bf.startEdit()
+            try:
+                html, linhas_l, varas = relatorio([b for b, _ in res], nome_p, cfg, app.activeDocument.name)
+            except Exception:
+                html, linhas_l, varas = '', [], []
             feitos = []
             for b, corpo in res:
                 bd = root.bRepBodies.add(corpo, bf) if bf else root.bRepBodies.add(corpo)
                 try:
-                    bd.name = '%s — %d mm' % (nome_p, b.corte)
+                    bd.name = '%s — %s %d mm' % (getattr(b, 'letra', ''), nome_p, b.corte)
                 except Exception:
                     pass
                 feitos.append((b, bd))
             if bf:
                 bf.finishEdit()
                 bf.name = 'Perfis — ' + nome_p
-            lista = {}
-            for b, bd in feitos:
-                lista[b.corte] = lista.get(b.corte, 0) + 1
-            txt = '\n'.join('%d × %d mm' % (n, c) for c, n in sorted(lista.items(), reverse=True))
+            txt = '\n'.join('%s  %d × %d mm  ·  %s / %s' % (le, n, mm, a1, a2) for le, n, mm, a1, a2 in linhas_l)
+            if varas:
+                txt += '\n\nVaras de 6 m: %d (o plano de corte abriu no navegador)' % len(varas)
+            if html:
+                try:
+                    import os, webbrowser
+                    pasta = os.path.join(os.path.expanduser('~'), 'Documents', 'D Compositos')
+                    os.makedirs(pasta, exist_ok=True)
+                    arq = os.path.join(pasta, 'Lista de corte %s.html' % time.strftime('%Y-%m-%d %H-%M-%S'))
+                    with open(arq, 'w', encoding='utf-8') as fh:
+                        fh.write(html)
+                    webbrowser.open('file:///' + arq.replace('\\', '/'))
+                    txt += '\nArquivo: ' + arq
+                except Exception:
+                    pass
             cod = _diag(barras, cfg, up)
             app.userInterface.messageBox('%d perfil(is) %s criados.\n\nLista de corte:\n%s\n\nVersão %s%s' % (
                 len(res), nome_p, txt, _versao(), ('  ·  código para o assistente: ' + cod) if cod else ''), 'D. Compósitos — Perfilar')
