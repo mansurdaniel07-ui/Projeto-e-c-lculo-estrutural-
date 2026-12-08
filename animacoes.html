@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Animações · D. Compósitos</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b1e21">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="dc-ponte.js"></script>
+<script src="dc-nucleo.js"></script>
+<script src="animacoes/instrucoes.js"></script>
+<style>
+:root{--st:env(safe-area-inset-top,0px);--bg:#1b1e21;--card:#23262a;--card2:#2a2d31;--line:#363a40;--tx:#e8e9ea;--mut:#9aa0a6;--or:#F98202}
+@media (display-mode:standalone){:root{--st:max(calc(env(safe-area-inset-top,0px) + 14px),34px)}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 'IBM Plex Sans',system-ui,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.wrap{max-width:1000px;margin:0 auto;padding:calc(var(--st) + 10px) 14px 0;min-height:100dvh;display:flex;flex-direction:column}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;border-left:4px solid var(--or);padding:4px 12px;margin-bottom:10px}
+.topo b{font:700 22px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase}.topo b i{font-style:normal;color:var(--or)}
+.topo span{display:block;font-size:12px;color:var(--mut)}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 13px;border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--tx);font:500 14px 'IBM Plex Sans',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.bt.on{background:var(--or);border-color:var(--or);color:#1b1b1b}.bt:disabled{opacity:.4}
+.bt.peq{min-height:34px;padding:5px 10px;font-size:13px}
+.linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,textarea,input[type=text]{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+select{min-height:42px}
+.abas{display:flex;gap:6px;margin:10px 0}
+.mut{color:var(--mut);font-size:13px}
+#uso{font-size:12px;color:var(--mut);text-align:right}
+/* conversa */
+#secChat{flex:1;display:flex;flex-direction:column;min-height:0}
+#convBar{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+#convBar .bt{flex:0 0 auto;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+#msgs{flex:1;overflow-y:auto;padding:6px 0 10px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.msg.eu{align-self:flex-end;background:#3a2a17;border:1px solid #5a3d1a}
+.msg.ele{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+.msg img.ft{max-width:180px;max-height:140px;border-radius:8px;display:block;margin:4px 0}
+.msg .acoes{display:flex;gap:6px;margin-top:6px}
+.msg a{color:#ffb35c}
+.anim{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#111}
+.anim iframe{display:block;width:100%;height:min(56vh,460px);border:0;background:#fff}
+.anim .bts{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:var(--card2)}
+.montando{color:var(--mut);font-style:italic}
+#vazio{color:var(--mut);text-align:center;margin:30px 10px}
+/* caixa de mensagem */
+#caixa{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--line)}
+#editando{display:flex;align-items:center;gap:8px;background:#2f2414;border:1px solid #6a4a1c;border-radius:9px;padding:6px 10px;margin-bottom:6px;font-size:13px}
+#editando b{color:var(--or)}
+#fotos{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+#fotos div{position:relative}#fotos img{width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+#fotos span{position:absolute;top:-6px;right:-6px;background:#000;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:12px;cursor:pointer}
+#txt{width:100%;min-height:46px;max-height:30vh;resize:none}
+.envia{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.envia .esp{flex:1}
+#bMic.on,#bConv.on{background:#c43b3b;border-color:#c43b3b;color:#fff}
+#ouvindo{font-size:13px;color:#ff8a8a}
+/* animações */
+#grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:8px 0 30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.card .mini{aspect-ratio:16/10;background:#2c3036 center/cover no-repeat;display:grid;place-items:center;color:var(--mut);font-size:34px}
+.card .nm{padding:8px 10px 2px;font-weight:600}
+.card .dt{padding:0 10px 8px;font-size:12px;color:var(--mut)}
+.card .bts{display:flex;gap:4px;padding:0 8px 8px;flex-wrap:wrap}
+/* tela cheia */
+#cheia{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+#cheia .barra{display:flex;gap:6px;align-items:center;padding:calc(var(--st) + 6px) 10px 6px;background:#1b1e21;flex-wrap:wrap}
+#cheia .barra b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cheia iframe{flex:1;width:100%;border:0;background:#fff}
+</style></head><body>
+<div class="wrap">
+  <div class="topo">
+    <div><b>D. <i>Compósitos</i> · Animações</b><span>Simuladores 3D das máquinas, feitos conversando com o assistente</span></div>
+    <a class="bt peq" href="index.html">⌂ Início</a>
+  </div>
+  <div class="linha">
+    <span class="mut">Projeto:</span>
+    <select id="proj"></select>
+    <button class="bt peq" id="bProjNovo">＋ Projeto</button>
+    <span style="flex:1"></span>
+    <div id="uso"></div>
+  </div>
+  <div class="abas">
+    <button class="bt on" data-sec="chat">💬 Assistente</button>
+    <button class="bt" data-sec="anim">🎬 Animações</button>
+  </div>
+
+  <section id="secChat" data-s="chat">
+    <div id="convBar"></div>
+    <div id="msgs"></div>
+    <div id="caixa">
+      <div id="editando" hidden>✏️ Mudando a animação <b id="edNome"></b><span style="flex:1"></span><button class="bt peq" id="edTira">✕ Começar do zero</button></div>
+      <div id="fotos"></div>
+      <textarea id="txt" rows="2" placeholder="Escreva, fale ou mande foto… (ex.: faz em 3D o carro da mesa laminadora)"></textarea>
+      <div class="envia">
+        <label class="bt" title="Foto">📷<input id="arq" type="file" accept="image/*" multiple hidden></label>
+        <button class="bt" id="bMic" title="Falar">🎤</button>
+        <button class="bt" id="bFala" title="Ler as respostas em voz alta">🔇</button>
+        <button class="bt" id="bConv" title="Conversa sem as mãos">🗣 Modo conversa</button>
+        <span id="ouvindo"></span>
+        <span class="esp"></span>
+        <select id="nivel" title="Modelo"><option value="normal">⚡ Normal</option><option value="pesado">🧠 Pesado (mais caprichado, mais caro)</option></select>
+        <button class="bt on" id="bEnv">Enviar ➤</button>
+      </div>
+    </div>
+  </section>
+
+  <section data-s="anim" hidden>
+    <div class="linha">
+      <label class="bt peq">📥 Importar (.zip ou .html)<input id="arqImp" type="file" accept=".zip,.html,.htm,application/zip,text/html" hidden></label>
+      <button class="bt peq" id="bExp">📦 Exportar todas (.zip)</button>
+    </div>
+    <div id="grade"></div>
+  </section>
+</div>
+
+<div id="cheia" hidden>
+  <div class="barra"><b id="chNome"></b>
+    <button class="bt peq" id="chMuda">✏️ Mudar com o assistente</button>
+    <button class="bt peq" id="chBaixa">⬇ Baixar HTML</button>
+    <button class="bt peq on" id="chFecha">✕ Fechar</button></div>
+  <iframe id="chIf" sandbox="allow-scripts"></iframe>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const aviso=(m,t)=>{try{DC.aviso(m,t)}catch(e){console.log(m)}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtN=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' mil':String(n);
+const dataBR=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ===== armazenamento (IndexedDB) ===== */
+let DB=null;
+function abreDB(){return new Promise((ok,ruim)=>{const r=indexedDB.open('dc-anim',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('anims',{keyPath:'id'});d.createObjectStore('convs',{keyPath:'id'})};r.onsuccess=()=>{DB=r.result;ok()};r.onerror=()=>ruim(r.error)})}
+const tx=(st,m,f)=>new Promise((ok,ruim)=>{const t=DB.transaction(st,m),s=t.objectStore(st);let res;const q=f(s);if(q)q.onsuccess=()=>res=q.result;t.oncomplete=()=>ok(res);t.onerror=()=>ruim(t.error)});
+const todos=st=>tx(st,'readonly',s=>s.getAll());
+const poe=(st,o)=>tx(st,'readwrite',s=>s.put(o));
+const tira=(st,id)=>tx(st,'readwrite',s=>s.delete(id));
+
+/* ===== projetos ===== */
+const PROJ_PAD=['Mesa laminadora','CNC de corte','Piscina'];
+let PROJS=[];try{PROJS=JSON.parse(localStorage.getItem('dc-anim-projs'))||[]}catch(e){}
+if(!PROJS.length)PROJS=PROJ_PAD.slice();
+let PROJ=localStorage.getItem('dc-anim-proj')||PROJS[0];if(!PROJS.includes(PROJ))PROJ=PROJS[0];
+function guardaProjs(){try{localStorage.setItem('dc-anim-projs',JSON.stringify(PROJS));localStorage.setItem('dc-anim-proj',PROJ)}catch(e){}}
+function mostraProjs(){$('proj').innerHTML=PROJS.map(p=>`<option ${p===PROJ?'selected':''}>${esc(p)}</option>`).join('')}
+$('proj').onchange=()=>{PROJ=$('proj').value;guardaProjs();CONV=null;ED=null;abreUltimaConv();mostraAnims()};
+$('bProjNovo').onclick=()=>{const n=(prompt('Nome do projeto (ex.: Rolo de laminação):')||'').trim();if(!n)return;if(!PROJS.includes(n))PROJS.push(n);PROJ=n;guardaProjs();mostraProjs();CONV=null;ED=null;abreUltimaConv();mostraAnims()};
+
+/* ===== abas ===== */
+function sec(k){document.querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===k));document.querySelectorAll('[data-s]').forEach(s=>s.hidden=s.dataset.s!==k);if(k==='anim')mostraAnims()}
+document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>sec(b.dataset.sec));
+
+/* ===== miniatura: script posto dentro da página da animação; tira a foto do 3D e manda para cá ===== */
+const ESPIA=`<script>(function(){var g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t)){o=Object.assign({},o||{},{preserveDrawingBuffer:true})}return g.call(this,t,o)};
+setTimeout(function(){try{var cs=[].slice.call(document.querySelectorAll('canvas')).sort(function(a,b){return b.width*b.height-a.width*a.height});var c=cs[0];if(!c||!c.width)return;var w=360,h=Math.round(w*c.height/c.width),k=document.createElement('canvas');k.width=w;k.height=h;k.getContext('2d').drawImage(c,0,0,w,h);parent.postMessage({dcMini:k.toDataURL('image/jpeg',.72)},'*')}catch(e){}},3500)})();<\/script>`;
+function comEspia(html){return /<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,m=>m+ESPIA):ESPIA+html}
+const MINI_CB=new Map();/* janela do iframe → função */
+addEventListener('message',e=>{if(!e.data||!e.data.dcMini)return;for(const[ifr,cb]of MINI_CB)if(ifr.contentWindow===e.source){cb(e.data.dcMini);MINI_CB.delete(ifr)}});
+function quadro(html,aoMini){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.srcdoc=comEspia(html);if(aoMini)MINI_CB.set(f,aoMini);return f}
+/* miniatura sem mostrar (quadro escondido fora da tela) */
+function fazMini(a){return new Promise(ok=>{const f=quadro(a.html,async m=>{a.thumb=m;await poe('anims',a);f.remove();ok(m)});f.style.cssText='position:fixed;left:0;top:0;width:640px;height:400px;opacity:.01;pointer-events:none;z-index:-1';document.body.appendChild(f);setTimeout(()=>{if(f.isConnected){f.remove();MINI_CB.delete(f);ok(null)}},12000)})}
+
+/* ===== animações ===== */
+async function mostraAnims(){if(!DB)return;const L=(await todos('anims')).filter(a=>a.proj===PROJ).sort((a,b)=>b.t-a.t);const g=$('grade');
+  if(!L.length){g.innerHTML=`<p class="mut">Nenhuma animação em “${esc(PROJ)}” ainda. Peça na conversa: “faz em 3D…”, ou importe um arquivo.</p>`;return}
+  g.innerHTML='';for(const a of L){const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="mini" ${a.thumb?`style="background-image:url(${a.thumb})"`:''}>${a.thumb?'':'🎬'}</div><div class="nm">${esc(a.nome)}</div><div class="dt">${dataBR(a.t)}</div><div class="bts"><button class="bt peq" data-k="muda">✏️ Mudar</button><button class="bt peq" data-k="ren">Renomear</button><button class="bt peq" data-k="bx">⬇</button><button class="bt peq" data-k="del">🗑</button></div>`;
+    c.onclick=async e=>{const k=e.target.dataset&&e.target.dataset.k;e.stopPropagation();
+      if(k==='muda')return mudaCom(a);if(k==='bx')return baixa(a.nome,a.html);
+      if(k==='ren'){const n=(prompt('Nome da animação:',a.nome)||'').trim();if(n){a.nome=n;await poe('anims',a);mostraAnims()}return}
+      if(k==='del'){if(confirm('Apagar “'+a.nome+'”?')){await tira('anims',a.id);mostraAnims()}return}
+      abreCheia(a)};
+    g.appendChild(c);if(!a.thumb)fazMini(a).then(m=>{if(m){const d=c.querySelector('.mini');d.style.backgroundImage=`url(${m})`;d.textContent=''}})}}
+let CHEIA=null;
+function abreCheia(a){CHEIA=a;$('chNome').textContent=a.nome;const f=$('chIf');if(!a.thumb&&a.id)MINI_CB.set(f,async m=>{a.thumb=m;await poe('anims',a)});f.srcdoc=a.id?comEspia(a.html):a.html;$('cheia').hidden=false}
+$('chFecha').onclick=()=>{$('cheia').hidden=true;$('chIf').srcdoc='';CHEIA=null};
+$('chBaixa').onclick=()=>CHEIA&&baixa(CHEIA.nome,CHEIA.html);
+$('chMuda').onclick=()=>{const a=CHEIA;$('chFecha').onclick();if(a)mudaCom(a)};
+function nomeArq(n){return(n||'animacao').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()||'animacao'}
+async function baixa(nome,html){const b=new Blob([html],{type:'text/html'});try{if(DC.salvar)return await DC.salvar(nomeArq(nome)+'.html',b)}catch(e){}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nomeArq(nome)+'.html';a.click()}
+async function salvaAnim(html,nome,id){const a=id?(await todos('anims')).find(x=>x.id===id):null;const o=a||{id:uid(),proj:PROJ,nome:nome||'Animação',thumb:null};o.html=html;o.t=Date.now();if(!a)o.nome=nome||o.nome;o.thumb=null;await poe('anims',o);fazMini(o);return o}
+
+/* exportar / importar .zip (fflate) */
+function carrega(src){return new Promise((ok,ruim)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ruim(new Error('sem internet'));document.head.appendChild(s)})}
+async function fflateOk(){if(!window.fflate)await carrega('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js')}
+$('bExp').onclick=async()=>{try{await fflateOk();const L=await todos('anims');if(!L.length)return aviso('Ainda não tem animação para exportar.');const z={},meta=[],usados=new Set();
+  for(const a of L){let n=nomeArq(a.proj+'-'+a.nome),k=n,i=2;while(usados.has(k))k=n+'-'+i++;usados.add(k);z[k+'.html']=fflate.strToU8(a.html);meta.push({arquivo:k+'.html',proj:a.proj,nome:a.nome,t:a.t,thumb:a.thumb||null})}
+  z['animacoes.json']=fflate.strToU8(JSON.stringify(meta));const u=fflate.zipSync(z,{level:6});const b=new Blob([u],{type:'application/zip'}),nm='animacoes-dcompositos-'+new Date().toISOString().slice(0,10)+'.zip';
+  try{if(DC.salvar){await DC.salvar(nm,b);return}}catch(e){}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;a.click()}catch(e){aviso('Não consegui exportar: '+e.message,'err')}};
+$('arqImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{let n=0;
+  if(/\.zip$/i.test(f.name)||f.type==='application/zip'){await fflateOk();const z=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()));let meta=[];try{meta=JSON.parse(fflate.strFromU8(z['animacoes.json']))}catch(_){}
+    const ja=await todos('anims');for(const k in z){if(!/\.html?$/i.test(k))continue;const html=fflate.strFromU8(z[k]),m=meta.find(x=>x.arquivo===k)||{};const proj=m.proj||PROJ,nome=m.nome||k.replace(/\.html?$/i,'');
+      if(ja.some(a=>a.proj===proj&&a.nome===nome&&a.html===html))continue;if(!PROJS.includes(proj))PROJS.push(proj);await poe('anims',{id:uid(),proj,nome,t:m.t||Date.now(),html,thumb:m.thumb||null});n++}}
+  else{const html=await f.text();await poe('anims',{id:uid(),proj:PROJ,nome:f.name.replace(/\.html?$/i,''),t:Date.now(),html,thumb:null});n=1}
+  guardaProjs();mostraProjs();mostraAnims();aviso(n?n+' animação(ões) importada(s).':'Nada novo para importar (já estavam aqui).')}catch(err){aviso('Não consegui importar: '+err.message,'err')}};
+
+/* ===== voz: ouvir (falar no microfone) ===== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let REC=null,OUVINDO=false,MODO_CONV=false;
+function ouve(aoFim){if(!SR){aviso('Este aparelho não tem reconhecimento de voz no navegador. Use o 🎤 do TECLADO (ditado) para falar.','err');return false}
+  VOZ.parar();try{REC&&REC.abort()}catch(e){}const r=new SR();REC=r;r.lang='pt-BR';r.interimResults=true;r.continuous=false;let fin='';const base=$('txt').value.trim();
+  r.onresult=e=>{let tmp='';fin='';for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else tmp+=t}$('txt').value=(base?base+' ':'')+(fin||tmp);$('ouvindo').textContent='ouvindo…'};
+  r.onerror=e=>{if(e.error==='not-allowed')aviso('Libere o microfone para esta página nos ajustes do Safari.','err')};
+  r.onend=()=>{OUVINDO=false;$('bMic').classList.remove('on');$('ouvindo').textContent='';aoFim&&aoFim(fin.trim())};
+  try{r.start();OUVINDO=true;$('bMic').classList.add('on');$('ouvindo').textContent='fale…';return true}catch(e){aviso('Não consegui abrir o microfone.','err');return false}}
+$('bMic').onclick=()=>{if(OUVINDO){try{REC.stop()}catch(e){}return}ouve()};
+$('bConv').onclick=()=>{MODO_CONV=!MODO_CONV;$('bConv').classList.toggle('on',MODO_CONV);if(MODO_CONV){LER=true;sincLer();conversaOuve()}else{try{REC&&REC.abort()}catch(e){}VOZ.parar()}};
+function conversaOuve(){if(!MODO_CONV||ENVIANDO)return;ouve(t=>{if(!MODO_CONV)return;if(t)envia();else setTimeout(conversaOuve,400)})}
+
+/* ===== voz: falar (ler a resposta). Trocar depois por um serviço pago: mude só VOZ.falar/VOZ.parar ===== */
+const VOZ={v:null,
+  escolhe(){const vs=(speechSynthesis.getVoices?speechSynthesis.getVoices():[]).filter(v=>/^pt/i.test(v.lang));if(!vs.length)return null;
+    const nota=v=>(/pt[-_]BR/i.test(v.lang)?10:0)+(/premium|enhanced|aprimorad|natural|neural/i.test(v.name)?6:0)+(/luciana|felipe|google/i.test(v.name)?3:0)+(v.localService?1:0);
+    return vs.sort((a,b)=>nota(b)-nota(a))[0]},
+  falar(texto,aoFim){if(!window.speechSynthesis){aoFim&&aoFim();return}speechSynthesis.cancel();this.v=this.v||this.escolhe();
+    const partes=String(texto).match(/[^.!?\n]+[.!?]*/g)||[];let i=0;const prox=()=>{if(i>=partes.length){aoFim&&aoFim();return}const u=new SpeechSynthesisUtterance(partes[i++].trim());u.lang='pt-BR';if(this.v)u.voice=this.v;u.rate=1.05;u.onend=prox;u.onerror=prox;speechSynthesis.speak(u)};prox()},
+  parar(){try{speechSynthesis.cancel()}catch(e){}}};
+try{speechSynthesis.onvoiceschanged=()=>{VOZ.v=VOZ.escolhe()}}catch(e){}
+let LER=localStorage.getItem('dc-anim-ler')==='1';
+function sincLer(){$('bFala').textContent=LER?'🔊':'🔇';$('bFala').classList.toggle('on',LER);try{localStorage.setItem('dc-anim-ler',LER?'1':'0')}catch(e){}}
+$('bFala').onclick=()=>{LER=!LER;if(!LER)VOZ.parar();sincLer()};sincLer();
+const paraFalar=t=>t.replace(/```[\s\S]*?(```|$)/g,' A animação está logo abaixo. ').replace(/[*_#`>]/g,'').replace(/https?:\/\/\S+/g,'o link');
+
+/* ===== fotos (reduz para no máximo 1600 px) ===== */
+let FOTOS=[];
+function reduz(f){return new Promise((ok,ruim)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>ruim(new Error('foto não abriu'));im.src=u})}
+$('arq').onchange=async e=>{for(const f of e.target.files){try{FOTOS.push(await reduz(f))}catch(err){aviso(err.message,'err')}}e.target.value='';mostraFotos()};
+function mostraFotos(){$('fotos').innerHTML=FOTOS.map((s,i)=>`<div><img src="${s}"><span data-i="${i}">✕</span></div>`).join('');$('fotos').querySelectorAll('span').forEach(x=>x.onclick=()=>{FOTOS.splice(+x.dataset.i,1);mostraFotos()})}
+
+/* ===== conversas por projeto ===== */
+let CONV=null,ED=null;/* ED = animação que está sendo mudada {id?,nome,html} */
+async function abreUltimaConv(){if(!DB)return;const L=(await todos('convs')).filter(c=>c.proj===PROJ).sort((a,b)=>b.t-a.t);CONV=L[0]||novaConv();mostraConvs(L);mostraMsgs()}
+function novaConv(){return{id:uid(),proj:PROJ,titulo:'Conversa nova',t:Date.now(),msgs:[],uso:{ent:0,sai:0}}}
+async function mostraConvs(L){L=L||(await todos('convs')).filter(c=>c.proj===PROJ).sort((a,b)=>b.t-a.t);const b=$('convBar');
+  b.innerHTML=`<button class="bt peq" data-n="1">＋ Nova conversa</button>`+L.map(c=>`<button class="bt peq ${CONV&&c.id===CONV.id?'on':''}" data-id="${c.id}" title="${esc(c.titulo)}">${esc(c.titulo)}</button>`).join('');
+  b.querySelectorAll('button').forEach(x=>x.onclick=async()=>{if(x.dataset.n){CONV=novaConv();ED=null;sincEd();mostraConvs();mostraMsgs();return}
+    const c=(await todos('convs')).find(k=>k.id===x.dataset.id);if(c){CONV=c;ED=null;sincEd();mostraConvs();mostraMsgs()}})}
+function mostraUso(){const u=CONV&&CONV.uso||{ent:0,sai:0};$('uso').textContent=`Uso desta conversa: ${fmtN(u.ent)} entrada · ${fmtN(u.sai)} saída (tokens)`}
+function sincEd(){$('editando').hidden=!ED;if(ED)$('edNome').textContent='“'+ED.nome+'”'}
+$('edTira').onclick=()=>{ED=null;sincEd()};
+function mudaCom(a){sec('chat');ED={id:a.id,nome:a.nome,html:a.html};sincEd();$('txt').focus();aviso('Diga o que mudar na animação “'+a.nome+'”.')}
+
+/* texto da mensagem: tira os blocos html (viram quadro) e deixa links clicáveis */
+function partes(t){const r=[];let i=0;const re=/```html\s*\n?([\s\S]*?)(```|$)/gi;let m;while((m=re.exec(t))){r.push({tx:t.slice(i,m.index)});r.push({html:m[1],fim:m[2]==='```'});i=re.lastIndex}r.push({tx:t.slice(i)});return r}
+const linka=s=>esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+function mostraMsgs(){const box=$('msgs');box.innerHTML='';mostraUso();
+  if(!CONV.msgs.length)box.innerHTML=`<div id="vazio">Projeto <b>${esc(PROJ)}</b>.<br>Converse sobre o projeto, mande foto, ou peça “faz em 3D…” para o assistente montar uma animação.</div>`;
+  CONV.msgs.forEach((m,i)=>box.appendChild(bolha(m,i)));box.scrollTop=box.scrollHeight}
+function bolha(m,i){const d=document.createElement('div');d.className='msg '+(m.role==='user'?'eu':'ele');preenche(d,m,i,false);return d}
+function preenche(d,m,i,parcial){d.innerHTML='';if(m.fotos)for(const s of m.fotos){const im=document.createElement('img');im.className='ft';im.src=s;d.appendChild(im)}
+  if(m.role==='user'){const s=document.createElement('span');s.innerHTML=linka(m.text);d.appendChild(s);if(m.ed){const x=document.createElement('div');x.className='mut';x.textContent='✏️ mudando “'+m.ed+'”';d.appendChild(x)}return}
+  for(const p of partes(m.text)){if(p.tx!==undefined){const t=p.tx.trim();if(t){const s=document.createElement('div');s.innerHTML=linka(t);d.appendChild(s)}continue}
+    if(parcial||!p.fim){const s=document.createElement('div');s.className='montando';s.textContent='⏳ Montando a animação… '+p.html.split('\n').length+' linhas';d.appendChild(s);continue}
+    d.appendChild(cartaoAnim(p.html,m,i))}
+  if(!parcial&&m.text.trim()){const a=document.createElement('div');a.className='acoes';const b=document.createElement('button');b.className='bt peq';b.textContent='🔊 Ouvir';b.onclick=()=>VOZ.falar(paraFalar(m.text));a.appendChild(b);d.appendChild(a)}}
+function nomeDe(html){const m=html.match(/<title>([^<]*)<\/title>/i);return(m&&m[1].trim())||'Animação'}
+function cartaoAnim(html,m,i){const w=document.createElement('div');w.className='anim';const f=quadro(html);w.appendChild(f);const b=document.createElement('div');b.className='bts';
+  const bt=(t,fn,on)=>{const x=document.createElement('button');x.className='bt peq'+(on?' on':'');x.textContent=t;x.onclick=fn;b.appendChild(x);return x};
+  bt('⛶ Tela cheia',()=>abreCheia({nome:nomeDe(html),html}));
+  if(m.edId)bt('↻ Atualizar “'+(m.edNome||'animação')+'”',async()=>{const a=await salvaAnim(html,null,m.edId);ED={id:a.id,nome:a.nome,html};sincEd();aviso('Animação “'+a.nome+'” atualizada.')},true);
+  bt('💾 Salvar no projeto',async()=>{const n=(prompt('Nome da animação:',nomeDe(html))||'').trim();if(!n)return;const a=await salvaAnim(html,n);m.edId=a.id;m.edNome=a.nome;await guardaConv();ED={id:a.id,nome:a.nome,html};sincEd();aviso('Salva em “'+PROJ+'”: '+n)},!m.edId);
+  bt('⬇ Baixar HTML',()=>baixa(nomeDe(html),html));
+  w.appendChild(b);return w}
+async function guardaConv(){CONV.t=Date.now();await poe('convs',CONV);mostraConvs()}
+
+/* ===== envio para o assistente (servidor /api/claude, resposta aos poucos) ===== */
+let ENVIANDO=false;
+const EH_ANIM=/anima|simula|3d|tr[eê]s d|maquete|modelo 3/i;
+let EXEMPLO=null;async function exemplo(){if(EXEMPLO!==null)return EXEMPLO;try{EXEMPLO=await (await fetch('animacoes/exemplo-omega-3d.html')).text()}catch(e){EXEMPLO=''}return EXEMPLO}
+async function montaPedido(){const out=[],n=CONV.msgs.length;let fotosVistas=0;
+  for(let i=0;i<n;i++){const m=CONV.msgs[i];
+    if(m.role==='assistant'){out.push({role:'assistant',content:m.text.replace(/```html[\s\S]*?(```|$)/gi,'[página HTML da animação — omitida aqui]')||'…'});continue}
+    const c=[];const recente=i>=n-6;/* fotos só das últimas mensagens, para gastar menos */
+    if(m.fotos)for(const s of m.fotos){if(recente){c.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:s.split(',')[1]}});fotosVistas++}else c.push({type:'text',text:'[foto enviada antes]'})}
+    let t=m.text||'(veja a foto)';
+    if(i===n-1){if(m.edHtml)t+='\n\nANIMAÇÃO ATUAL (edite em cima dela e devolva a página completa):\n```html\n'+m.edHtml+'\n```';
+      else if(EH_ANIM.test(t)){const ex=await exemplo();if(ex)t+='\n\n(Modelo de referência do arquivo exemplo, siga o mesmo estilo:)\n```html\n'+ex+'\n```'}}
+    c.push({type:'text',text:t});out.push({role:'user',content:c})}
+  return out}
+async function envia(){const t=$('txt').value.trim();if(ENVIANDO||(!t&&!FOTOS.length))return;VOZ.parar();
+  const m={role:'user',text:t,fotos:FOTOS.length?FOTOS.slice():null};if(ED){m.ed=ED.nome;m.edHtml=ED.html}
+  CONV.msgs.push(m);if(CONV.titulo==='Conversa nova')CONV.titulo=(t||'Foto').slice(0,40);FOTOS=[];mostraFotos();$('txt').value='';
+  const box=$('msgs');if($('vazio'))$('vazio').remove();box.appendChild(bolha(m,CONV.msgs.length-1));
+  const r={role:'assistant',text:''};if(ED&&ED.id){r.edId=ED.id;r.edNome=ED.nome}const d=document.createElement('div');d.className='msg ele';d.innerHTML='<span class="montando">pensando…</span>';box.appendChild(d);box.scrollTop=box.scrollHeight;
+  ENVIANDO=true;$('bEnv').disabled=true;let ok=false;
+  try{const corpo={nivel:'complexo',modelo:$('nivel').value==='pesado'?'pesado':undefined,system:window.DC_ANIM_INSTRUCOES||'',messages:await montaPedido()};
+    const res=await fetch('/api/claude',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)});
+    if(!res.ok){let j={};try{j=await res.json()}catch(e){}throw new Error(j.message||('Erro '+res.status))}
+    const rd=res.body.getReader(),dec=new TextDecoder();let buf='',ult=0,fim=null;
+    for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;
+      while((k=buf.indexOf('\n\n'))>=0){const ev=buf.slice(0,k);buf=buf.slice(k+2);const dd=ev.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('');if(!dd)continue;let j;try{j=JSON.parse(dd)}catch(e){continue}
+        if(j.type==='message_start'&&j.message&&j.message.usage){const u=j.message.usage;CONV.uso.ent+=(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0)}
+        else if(j.type==='content_block_delta'&&j.delta&&j.delta.type==='text_delta')r.text+=j.delta.text;
+        else if(j.type==='message_delta'){if(j.usage&&j.usage.output_tokens)CONV.uso.sai+=j.usage.output_tokens;if(j.delta&&j.delta.stop_reason)fim=j.delta.stop_reason}
+        else if(j.type==='error')throw new Error(j.error&&j.error.message||'erro no servidor')}
+      const ag=performance.now();if(ag-ult>120){ult=ag;preenche(d,r,0,true);mostraUso();box.scrollTop=box.scrollHeight}}
+    if(fim==='max_tokens')r.text+='\n\n(A resposta ficou grande demais e foi cortada. Peça para continuar ou para simplificar.)';
+    if(!r.text.trim())r.text=fim==='refusal'?'Não consegui responder isso. Tente com outras palavras.':'(sem resposta)';ok=true}
+  catch(e){r.text='⚠️ '+(e.message==='Failed to fetch'?'Sem conexão com a internet.':e.message);r.erro=true}
+  ENVIANDO=false;$('bEnv').disabled=false;
+  CONV.msgs.push(r);const i=CONV.msgs.length-1;preenche(d,r,i,false);mostraUso();box.scrollTop=box.scrollHeight;
+  /* a animação nova vira a "atual": o próximo pedido muda em cima dela */
+  const ps=partes(r.text).filter(p=>p.html&&p.fim);if(ps.length){const h=ps[ps.length-1].html;ED={id:r.edId||null,nome:r.edNome||nomeDe(h),html:h};sincEd()}
+  if(!r.erro)await guardaConv();
+  if(LER&&ok)VOZ.falar(paraFalar(r.text),()=>{if(MODO_CONV)conversaOuve()});else if(MODO_CONV)conversaOuve()}
+$('bEnv').onclick=envia;
+$('txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/iPad|iPhone|Android/.test(navigator.userAgent)){e.preventDefault();envia()}});
+
+/* ===== começo: banco + exemplo já salvo em Mesa laminadora ===== */
+(async()=>{mostraProjs();try{await abreDB()}catch(e){aviso('O aparelho não deixou guardar dados (modo privado?).','err');return}
+  if(!localStorage.getItem('dc-anim-ex1')){try{const html=await (await fetch('animacoes/exemplo-omega-3d.html')).text();if(/<html/i.test(html)){await poe('anims',{id:'ex-omega',proj:'Mesa laminadora',nome:'Carro trator em ômega com correia',t:Date.now(),html,thumb:null});localStorage.setItem('dc-anim-ex1','1')}}catch(e){}}
+  await abreUltimaConv();if(/[?&]aba=anim/.test(location.search))sec('anim')})();
+window.ANIM={get CONV(){return CONV},get ED(){return ED},todos,sec,envia};
+})();
+</script>
+</body></html>

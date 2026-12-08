@@ -1,6 +1,6 @@
 /* Função do servidor (Cloudflare Pages Function): repassa o pedido do app para a API da Anthropic.
    A chave fica SÓ aqui, no secret ANTHROPIC_API_KEY do projeto no Cloudflare. Nunca vai para o app. */
-const MODELO={complexo:'claude-sonnet-5-5',simples:'claude-haiku-5-5'};
+const MODELO={complexo:'claude-sonnet-5-5',simples:'claude-haiku-5-5',pesado:'claude-opus-5-5'};
 const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
 
 export async function onRequestGet({env}){return json({pronto:!!env.ANTHROPIC_API_KEY})}
@@ -22,8 +22,12 @@ export async function onRequestPost({request,env}){
     return{role,content};
   }).filter(m=>m.content.length);
   if(!msgs.length||msgs[0].role!=='user')return json({code:'invalido',message:'Pedido vazio.'},400);
-  const corpo={model:MODELO[nivel],max_tokens:nivel==='complexo'?32000:4000,stream:true,messages:msgs,
+  /* modelo 'pesado' (tarefas grandes, ex. animação 3D) só no nível complexo */
+  const modelo=nivel==='complexo'&&b.modelo==='pesado'?MODELO.pesado:MODELO[nivel];
+  const corpo={model:modelo,max_tokens:nivel==='complexo'?32000:4000,stream:true,messages:msgs,
     output_config:{effort:nivel==='complexo'?'medium':'low'}};
+  /* instrução fixa mandada pela página (ex. assistente de animações) */
+  if(typeof b.system==='string'&&b.system.trim())corpo.system=b.system.slice(0,30000);
   const cab={'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'};
   if(nivel==='complexo'){corpo.fallbacks='default';cab['anthropic-beta']='server-side-fallback-2026-07-01'}
   // busca na internet (ferramentas do próprio servidor da Anthropic): só quando o app pede
